@@ -143,8 +143,13 @@ quan sát, đừng tìm cách xác nhận thay.
    kết quả: hệ thống tự kết luận `pass`, bạn không hề chọn
    pass/fail. Bước 1.3 `note` ghi nhận điều kiện bài học bằng
    bình luận "phiên mô phỏng nội bộ, không nối PLC thật" rồi ghi
-   kết quả — note chỉ ghi nhận, không tính cổng, nên tiến độ
-   phiên đếm 5 bước bắt buộc trong tổng 6 bước.
+   kết quả — note chỉ ghi nhận, không tính cổng: tiến độ hiện
+   **6/6 bước · bắt buộc 5/5** khi xong (tổng mọi bước kèm số bắt
+   buộc tính cổng; bản cũ chỉ hiện 5/5 cạnh 6 pass gây khó hiểu,
+   đã sửa hotfix P6.7.5/OQ-711). Tên hiển thị witness có dấu
+   tiếng Việt (vd "Tiến") dùng được bình thường — bản cũ chết
+   fetch vì header actor không mã hóa UTF-8, cũng sửa ở hotfix
+   này.
 
 5. Bước 2.1 `auto` — chạy test thật. Chọn bước **2.1 C&E CE-001
    — AF01 VFD trip**; màn hình nhắc **Kết quả auto do hệ thống
@@ -227,9 +232,9 @@ quan sát, đừng tìm cách xác nhận thay.
    pnpm vcs fat punch list <bản-sao>
    ```
 
-   `vcs fat session list` in phiên `signed — 5/5 bước, pass 6
-   fail 0` (6 kết quả hiện hành đều pass, tiến độ đếm 5 bước bắt
-   buộc vì note không tính cổng); `vcs fat session show` in
+   `vcs fat session list` in phiên `signed — 6/6 bước (bắt buộc
+   5/5), pass 6 fail 0` (6 kết quả hiện hành đều pass; note không
+   tính cổng nên bắt buộc là 5); `vcs fat session show` in
    `gate complete=true sign=true`; `vcs fat punch list` in punch
    B `closed` và punch C `waived`. Riêng `vcs fat session gate
    --target sign` chạy **sau** khi đã ký sẽ in `CHƯA ĐẠT` exit 2
@@ -241,11 +246,11 @@ quan sát, đừng tìm cách xác nhận thay.
    mỗi vai tự ký vai mình, ký thừa sau `signed` cũng bị
    `FAT-E026` chặn như trên giao diện.
 
-   ![Màn F2 Thực hiện phiên FAT ở trạng thái signed: FAT-CRUSHER-TRAINING v1 signed, tiến độ 5/5, 6 pass 0 fail 0 notrun, cây quy trình các bước pass, bước 1.1 Cần chứng kiến, Ngữ cảnh hiện Witness 1.1 confirmed current](assets/ch17/fat-session-signed.png)
+   ![Màn F2 Thực hiện phiên FAT ở trạng thái signed: FAT-CRUSHER-TRAINING v1 signed, tiến độ 6/6 bước · bắt buộc 5/5, 6 pass 0 fail 0 notrun (ảnh chụp trước hotfix P6.7.5 còn hiện 5/5), cây quy trình các bước pass, bước 1.1 Cần chứng kiến, Ngữ cảnh hiện Witness 1.1 confirmed current](assets/ch17/fat-session-signed.png)
 
    *Hình 17.2 — (8) Màn **F2 — Thực hiện phiên FAT** sau khi ký
    đủ hai vai: tiêu đề phiên `FAT-CRUSHER-TRAINING v1 · signed`,
-   **Tiến độ: 5/5 · 6 pass / 0 fail / 0 notrun**, link **Màn
+   **Tiến độ: 6/6 bước · bắt buộc 5/5 · 6 pass / 0 fail / 0 notrun** (ảnh trước hotfix còn hiện 5/5, chờ chụp lại khi đóng kit), link **Màn
    witness F3**, cây quy trình bước 1.1–1.3 `pass`, bước 1.1 ghi
    **Cần chứng kiến**, Ngữ cảnh **Witness** hiện `1.1: confirmed
    · current`. Dòng phụ đề nhắc snapshot bất biến, dirty chặn
@@ -293,7 +298,7 @@ quan sát, đừng tìm cách xác nhận thay.
 | Waive punch C thiếu lý do/hạn | Bị chặn; đủ lý do + hạn `2027-06-30` thì `waived` |
 | Gate 2.3 `punch.openA == 0` | Hệ thống tự ghi `pass`; **Cổng hoàn tất: ĐẠT** |
 | Ký engineer rồi witness | Lần 1 `signed=false` chờ vai còn lại; lần 2 **Đủ hai chữ ký — phiên SIGNED** |
-| Sau ký | `vcs fat session list`: `signed — 5/5 bước, pass 6 fail 0`; ghi/ký thêm bị `FAT-E026` |
+| Sau ký | `vcs fat session list`: `signed — 6/6 bước (bắt buộc 5/5), pass 6 fail 0`; ghi/ký thêm bị `FAT-E026` |
 | Delta `--steps 2.2` | Phiên delta `ready` chỉ chứa bước 2.2, phiên gốc nguyên trạng `signed` |
 
 Tổng số bản ghi kết quả của phiên gốc là 7 (6 hiện hành + 1 bản
@@ -303,7 +308,7 @@ khác nhau.
 
 ## Checkpoint
 
-- [ ] Phiên ở `signed`, tiến độ 5/5, 6 pass / 0 fail / 0 notrun;
+- [ ] Phiên ở `signed`, tiến độ 6/6 bước · bắt buộc 5/5, 6 pass / 0 fail / 0 notrun;
   `pnpm vcs fat session list <bản-sao>` khớp số đó.
 - [ ] Bạn chỉ được trong lịch sử bước 2.2 cả bản fail gốc lẫn bản
   pass supersede, và giải thích được deviation đã duyệt không

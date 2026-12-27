@@ -196,9 +196,14 @@ vai engineer. Không bước nào trong chương cần token thật hay mở LAN
    dự án server đang phục vụ; Xuất zip/Nhập zip là đường backup
    từng dự án ở bước 5.*
 
-5. Backup một dự án: bấm **Xuất zip** trên thẻ **Motor Interlock**
-   và lưu file zip ra ngoài thư mục workspace (ví dụ ổ sao lưu của
-   lớp học). Gói xuất có manifest/hash; khi **Nhập zip**, hệ thống
+5. Backup một dự án: bấm **Xuất zip** trên thẻ **Motor Interlock**,
+   bấm **Bắt đầu xuất**, chờ job `done`: hộp thoại hiện rõ **Tên
+   file** (`motor-interlock.zip`), kích thước, số file, **SHA-256
+   gói zip** và **SHA-256 manifest (vcs-package.json)** để đối
+   chiếu sau khi **Tải gói zip** (hotfix P6.7.5/OQ-711; kit trước
+   hotfix không hiện tên/hash trong hộp). Lưu file zip ra ngoài
+   thư mục workspace (ví dụ ổ sao lưu của lớp học) kèm hai hash
+   trên. Gói xuất có manifest/hash; khi **Nhập zip**, hệ thống
    verify manifest/hash và từ chối id trùng — gói bị sửa sau xuất
    báo lệch manifest (`PJ-E013`), entry nguy hiểm kiểu zip-slip bị
    `PJ-E014`. Gói xuất **loại trừ file bí mật** như `workspace.yaml`
