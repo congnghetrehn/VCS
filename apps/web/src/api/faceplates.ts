@@ -2,7 +2,7 @@
 // (guardrail Electron); lỗi server là Diagnostic HMI-E009.
 import type { ResolvedFaceplate } from '@vcs/hmi';
 import type { Diagnostic } from '@vcs/schemas';
-import { loadToken } from '../shell/ws-v2-client.js';
+import { encodeActorHeader, loadToken } from '../shell/ws-v2-client.js';
 
 export interface FaceplateListWire {
   faceplates: ResolvedFaceplate[];
@@ -27,7 +27,7 @@ async function requestJson<T>(path: string): Promise<T> {
   const res = await fetch(path, {
     headers: {
       ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
-      ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+      ...(actor !== undefined ? { 'x-vcs-actor': encodeActorHeader(actor) } : {}),
     },
   });
   const text = await res.text();

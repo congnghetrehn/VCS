@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { encodeActorHeader } from '@vcs/schemas';
 import {
   AuthError,
+  authenticateRequest,
   AuthLite,
   generateRoleToken,
   hashToken,
@@ -67,6 +69,18 @@ describe('AuthLite.authenticate / requireRole', () => {
   it('token đúng → vai của token + actor tự khai', () => {
     const ctx = makeAuth().authenticate({ token: witness.token, actor: 'Chị An' });
     expect(ctx).toEqual({ role: 'witness', actor: 'Chị An', via: 'token' });
+  });
+
+  it('header actor mã hóa UTF-8 (Tiến, witness) decode đúng; ASCII cũ nguyên văn (OQ-711)', () => {
+    const auth = makeAuth();
+    const req = (actorHeader: string) =>
+      ({
+        headers: { authorization: `Bearer ${witness.token}`, 'x-vcs-actor': actorHeader },
+        ip: '127.0.0.1',
+      }) as never;
+    // Đường thật web gửi: encodeActorHeader('Tiến') thuần ASCII.
+    expect(authenticateRequest(auth, req(encodeActorHeader('Tiến'))).actor).toBe('Tiến');
+    expect(authenticateRequest(auth, req('witness1')).actor).toBe('witness1');
   });
 
   it('token sai → AUTH-E001 + audit auth.fail (vai khai, chưa xác thực)', () => {

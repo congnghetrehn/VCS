@@ -3,7 +3,7 @@
 // đọc file trực tiếp); lỗi server là Diagnostic có mã.
 import type { Diagnostic } from '@vcs/schemas';
 import type { HmiConfig, HmiSymbol } from '@vcs/hmi';
-import { loadToken } from '../shell/ws-v2-client.js';
+import { encodeActorHeader, loadToken } from '../shell/ws-v2-client.js';
 
 export interface HmiScreenUsageWire {
   id: string;
@@ -75,7 +75,7 @@ function authHeaders(): Record<string, string> {
   const { token, actor } = loadToken(window.sessionStorage);
   return {
     ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
-    ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+    ...(actor !== undefined ? { 'x-vcs-actor': encodeActorHeader(actor) } : {}),
   };
 }
 

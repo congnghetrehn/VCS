@@ -15,6 +15,7 @@ import {
   AUTH_CATALOG,
   ROLES,
   can,
+  decodeActorHeader,
   diag,
   roleOfToken,
   workspaceConfigSchema,
@@ -311,7 +312,7 @@ export function authenticateRequest(auth: AuthLite, req: FastifyRequest): AuthCo
   const actorHeader = req.headers['x-vcs-actor'];
   return auth.authenticate({
     ...(token !== undefined ? { token } : {}),
-    ...(typeof actorHeader === 'string' ? { actor: actorHeader } : {}),
+    ...(typeof actorHeader === 'string' ? { actor: decodeActorHeader(actorHeader) } : {}),
     remoteAddress: req.ip,
   });
 }

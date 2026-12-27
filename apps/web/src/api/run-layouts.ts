@@ -1,7 +1,7 @@
 // Client REST /api/v1/run/layouts — @vcs/web (M6 §8.2, P6.2.3 Q3).
 // Lỗi server là Diagnostic hiện nguyên mã+message (etag lệch 409).
 import type { RunLayoutsFile, RunLayoutsResponse } from '@vcs/schemas';
-import { loadToken } from '../shell/ws-v2-client.js';
+import { encodeActorHeader, loadToken } from '../shell/ws-v2-client.js';
 
 export type { RunLayoutsFile, RunLayoutsResponse };
 
@@ -21,7 +21,7 @@ function authHeaders(): Record<string, string> {
   const { token, actor } = loadToken(window.sessionStorage);
   return {
     ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
-    ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+    ...(actor !== undefined ? { 'x-vcs-actor': encodeActorHeader(actor) } : {}),
   };
 }
 

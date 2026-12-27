@@ -14,7 +14,7 @@ import type {
   ProcessRunResultDto,
   ProcessShadowDto,
 } from '@vcs/schemas';
-import { loadToken } from '../shell/ws-v2-client.js';
+import { encodeActorHeader, loadToken } from '../shell/ws-v2-client.js';
 
 export class ProcessApiError extends Error {
   readonly status: number;
@@ -39,7 +39,7 @@ async function requestJson<T>(
     method: init?.method ?? 'GET',
     headers: {
       ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
-      ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+      ...(actor !== undefined ? { 'x-vcs-actor': encodeActorHeader(actor) } : {}),
       ...(init?.body !== undefined ? { 'content-type': 'application/json' } : {}),
     },
     ...(init?.body !== undefined ? { body: JSON.stringify(init.body) } : {}),

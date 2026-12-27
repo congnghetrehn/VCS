@@ -9,7 +9,7 @@ import type {
   EquivalenceValidateDto,
   JobSummary,
 } from '@vcs/schemas';
-import { loadToken } from '../shell/ws-v2-client.js';
+import { encodeActorHeader, loadToken } from '../shell/ws-v2-client.js';
 
 export type {
   EquivalenceDefinitionsDto,
@@ -35,7 +35,7 @@ function authHeaders(): Record<string, string> {
   const { token, actor } = loadToken(window.sessionStorage);
   return {
     ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
-    ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+    ...(actor !== undefined ? { 'x-vcs-actor': encodeActorHeader(actor) } : {}),
   };
 }
 

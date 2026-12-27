@@ -1,7 +1,7 @@
 // Client REST /api/v1/alarms/* — @vcs/web (M6 §10.2, P6.4.1).
 // UI chỉ qua API (guardrail Electron); lỗi server là Diagnostic.
 import type { AlarmsFile, AlarmStatisticsConfig, Diagnostic } from '@vcs/schemas';
-import { loadToken } from '../shell/ws-v2-client.js';
+import { encodeActorHeader, loadToken } from '../shell/ws-v2-client.js';
 
 export interface AlarmViewItem {
   id: string;
@@ -52,7 +52,7 @@ function authHeaders(): Record<string, string> {
   const { token, actor } = loadToken(window.sessionStorage);
   return {
     ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
-    ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+    ...(actor !== undefined ? { 'x-vcs-actor': encodeActorHeader(actor) } : {}),
   };
 }
 
