@@ -40,6 +40,13 @@
   - [13.5 Quản trị template](#135-quản-trị-template)
   - [13.6 Kết hợp với lai native và thứ tự dựng](#136-kết-hợp-với-lai-native-và-thứ-tự-dựng)
   - [13.7 Rủi ro và chỉ số đo](#137-rủi-ro-và-chỉ-số-đo)
+- [14. Thuộc tính/behavior đặt sẵn cho template và nguồn dữ liệu dự án (đề xuất, chưa duyệt)](#14-thuộc-tínhbehavior-đặt-sẵn-cho-template-và-nguồn-dữ-liệu-dự-án-đề-xuất-chưa-duyệt)
+  - [14.1 Nhóm thuộc tính đặt sẵn theo slot/element](#141-nhóm-thuộc-tính-đặt-sẵn-theo-slotelement)
+  - [14.2 Behavior đặt sẵn theo họ thiết bị](#142-behavior-đặt-sẵn-theo-họ-thiết-bị)
+  - [14.3 Nguồn dữ liệu dự án → thuộc tính](#143-nguồn-dữ-liệu-dự-án--thuộc-tính)
+  - [14.4 Cách lấy và điền thuộc tính](#144-cách-lấy-và-điền-thuộc-tính)
+  - [14.5 Kiểm chéo nhất quán giữa các nguồn](#145-kiểm-chéo-nhất-quán-giữa-các-nguồn)
+  - [14.6 Dùng thông tin trên twin và ranh giới trung thực](#146-dùng-thông-tin-trên-twin-và-ranh-giới-trung-thực)
 
 ## 1. Trạng thái và nguồn gốc
 
@@ -706,3 +713,116 @@ thành template và đường lui cho thiết bị ngoài mẫu.
   xuất tính bằng giờ duyệt, không phải ngày dựng model), % tag tự khớp
   không sửa, số ngoại lệ phải sửa tay mỗi dự án, số slot tắt/bật đúng
   theo equipment list.
+
+## 14. Thuộc tính/behavior đặt sẵn cho template và nguồn dữ liệu dự án (đề xuất, chưa duyệt)
+
+Anh Tiến bổ sung 2026-12-27 11:18 +07 nguyên văn:
+
+> "suy nghĩ về các thuộc tính/behavior đặt sẵn cho template để đầy đủ
+> thông tin cho digital twin, và cách lấy các thông tin đó từ dự án
+> (ví dụ cần IO list, signal list, consumer list, equipment list,
+> datasheet for motor/fan/equipment...)"
+
+### 14.1 Nhóm thuộc tính đặt sẵn theo slot/element
+
+Mỗi slot của template (mục 13.2) khai sẵn schema thuộc tính: kiểu dữ
+liệu, đơn vị chuẩn, khoảng hợp lệ, bắt buộc hay tùy chọn, và giá trị
+mặc định theo cấp công suất nếu có. Nhóm đề xuất:
+
+| Nhóm | Thuộc tính tiêu biểu |
+|---|---|
+| Định danh | Equipment tag, tên VI/EN, loại/model, hãng, serial, vị trí/zone |
+| Công nghệ | Công suất danh định, vật liệu xử lý, lưu lượng, nhiệt độ/áp suất thiết kế và vận hành, tốc độ trục |
+| Cơ khí | Kích thước bao, khối lượng, đường kính trục, loại bạc đạn, bôi trơn, kiểu truyền động (khớp nối/hộp số/dây đai) |
+| Điện | kW, điện áp, dòng FLA, cosφ, hiệu suất, số cực, khởi động DOL/VFD/sao-tam giác, cáp cấp nguồn |
+| Đo lường | Sensor kèm theo (loại, dải đo, đơn vị, ngưỡng alarm/trip), vị trí điểm đo |
+| Điều khiển | Role tín hiệu cmd/fb/status/alarm, liên động C&E, bước trình tự khởi động/dừng, vòng PID nếu có |
+| An toàn/bảo trì | Vùng nguy hiểm, che chắn, ESTOP liên quan, chu kỳ bảo trì, phụ tùng hao mòn |
+| Hiển thị | Màu RAL, vật liệu bề mặt, nhãn tên trên 3D |
+| Tham số behavior | Tốc độ hiển thị/scale, chiều quay, dải mức tank, thời gian đóng/mở van, trễ khởi động/dừng |
+
+Thuộc tính không chỉ để xem: ngưỡng alarm, dải đo, FLA, tốc độ là đầu
+vào cho behavior và màu trạng thái (mục 14.6), nên schema phải chặt như
+dữ liệu kỹ thuật thật, không phải text tự do.
+
+### 14.2 Behavior đặt sẵn theo họ thiết bị
+
+Mỗi họ thiết bị có behavior template ghi rõ: tín hiệu cần, tín hiệu
+thay thế khi thiếu, và **nhãn trung thực** của giá trị hiển thị — đo
+thật, ước lượng, hay mặc định. Ước lượng phải hiển thị rõ là ước
+lượng, không giả làm đo thật.
+
+| Họ thiết bị | Behavior | Tín hiệu chính | Khi thiếu |
+|---|---|---|---|
+| Motor | Quay trục, màu trạng thái, dòng điện | runFb, speedFb, current | Thiếu speedFb: ước lượng từ runFb + trễ khởi động/dừng, nhãn ước lượng |
+| Conveyor | Quay con lăn/tang, dòng vật liệu | runFb, speedFb, belt scale | Thiếu belt scale: hiện dòng theo trạng thái chạy, không bịa lưu lượng |
+| Crusher | Quay rotor, mức buồng nghiền | runFb, current/power, level | Thiếu level: chỉ rotor + dòng, ẩn mức |
+| Fan/blower | Quay cánh, dòng trong duct | runFb, speedFb, áp/lưu lượng | Thiếu đo áp: màu duct theo trạng thái chạy, nhãn mặc định |
+| Pump | Quay, dòng chảy ống | runFb, áp suất, lưu lượng | Thiếu lưu lượng: ước lượng theo đường cong bơm nếu có datasheet |
+| Valve/damper | Mở theo % | openPct fb, cmd | Chỉ có cmd: chuyển động theo thời gian đóng/mở khai báo, nhãn ước lượng |
+| Tank/silo | Mức chất | level %, level switches | Chỉ có switch cao/thấp: hiện dải mức rời rạc, không nội suy giả |
+| Sensor | Giá trị + màu ngưỡng | AI value, quality | Tín hiệu stale/hỏng: xám + nhãn chất lượng, giữ giá trị cuối kèm thời gian |
+| Duct/ống | Dòng, màu nhiệt độ | flow, temperature | Thiếu đo: màu trung tính theo trạng thái tuyến |
+| Cooler/mill | Quay tang, mức, nhiệt | runFb, speedFb, temperature | Thiếu nhiệt: ẩn lớp màu nhiệt, không mặc định số |
+
+Chất lượng tín hiệu (tốt/stale/hỏng/thay thế) đi kèm mọi behavior;
+mất tín hiệu thì behavior đóng băng có nhãn, không tiếp tục chạy như
+bình thường.
+
+### 14.3 Nguồn dữ liệu dự án → thuộc tính
+
+| Nguồn dự án | Lấy được gì |
+|---|---|
+| IO list | Signal, địa chỉ, loại (DI/DO/AI/AO), dải, đơn vị, mô tả |
+| Signal list | Role tín hiệu (cmd/fb/status/alarm) + quy ước đặt tên của dự án |
+| Consumer list | Công suất, loại consumer, starter DOL/VFD, điện áp, dòng |
+| Equipment list | Loại thiết bị, số lượng, công suất, kích thước, hãng/model |
+| Datasheet motor | FLA, tốc độ, số cực, cosφ, hiệu suất, frame, cấp cách điện |
+| Datasheet fan/equipment | Lưu lượng/áp suất, đường cong quạt, tốc độ, công suất trục |
+| Instrument list/index | Loại sensor, dải đo, đơn vị, ngưỡng alarm/trip, vị trí |
+| Cable list | Cáp nguồn/tín hiệu, tiết diện, tuyến |
+| P&ID | Topology dòng công nghệ, liên động, điểm đo |
+| C&E | Ma trận nguyên nhân-hệ quả, điều kiện khởi động/dừng |
+| Bản vẽ GA, E3D/Inventor | Kích thước, vị trí, elevation, hướng trục (mục 12) |
+| Manual hãng | Giới hạn vận hành, chu kỳ bảo trì, phụ tùng |
+
+Không nguồn nào bắt buộc đủ ngay: template dựng twin được với dữ liệu
+thiếu, phần thiếu hiện thành danh sách bổ sung dần (mục 14.4).
+
+### 14.4 Cách lấy và điền thuộc tính
+
+- **Tái dùng importer sẵn có của VCS**: import IO list với profile +
+  gợi ý cột + preview đã có từ M2; mở rộng cùng cơ chế cho consumer/
+  equipment/instrument list, kèm **template Excel chuẩn** cho từng loại
+  list để công ty điền một mẫu thống nhất.
+- **Datasheet PDF/ảnh nameplate**: trích bảng bằng OCR/AI chỉ tạo
+  **nháp thuộc tính** kèm trích dẫn vị trí trong tài liệu; người duyệt
+  mới ghi — không tự điền lặng số liệu kỹ thuật.
+- **Mặc định theo cấp công suất** khi thiếu (vd FLA ước theo kW/điện áp,
+  tốc độ hiển thị theo họ máy), luôn kèm **cờ provenance** từng thuộc
+  tính: đo thật / datasheet / list dự án / mặc định / ước lượng, cộng
+  độ tin cậy.
+- **Điểm đầy đủ thông tin** theo slot (vd 12/18 thuộc tính có nguồn
+  thật) + danh sách thiếu xếp ưu tiên; thiếu không chặn dựng twin,
+  chỉ hạ nhãn trung thực của behavior liên quan.
+
+### 14.5 Kiểm chéo nhất quán giữa các nguồn
+
+- FLA khớp công suất/điện áp/cosφ trong dung sai; tốc độ khớp số cực
+  và tần số; lưu lượng quạt khớp tiết diện duct; ngưỡng alarm nằm
+  trong dải sensor; công suất consumer list khớp equipment list.
+- Xung đột giữa nguồn: khai **thứ tự ưu tiên nguồn** theo nhóm thuộc
+  tính (vd điện: datasheet > consumer list > mặc định), nhưng mọi xung
+  đột vượt dung sai đều báo user quyết — không lặng lẽ ghi đè, giá trị
+  bị thay vẫn giữ trong lịch sử provenance.
+
+### 14.6 Dùng thông tin trên twin và ranh giới trung thực
+
+- Click thiết bị trên 3D mở **panel thông tin**: thuộc tính, provenance
+  từng dòng, tín hiệu sống, ngưỡng alarm; màu trạng thái theo ngưỡng
+  thật khi có, theo mặc định có nhãn khi không.
+- Training/FAT: kịch bản lỗi dùng giới hạn vận hành từ manual/datasheet;
+  overlay bảo trì (chu kỳ, phụ tùng, điểm bôi trơn) cho đào tạo bảo trì.
+- Ranh giới: giá trị mặc định/ước lượng **không phải bằng chứng FAT**;
+  báo cáo FAT chỉ trích thuộc tính có provenance đo thật/datasheet/list
+  dự án đã duyệt.
