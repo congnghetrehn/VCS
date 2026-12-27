@@ -1,7 +1,8 @@
 // Khóa kỷ luật nút P6.7.1 (docs/skills/SKILL-ux-ui-webapp.md/§4+§13):
 // raw <button> ngoài ui/Button chỉ còn ngoại lệ đã khai dưới đây
-// (phần tử tương tác không-phải-nút-hành-động + LegacyApp đóng băng
-// A3). Thêm raw button mới ngoài danh sách, hoặc tăng số trong file
+// (phần tử tương tác không-phải-nút-hành-động). P6.7.4 đợt 1 gỡ
+// đóng băng LegacyApp: nav 9 tab về Tabs segmented, nút header/banner
+// về Button — LegacyApp raw button 16 → 0. Thêm raw button mới ngoài danh sách, hoặc tăng số trong file
 // ngoại lệ, là đỏ — muốn thêm ngoại lệ phải sửa cả test này + skill
 // mục 13 kèm lý do. Đồng thời khóa IconButton luôn có aria-label +
 // title (tooltip) trong mã nguồn.
@@ -12,9 +13,8 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Trần raw <button> theo file + lý do ngoại lệ (tổng 39, base 276). */
+/** Trần raw <button> theo file + lý do ngoại lệ (tổng 23, base 276). */
 const RAW_BUDGET: Record<string, { max: number; reason: string }> = {
-  'LegacyApp.tsx': { max: 16, reason: 'đóng băng A3 2026-12-24, chỉ hưởng token màu' },
   'ui/Button.tsx': { max: 1, reason: 'chính component Button' },
   'ui/Tabs.tsx': { max: 1, reason: 'tab role=tab/aria-selected' },
   'ui/DataTable.tsx': { max: 1, reason: 'tiêu đề cột sắp xếp' },
@@ -75,10 +75,10 @@ describe('raw button budget (P6.7.1)', () => {
       }
     }
     expect(violations).toEqual([]);
-    // 276 trên base ad11b39 → 39 ngoại lệ (16 LegacyApp đóng băng +
-    // 23 phần tử chọn/tab/canvas/runtime). Giảm tiếp thì hạ số này
-    // cùng trần file tương ứng; tăng là lỗi kỷ luật nút.
-    expect(total).toBe(39);
+    // 276 trên base ad11b39 → 39 ngoại lệ P6.7.1 → 23 sau P6.7.4 đợt 1
+    // (LegacyApp 16 → 0). Giảm tiếp thì hạ số này cùng trần file
+    // tương ứng; tăng là lỗi kỷ luật nút.
+    expect(total).toBe(23);
   });
 
   it('mọi IconButton có aria-label + title tooltip', () => {

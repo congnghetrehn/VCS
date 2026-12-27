@@ -109,11 +109,15 @@ export function TagValueCell({ def, value, lang, onWriteTag }: TagValueCellProps
   const tryValue: TagValue =
     typeof value === 'boolean' ? !value : typeof value === 'number' ? value + 1 : value ?? '';
   return (
-    <span className="inline-flex items-center gap-2">
-      <span data-testid={`value-text-${def.name}`}>
+    // Một dòng, nút compact vừa hàng gọn 36px/vừa 48px: chữ nút không
+    // xuống 2 dòng tràn hàng kề (gate P6.7.4 đợt 1).
+    <span className="inline-flex max-w-full items-center gap-2 whitespace-nowrap">
+      <span className="min-w-0 truncate" data-testid={`value-text-${def.name}`}>
         {typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : String(value ?? '')}
       </span>
       <Button
+        size="compact"
+        className="shrink-0 whitespace-nowrap"
         data-testid={`try-write-${def.name}`}
         onClick={() => {
           onWriteTag(def.name, tryValue);

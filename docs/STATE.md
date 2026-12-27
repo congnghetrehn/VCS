@@ -251,6 +251,7 @@
 - [95. P6.7.2 GP1–GP10 + kiểm toán perf/a11y/i18n (2026-12-25, gate FULL FAIL hẹp GP6 → fixer → delta PASS, G6.7 chưa đóng)](#95-p672-gp1gp10--kiểm-toán-perfa11yi18n-2026-12-25-gate-full-fail-hẹp-gp6--fixer--delta-pass-g67-chưa-đóng)
 - [96. Gói đóng M6 ĐÃ KÝ (2026-12-26 01:23 +07, waiver Electron + gap ghi rõ)](#96-gói-đóng-m6-đã-ký-2026-12-26-0123-07-waiver-electron--gap-ghi-rõ)
 - [97. P6.6.4 Crusher twin Blender + rotate enableTag/scale + gợi ý behavior draft (2026-12-27, implementer xong local, chờ gate độc lập)](#97-p664-crusher-twin-blender--rotate-enabletagscale--gợi-ý-behavior-draft-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
+- [98. P6.7.4 UX legacy đợt 1 — nav Tabs + Import 5 bước + Tags + C&E (2026-12-27, implementer xong local, chờ gate độc lập)](#98-p674-ux-legacy-đợt-1--nav-tabs--import-5-bước--tags--ce-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -10173,3 +10174,90 @@ phạm vi). OQ mới OQ-705…707 cho giới hạn còn lại (tốc độ hiể
 BIN01 level/GPU-tablet). **CHƯA CHẠY:** gate FULL độc lập bản sao
 sạch + CI/Windows dispatch (coordinator), GPU/tablet thật, journal
 server OQ-685, model thật X-011.
+
+## 98. P6.7.4 UX legacy đợt 1 — nav Tabs + Import 5 bước + Tags + C&E (2026-12-27, implementer xong local, chờ gate độc lập)
+
+Anh Tiến chốt A hết Q1–Q3 2026-12-27 13:09 +07 (nguyên văn trong
+docs/plans/P6.7.4.md/§1): giữ logic/route/testid, chỉ thay lớp trình
+bày legacy bằng component dùng chung theo mock; đợt 1 nav Tabs +
+Import 5 bước + Tags + C&E (+ wizard cùng cấu trúc), đợt 2
+PLC/Plant/Comms/Test/HMI phase sau chỉ hưởng nav Tabs; đệm hàng vừa,
+bảng dày C&E/Tags chuyển mật độ gọn/vừa. Gốc: anh đi tutorial kit
+m6-signed màn Import bước 3 nhận xét khó phân biệt nút/tab/text —
+LegacyApp đóng băng từ P6.7.1 chỉ hưởng token.
+
+Đã làm: `Tabs` variant segmented (nav legacy 9 tab, kiosk 2 tab,
+giữ `nav-*`, panel `tabpanel-<view>`), `Stepper` dùng chung (vòng
+số ✓/hiện tại/sắp tới), `DensityToggle`, `InfoChip`/`Card` + lớp
+bảng legacy (header dính/kẻ hàng/hover/cuộn ngang trong thẻ).
+ImportWizard 5 bước theo mock: thẻ + bảng mapping/preview/diff,
+badge confidence high/medium/low, chip số liệu, thanh hành động
+dính đáy một primary duy nhất mỗi bước nhãn nêu bước đích
+("Tiếp tục: Kiểm tra"), Áp dụng mapping secondary, Quay lại ghost,
+Hủy phiên import danger-outline tách phải. Tags: lọc/chip đếm/mật
+độ, bảng ảo hóa header dính cuộn ngang. C&E: chip PASS/FAIL/
+UNBOUND/NOT_RUN, mật độ, cột cause dính trái, ô ≥36px ký hiệu
+T/●/I giữ nghĩa. SourceImportWizard/TiaImport cùng
+thẻ/chip/bảng/badge/nút — không Stepper vì không phải wizard tuần
+tự (mapping/diff/commit cùng màn; dry-run→commit), lệch mock có lý
+do ghi tại đây. Raw button LegacyApp 16→0, tổng ngân sách 39→23
+(test + docs/skills/SKILL-ux-ui-webapp.md/§13). Token 3 theme hiện
+hành đủ, không token/hex mới; ISA-101 HMI runtime không đụng;
+route/API/ngữ nghĩa import/baseline hash/Problems crusher 0/30 giữ
+nguyên (gate độc lập kiểm lại).
+
+Probe tutorial trực tiếp chương 4–7: Nhất quán ghi 63 thực thể ·
+khớp 41 · 0 lỗi · 23 cảnh báo, lọc Mã `CON-W006 (23)` nhưng bảng
+22/22 dòng. Kiểm gốc: không lỗi đếm server — `byCode`/warnings đếm
+diagnostic (22 finding dòng tag chưa gán + 1 standalone CON-W006
+thiết bị BIN01 không tín hiệu), UI lọc theo dòng nên 22 và finding
+standalone trước đây không hiện ở đâu. Đã sửa nhãn
+`CON-W006 (23 phát hiện · 22 dòng)` + mục Phát hiện ngoài ma trận
+hiện BIN01 + regression unit; tutorial chương 5 sửa kỳ vọng tương
+ứng. Checkpoint chương 4–7 còn lại khớp, Problems 0/30.
+
+Probe chương 8–9: nút Snapshot Khôi phục `truoc-khoi-dong` từ
+PAUSED bước >0 bấm nhiều lần không hiệu ứng thấy được. Tái hiện:
+`RunSnapshotsView` dùng `window.confirm` gốc — hộp thoại bị
+dismiss/nuốt (phiên trình duyệt điều khiển từ xa) thì handler
+return im lặng, không notice/error; accept thì khôi phục đúng về
+0 ms. Lỗi UX thật thuộc màn Chạy/Snapshot ngoài đợt 1: mở OQ-708
++ regression e2e khóa hành vi hiện hành, đề xuất ConfirmDialog
+trong app phase sau, không sửa ngoài phạm vi đợt này. Checkpoint
+chương 8–9 còn lại khớp (RUN_FB 7/14/21/28/35, RUN_CMD 29, Δt
+600 ms, hash phát lại khớp theo báo cáo buổi tutorial).
+
+Test implementer ĐÃ CHẠY: unit mới Stepper/mật độ/confidence/
+Nhất quán nhãn đếm; e2e journey workspace trống → tạo
+tutorial-import → import io-list-mau.csv 5 bước → diff Thêm 3/Xóa
+2/Đổi 0 → commit, assert tab segmented/stepper/một primary mỗi
+bước + axe 0 serious/critical bước Mapping; e2e C&E crusher
+20 cause/9 effect/70 ô + chip/mật độ + Tags 63/63 + axe; e2e probe
+snapshot PAUSED dismiss/accept. Screenshot tutorial chương 3
+(data-io, data-import) + chương 12 (ce-matrix) chụp lại 1440×900
+server crusher thật, alt/caption/nhãn chương 3/5/12 + changelog
+phụ lục G cập nhật; Help không có ảnh/text Import-Tags-C&E legacy
+nên không đổi registry.
+
+Gate độc lập đợt 1 FAIL chặn hẹp 4 lỗi, fixer đã sửa đúng 4 lỗi:
+(1) vùng cuộn bảng Tags `tabIndex={0}` (axe
+scrollable-region-focusable ở data-io); (2) mapping bước 3 sửa chưa
+Áp dụng → Tiếp tục khóa kèm lý do nhìn thấy được cạnh nút +
+`aria-describedby`, chốt chặn cứng trong `goStep4` — chọn khóa thay
+vì tự áp khi Tiếp tục vì Áp dụng là điểm xem lại records/conflicts
+sau đổi mapping; (3) bảng mapping render danh sách 14 canonical
+field cố định (khớp `canonicalFieldSchema`, unit khóa), field chưa
+gán hiện select rỗng + trạng thái (không gán), bỏ gán + Áp dụng
+không mất hàng, gán lại tại chỗ; (4) nút Ghi thử Tags cỡ compact
+mới của Button (min-h-8) + nowrap + cột Giá trị 10→12rem, vừa hàng
+vừa 48/gọn 36 cả hai mật độ (nút Đổi tên cùng hàng cũng compact).
+Regression: unit mapping dirty/cố định, e2e journey probe
+dirty/bỏ gán/gán lại + đo chiều cao nút Ghi thử 2 mật độ + focus
+vùng cuộn Tags, audit-a11y axe. Tutorial chương 3 bước 6 + điểm
+kiểm cập nhật kỳ vọng 14 hàng (6 gợi ý high + 8 chưa gán), phụ lục
+G ghi fixer; ảnh data-import là bước 1 nên không chụp lại. Probe
+gate còn thấy phím End ở nav legacy nhảy tab cuối HMI, shell mất
+nav + focus về BODY (hành vi route cũ, không chặn đợt 1): mở
+OQ-709 để đợt 2 xử lý, không sửa trong fixer này. **CHƯA CHẠY:**
+delta gate độc lập sau fixer + CI/Windows dispatch (coordinator),
+kit training đóng lại bản mới, đợt 2 legacy, sửa OQ-708/OQ-709.

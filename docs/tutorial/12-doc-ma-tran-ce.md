@@ -107,14 +107,16 @@ sự cố. OP01/FN01 là phụ trợ: chỉ hàng nào ghi rõ mới cắt chún
    `E-01`…`E-05`. Các ô còn lại là `—`. Nếu màn hình của bạn hiện
    khác, dừng và xem mục Nếu không giống hình trước khi đọc tiếp.
 
-   ![Màn Ma trận C&E crusher: tổng hợp 0 PASS 0 FAIL 0 UNBOUND 70 NOT_RUN, nút Sinh test từ ma trận, lưới hàng CE-001 đến CE-017 cột E-01 đến E-09 với ký hiệu T, chấm, chấm 5, chấm 10, I và gạch ngang](assets/ch12/ce-matrix.png)
+   ![Màn Ma trận C&E crusher: tab segmented C&E đang chọn, chip tổng hợp 0 PASS 0 FAIL 0 UNBOUND 70 NOT_RUN, nút Mật độ Gọn Vừa, nút Sinh test từ ma trận, lưới hàng CE-001 đến CE-004 cột E-01 đến E-09 với ký hiệu T và gạch ngang](assets/ch12/ce-matrix.png)
 
-   *Hình 12.1 — (1) Tab C&E đang chọn trong nhóm Dữ liệu; (2) dòng
-   Tổng hợp ô 70 NOT_RUN ngay dưới tiêu đề Ma trận C&E, nút Sinh
-   test từ ma trận chưa bấm ở chương này; (3) cột E-01…E-09;
+   *Hình 12.1 — (1) Tab segmented C&E đang chọn trong nhóm Dữ liệu;
+   (2) chip Tổng hợp ô 0 PASS · 0 FAIL · 0 UNBOUND · 70 NOT_RUN
+   ngay dưới tiêu đề Ma trận C&E, nút Mật độ Gọn/Vừa (mặc định
+   Vừa) ở phải, nút Sinh test từ ma trận chưa bấm ở chương này;
+   (3) cột E-01…E-09, cột cause dính trái khi cuộn ngang;
    (4) hàng CE-005 toàn T ở năm cột đầu, hàng CE-008 có ●5/●5/I,
-   hàng CE-015 chỉ một ● ở E-01. Hàng CE-018…CE-020 nằm dưới vùng
-   cuộn của khung hình này.*
+   hàng CE-015 chỉ một ● ở E-01. Hàng dưới CE-004 nằm dưới vùng
+   cuộn của khung hình này — cuộn trong thẻ ma trận để đọc tiếp.*
 
 5. Đọc trọn hàng **CE-005 — BC03 overload** (tag `BC03_OVL_OK`,
    condition `fault`, tức tín hiệu khỏe rớt về 0). Đi ngang hàng:

@@ -9,6 +9,7 @@ import {
   downloadConsistencyExport,
   fetchConsistency,
   type ConsistencyCell,
+  type ConsistencyFindingView,
   type ConsistencyEntityView,
   type ConsistencyResponse,
   type ConsistencyRowView,
@@ -37,12 +38,41 @@ function entityText(e: ConsistencyEntityView | undefined): string {
   if (e.type !== undefined) parts.push(e.type);
   if (e.addressRaw !== undefined) parts.push(e.addressRaw);
   if (e.engMin !== undefined || e.engMax !== undefined) {
-    parts.push(`${e.engMin !== undefined ? String(e.engMin) : '?'}..${e.engMax !== undefined ? String(e.engMax) : '?'}`);
+    parts.push(
+      `${e.engMin !== undefined ? String(e.engMin) : '?'}..${e.engMax !== undefined ? String(e.engMax) : '?'}`,
+    );
   }
   if (e.unit !== undefined) parts.push(e.unit);
   if (e.description !== undefined) parts.push(`“${e.description}”`);
   if (e.origin !== undefined) parts.push(`[${e.origin}]`);
   return parts.length > 0 ? parts.join(' ') : e.name;
+}
+
+/** Số dòng ma trận mang một mã finding (khác tổng finding byCode:
+ * finding standalone thiết bị không nằm trên dòng nào — P6.7.4 probe
+ * tutorial: CON-W006 23 phát hiện nhưng chỉ 22 dòng). */
+export function codeRowCount(rows: readonly ConsistencyRowView[], code: string): number {
+  return rows.filter((row) => row.findings.some((f) => f.code === code)).length;
+}
+
+/** Finding không gắn dòng ma trận nào (vd CON-W006 thiết bị BIN01
+ * không tín hiệu): trừ đa tập finding trên dòng khỏi tổng findings. */
+export function standaloneFindings(
+  rows: readonly ConsistencyRowView[],
+  findings: readonly ConsistencyFindingView[],
+): ConsistencyFindingView[] {
+  const onRows = new Map<string, number>();
+  const keyOf = (f: ConsistencyFindingView): string => `${f.code}\u0000${f.key}\u0000${f.message}`;
+  for (const row of rows) {
+    for (const f of row.findings) onRows.set(keyOf(f), (onRows.get(keyOf(f)) ?? 0) + 1);
+  }
+  const out: ConsistencyFindingView[] = [];
+  for (const f of findings) {
+    const left = onRows.get(keyOf(f)) ?? 0;
+    if (left > 0) onRows.set(keyOf(f), left - 1);
+    else out.push(f);
+  }
+  return out;
 }
 
 export default function DataConsistencyView({ lang, projectId }: RouteViewProps) {
@@ -80,9 +110,17 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
       return true;
     });
   }, [data, onlyDiff, severity, code]);
-  const selected: ConsistencyRowView | null =
-    data?.rows.find((r) => r.key === selectedKey) ?? null;
-  const staleSources = data?.sources.filter((s) => s.status === 'stale' || s.status === 'error') ?? [];
+  const standalone = useMemo(() => {
+    if (data === null) return [];
+    return standaloneFindings(data.rows, data.findings).filter((f) => {
+      if (severity !== 'all' && f.severity !== severity) return false;
+      if (code !== 'all' && f.code !== code) return false;
+      return true;
+    });
+  }, [data, severity, code]);
+  const selected: ConsistencyRowView | null = data?.rows.find((r) => r.key === selectedKey) ?? null;
+  const staleSources =
+    data?.sources.filter((s) => s.status === 'stale' || s.status === 'error') ?? [];
 
   const columns: DataColumn<ConsistencyRowView>[] = [
     {
@@ -91,14 +129,12 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
       accessor: (row) => row.name,
       width: 220,
     },
-    ...SETS.map(
-      (set): DataColumn<ConsistencyRowView> => ({
-        id: `set${set}`,
-        header: t(lang, `consistency.set${set}`),
-        accessor: (row) => `${CELL_SYMBOL[row.cells[set]]} ${entityText(row.entities[set][0])}`,
-        width: 240,
-      }),
-    ),
+    ...SETS.map((set): DataColumn<ConsistencyRowView> => ({
+      id: `set${set}`,
+      header: t(lang, `consistency.set${set}`),
+      accessor: (row) => `${CELL_SYMBOL[row.cells[set]]} ${entityText(row.entities[set][0])}`,
+      width: 240,
+    })),
     {
       id: 'findings',
       header: t(lang, 'consistency.findings'),
@@ -123,10 +159,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
           <Alert level="error" lang={lang}>
             {t(lang, 'consistency.error')}: {error}
           </Alert>
-          <Button
-            className="mt-2"
-            onClick={() => void reload()}
-          >
+          <Button className="mt-2" onClick={() => void reload()}>
             {t(lang, 'consistency.retry')}
           </Button>
         </div>
@@ -153,8 +186,8 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
                     {s.id} ({s.kind}) {s.status} · {t(lang, 'consistency.hash')}{' '}
                     <span className="font-mono text-sm">{s.hash?.slice(0, 12) ?? '—'}</span> ·{' '}
                     {t(lang, 'consistency.currentHash')}{' '}
-                    <span className="font-mono text-sm">{s.currentHash?.slice(0, 12) ?? '—'}</span> ·{' '}
-                    {t(lang, 'consistency.lastImport')} {s.lastImportAt ?? '—'}
+                    <span className="font-mono text-sm">{s.currentHash?.slice(0, 12) ?? '—'}</span>{' '}
+                    · {t(lang, 'consistency.lastImport')} {s.lastImportAt ?? '—'}
                   </li>
                 ))}
               </ul>
@@ -203,7 +236,8 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
                 <option value="all">{t(lang, 'consistency.filterAll')}</option>
                 {codes.map((c) => (
                   <option key={c} value={c}>
-                    {c} ({data.summary.byCode[c]})
+                    {c} ({data.summary.byCode[c]} {t(lang, 'consistency.findingUnit')} ·{' '}
+                    {codeRowCount(data.rows, c)} {t(lang, 'ui.table.rows')})
                   </option>
                 ))}
               </select>
@@ -222,7 +256,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
             <span className="ml-auto flex gap-2">
               <Button
                 data-testid="consistency-export-csv"
-                
+
                 onClick={() => {
                   void downloadConsistencyExport('csv').catch((err: unknown) => {
                     setError(err instanceof Error ? err.message : String(err));
@@ -233,7 +267,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
               </Button>
               <Button
                 data-testid="consistency-export-xlsx"
-                
+
                 onClick={() => {
                   void downloadConsistencyExport('xlsx').catch((err: unknown) => {
                     setError(err instanceof Error ? err.message : String(err));
@@ -244,6 +278,26 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
               </Button>
             </span>
           </div>
+          {standalone.length > 0 && (
+            <div
+              data-testid="consistency-standalone-findings"
+              className="mt-3 rounded-lg border border-line bg-warn-bg px-4 py-3 text-warn"
+            >
+              <h2 className="font-bold">
+                {t(lang, 'consistency.standaloneTitle')} ({standalone.length})
+              </h2>
+              <ul className="mt-1 space-y-1">
+                {standalone.map((f, i) => (
+                  <li key={`${f.code}-${f.key}-${String(i)}`}>
+                    <strong>
+                      {f.severity} {f.code}
+                    </strong>{' '}
+                    {f.name}: {f.message}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {data.rows.length === 0 ? (
             <p data-testid="consistency-empty" className="mt-4">
               {t(lang, 'consistency.empty')}
@@ -260,9 +314,10 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
                 renderCell={(row, column) => {
                   if (column.id === 'entity') {
                     return (
-                      <Button variant="ghost"
+                      <Button
+                        variant="ghost"
                         data-testid={`consistency-row-${row.key}`}
-                        
+
                         onClick={() => {
                           setSelectedKey(row.key);
                         }}
@@ -298,10 +353,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
               <p className="mt-4 text-muted">{t(lang, 'consistency.select')}</p>
             )
           ) : (
-            <div
-              data-testid="consistency-detail"
-              className="mt-4 rounded border border-line p-4"
-            >
+            <div data-testid="consistency-detail" className="mt-4 rounded border border-line p-4">
               <h2 className="font-bold">
                 {t(lang, 'consistency.detail')}: {selected.name}
               </h2>

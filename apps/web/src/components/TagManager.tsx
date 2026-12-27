@@ -30,9 +30,14 @@ import {
   type TagRow,
 } from '../tag-manager.js';
 import { TagValueCell } from './TagValueCell.js';
+import { Download, RefreshCw } from 'lucide-react';
 import { Button } from '../ui/Button.js';
+import { DensityToggle, densityRowHeight, type TableDensity } from '../ui/DensityToggle.js';
+import { InfoChip } from '../ui/InfoChip.js';
 
-const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7rem 7rem 8rem 11rem 6rem';
+// Cột Giá trị 12rem: giá trị + nút "Ghi thử" một dòng (nowrap) ở cả
+// hai mật độ, không tràn hàng kề (gate P6.7.4 đợt 1).
+const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7.5rem 8.5rem 8rem 12rem 6rem';
 
 export interface TagManagerProps {
   lang: Lang;
@@ -52,6 +57,8 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
   const role = useShellStore((st) => st.role);
   const [usedIn, setUsedIn] = useState<Map<string, { count: number; files: string[] }>>(new Map());
   const [renamingTag, setRenamingTag] = useState<string | null>(null);
+  const [density, setDensity] = useState<TableDensity>('comfortable');
+  const rowHeight = densityRowHeight(density);
   const [saving, setSaving] = useState<string | null>(null);
 
   const loadMeta = useCallback(async (): Promise<void> => {
@@ -90,7 +97,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
   const items: TagListItem[] = useMemo(() => groupTagRows(rows, groupBy), [rows, groupBy]);
   const virtualizer = useVirtualizer({
     count: items.length,
-    estimateSize: () => 36,
+    estimateSize: () => rowHeight,
     getScrollElement: () => parentRef.current,
     overscan: 10,
   });
@@ -145,10 +152,14 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
   }
 
   return (
-    <section aria-label={t(lang, 'tags.title')} className="flex min-h-0 flex-1 flex-col px-4 py-2">
+    <section
+      aria-label={t(lang, 'tags.title')}
+      className="flex min-h-0 flex-1 flex-col gap-2 px-4 py-3"
+    >
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold">{t(lang, 'tags.title')}</h2>
+        <h2 className="text-xl font-bold text-ink">{t(lang, 'tags.title')}</h2>
         <input
+          className="min-h-11 rounded-lg border border-line bg-surface px-2"
           aria-label={t(lang, 'tags.filter.placeholder')}
           data-testid="filter-text"
           onChange={(e) => {
@@ -159,6 +170,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           value={s.filterQuery}
         />
         <select
+          className="min-h-11 rounded-lg border border-line bg-surface px-2"
           aria-label={t(lang, 'tags.filter.allControllers')}
           data-testid="filter-controller"
           onChange={(e) => {
@@ -174,6 +186,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           ))}
         </select>
         <select
+          className="min-h-11 rounded-lg border border-line bg-surface px-2"
           aria-label={t(lang, 'tags.filter.allAreas')}
           data-testid="filter-area"
           onChange={(e) => {
@@ -189,6 +202,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           ))}
         </select>
         <select
+          className="min-h-11 rounded-lg border border-line bg-surface px-2"
           aria-label={t(lang, 'tags.filter.allTypes')}
           data-testid="filter-type"
           onChange={(e) => {
@@ -204,6 +218,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           ))}
         </select>
         <select
+          className="min-h-11 rounded-lg border border-line bg-surface px-2"
           aria-label={t(lang, 'tags.filter.allEquipment')}
           data-testid="filter-equipment"
           onChange={(e) => {
@@ -219,7 +234,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
             </option>
           ))}
         </select>
-        <label className="inline-flex items-center gap-1">
+        <label className="inline-flex min-h-11 items-center gap-2 font-semibold">
           <input
             data-testid="tag-group-by"
             checked={groupBy}
@@ -230,20 +245,30 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           />
           {t(lang, 'tags.groupBy')}
         </label>
-        <Button variant="ghost" data-testid="tag-export-csv" onClick={exportCsv}>
+        <DensityToggle lang={lang} value={density} onChange={setDensity} testIdPrefix="tags" />
+        <Button variant="secondary" size="desktop" data-testid="tag-export-csv" onClick={exportCsv}>
+          <Download aria-hidden="true" size={16} />
           {t(lang, 'tags.exportCsv')}
         </Button>
-        <Button variant="ghost"
+        <Button
+          variant="secondary"
+          size="desktop"
           data-testid="tag-refresh"
           onClick={() => {
             void loadMeta();
           }}
         >
+          <RefreshCw aria-hidden="true" size={16} />
           {t(lang, 'tags.refresh')}
         </Button>
-        <span data-testid="tags-count">
-          {rows.length} / {s.defs.length} tag
-        </span>
+        <InfoChip
+          label={t(lang, 'tags.title')}
+          value={
+            <span data-testid="tags-count">
+              {rows.length} / {s.defs.length} tag
+            </span>
+          }
+        />
       </div>
       <p className="mb-1 text-sm text-muted" data-testid="tag-source-note">
         {t(lang, 'tags.sourceNote')}
@@ -254,73 +279,107 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           {editError}
         </p>
       )}
-      <div role="table" aria-label={t(lang, 'tags.title')} className="flex min-h-0 flex-1 flex-col">
       <div
-        className="grid border-b border-line font-semibold"
-        role="row"
-        style={{ gridTemplateColumns: COLS }}
-      >
-        <span role="columnheader">{t(lang, 'tags.col.name')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.type')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.area')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.address')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.controller')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.description')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.equipment')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.role')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.usedIn')}</span>
-        <span role="columnheader">{t(lang, 'tags.col.value')}</span>
-        <span role="columnheader">{t(lang, 'tags.rename')}</span>
-      </div>
-      <div
-        className="min-h-0 flex-1 overflow-auto"
+        key={density}
+        role="table"
+        aria-label={t(lang, 'tags.title')}
+        // Vùng cuộn phải focus được bằng bàn phím (axe
+        // scrollable-region-focusable, gate P6.7.4 đợt 1).
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-auto rounded-xl border border-line bg-table-bg shadow-sm"
         data-testid="tags-body"
         ref={parentRef}
-        role="rowgroup"
       >
-        <div role="presentation" style={{ height: `${String(virtualizer.getTotalSize())}px`, position: 'relative' }}>
-          {virtualizer.getVirtualItems().map((vi) => {
-            const item = items[vi.index];
-            if (item === undefined) return null;
-            if (item.kind === 'group') {
-              return (
-                <div
-                  key={item.key}
-                  className="flex items-center border-b border-line bg-surface-2 px-2 font-semibold"
-                  data-testid={`tag-group-${item.equipment === '' ? 'unassigned' : item.equipment}`}
-                  role="row"
-                  style={{
-                    height: '36px',
-                    left: 0,
-                    position: 'absolute',
-                    top: 0,
-                    transform: `translateY(${String(vi.start)}px)`,
-                    width: '100%',
-                  }}
-                >
-                  {item.equipment === '' ? t(lang, 'tags.filter.unassigned') : item.equipment} ({item.count})
-                </div>
-              );
-            }
-            return (
-              <TagManagerRow
-                key={item.key}
-                row={item.row}
-                lang={lang}
-                onWriteTag={onWriteTag}
-                onSaveMeta={(kind, value) => void saveMeta(item.row.def.name, kind, value)}
-                saving={saving === item.row.def.name}
-                usedIn={usedIn.get(item.row.def.name)}
-                canRename={role === 'engineer'}
-                onRename={() => {
-                  setRenamingTag(item.row.def.name);
-                }}
-                top={vi.start}
-              />
-            );
-          })}
+        <div className="min-w-[78rem]">
+          <div
+            className="sticky top-0 z-10 grid items-center border-b border-line bg-surface-2 text-xs font-bold tracking-wide text-muted uppercase"
+            role="row"
+            style={{ gridTemplateColumns: COLS, minHeight: '44px' }}
+          >
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.name')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.type')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.area')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.address')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.controller')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.description')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.equipment')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.role')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.usedIn')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.col.value')}
+            </span>
+            <span className="px-3" role="columnheader">
+              {t(lang, 'tags.rename')}
+            </span>
+          </div>
+          <div role="rowgroup">
+            <div
+              role="presentation"
+              style={{ height: `${String(virtualizer.getTotalSize())}px`, position: 'relative' }}
+            >
+              {virtualizer.getVirtualItems().map((vi) => {
+                const item = items[vi.index];
+                if (item === undefined) return null;
+                if (item.kind === 'group') {
+                  return (
+                    <div
+                      key={item.key}
+                      className="flex items-center border-b border-line bg-surface-2 px-3 font-semibold"
+                      data-testid={`tag-group-${item.equipment === '' ? 'unassigned' : item.equipment}`}
+                      role="row"
+                      style={{
+                        height: `${String(rowHeight)}px`,
+                        left: 0,
+                        position: 'absolute',
+                        top: 0,
+                        transform: `translateY(${String(vi.start)}px)`,
+                        width: '100%',
+                      }}
+                    >
+                      {item.equipment === '' ? t(lang, 'tags.filter.unassigned') : item.equipment} (
+                      {item.count})
+                    </div>
+                  );
+                }
+                return (
+                  <TagManagerRow
+                    key={item.key}
+                    row={item.row}
+                    lang={lang}
+                    onWriteTag={onWriteTag}
+                    onSaveMeta={(kind, value) => void saveMeta(item.row.def.name, kind, value)}
+                    saving={saving === item.row.def.name}
+                    usedIn={usedIn.get(item.row.def.name)}
+                    rowHeight={rowHeight}
+                    canRename={role === 'engineer'}
+                    onRename={() => {
+                      setRenamingTag(item.row.def.name);
+                    }}
+                    top={vi.start}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </div>
       </div>
       {renamingTag !== null && (
         <RenameDialog
@@ -352,6 +411,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
 interface TagManagerRowProps {
   row: TagRow;
   top: number;
+  rowHeight: number;
   lang: Lang;
   onWriteTag: (name: string, value: TagValue) => void;
   onSaveMeta: (kind: 'equipment' | 'role', value: string | null) => void;
@@ -364,6 +424,7 @@ interface TagManagerRowProps {
 function TagManagerRow({
   row,
   top,
+  rowHeight,
   lang,
   onWriteTag,
   onSaveMeta,
@@ -377,12 +438,12 @@ function TagManagerRow({
   const flashing = s.changed.has(row.defIndex);
   return (
     <div
-      className="grid items-center border-b border-line"
+      className="grid items-center border-b border-line hover:bg-row-hover"
       data-testid={`tag-${def.name}`}
       role="row"
       style={{
         gridTemplateColumns: COLS,
-        height: '36px',
+        height: `${String(rowHeight)}px`,
         left: 0,
         position: 'absolute',
         top: 0,
@@ -390,19 +451,25 @@ function TagManagerRow({
         width: '100%',
       }}
     >
-      <span className="truncate font-mono" role="cell">
+      <span className="truncate px-3 font-mono font-semibold" role="cell">
         {def.name}
       </span>
-      <span role="cell">{def.type}</span>
-      <span role="cell">{def.area}</span>
-      <span className="font-mono" role="cell">
+      <span className="px-3" role="cell">
+        {def.type}
+      </span>
+      <span className="px-3" role="cell">
+        {def.area}
+      </span>
+      <span className="px-3 font-mono" role="cell">
         {def.address}
       </span>
-      <span role="cell">{def.controller}</span>
-      <span className="truncate" role="cell">
+      <span className="px-3" role="cell">
+        {def.controller}
+      </span>
+      <span className="truncate px-3" role="cell">
         {def.description ?? ''}
       </span>
-      <span role="cell">
+      <span className="px-2" role="cell">
         <MetaCell
           testId={`tag-edit-equipment-${def.name}`}
           value={row.equipment}
@@ -413,7 +480,7 @@ function TagManagerRow({
           }}
         />
       </span>
-      <span role="cell">
+      <span className="px-2" role="cell">
         <MetaCell
           testId={`tag-edit-role-${def.name}`}
           value={row.role}
@@ -425,18 +492,26 @@ function TagManagerRow({
         />
       </span>
       <span
+        className="px-3 tabular-nums"
         role="cell"
         data-testid={`used-in-${def.name}`}
         title={usedIn?.files.join(', ') ?? ''}
       >
         {usedIn === undefined ? '—' : String(usedIn.count)}
       </span>
-      <span className={flashing ? 'flash' : ''} data-testid={`value-${def.name}`} role="cell">
+      <span
+        className={`px-3 ${flashing ? 'flash' : ''}`}
+        data-testid={`value-${def.name}`}
+        role="cell"
+      >
         <TagValueCell def={def} lang={lang} onWriteTag={onWriteTag} value={row.value} />
       </span>
-      <span role="cell">
+      <span className="px-2" role="cell">
         {canRename && (
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
+            size="compact"
+            className="whitespace-nowrap"
             data-testid={`tag-rename-${def.name}`}
 
             onClick={onRename}
@@ -470,7 +545,7 @@ function MetaCell({ testId, value, listId, disabled, onSave }: MetaCellProps) {
   return (
     <input
       aria-label={testId}
-      className="w-full min-w-0"
+      className="min-h-9 w-full min-w-0 rounded border border-transparent bg-transparent px-1 hover:border-line focus:border-line focus:bg-surface"
       data-testid={testId}
       disabled={disabled}
       list={listId}

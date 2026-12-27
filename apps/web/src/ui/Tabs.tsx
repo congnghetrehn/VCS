@@ -1,6 +1,8 @@
-// Tabs — @vcs/web (P6.7.0 Q2): tab chuẩn ARIA, bàn phím mũi tên/
-// Home/End, tab đang chọn kèm gạch chân + chữ đậm (không chỉ màu),
-// chạm ≥44px. Nội dung panel do caller render theo value.
+// Tabs — @vcs/web (P6.7.0 Q2; P6.7.4 thêm variant segmented cho nav
+// legacy): tab chuẩn ARIA, bàn phím mũi tên/Home/End, tab đang chọn
+// kèm gạch chân + chữ đậm (underline) hoặc nền surface + chữ accent +
+// bóng nhẹ trong khung segmented (không chỉ màu), chạm ≥44px. Nội
+// dung panel do caller render theo value.
 
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 
@@ -17,6 +19,8 @@ export interface TabsProps {
   onChange: (id: string) => void;
   ariaLabel: string;
   testIdPrefix?: string;
+  /** segmented = khung nền xám + tab chọn nền surface (nav legacy P6.7.4). */
+  variant?: 'underline' | 'segmented';
 }
 
 /** Chỉ số tab kế tiếp khi bấm phím điều hướng (thuần, test được). */
@@ -50,11 +54,17 @@ export function Tabs(props: TabsProps) {
     refs.current[next]?.focus();
   };
 
+  const segmented = props.variant === 'segmented';
   return (
     <div
       role="tablist"
       aria-label={props.ariaLabel}
-      className="flex flex-wrap items-center gap-1 border-b border-line"
+      data-variant={segmented ? 'segmented' : 'underline'}
+      className={
+        segmented
+          ? 'flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface-2 p-1'
+          : 'flex flex-wrap items-center gap-1 border-b border-line'
+      }
     >
       {props.items.map((item, index) => {
         const selected = item.id === props.value;
@@ -72,11 +82,19 @@ export function Tabs(props: TabsProps) {
             tabIndex={selected || (current < 0 && index === 0) ? 0 : -1}
             disabled={item.disabled === true}
             data-testid={`${props.testIdPrefix ?? 'tab'}-${item.id}`}
-            className={`min-h-11 rounded-t px-3 disabled:cursor-not-allowed disabled:text-muted ${
-              selected
-                ? 'bg-row-selected font-bold text-ink underline decoration-2 underline-offset-4'
-                : 'text-muted hover:bg-row-hover hover:text-ink'
-            }`}
+            className={
+              segmented
+                ? `min-h-11 rounded-lg px-4 font-semibold disabled:cursor-not-allowed disabled:text-muted ${
+                    selected
+                      ? 'bg-surface font-bold text-accent shadow-sm ring-1 ring-line'
+                      : 'text-muted hover:bg-row-hover hover:text-ink'
+                  }`
+                : `min-h-11 rounded-t px-3 disabled:cursor-not-allowed disabled:text-muted ${
+                    selected
+                      ? 'bg-row-selected font-bold text-ink underline decoration-2 underline-offset-4'
+                      : 'text-muted hover:bg-row-hover hover:text-ink'
+                  }`
+            }
             onClick={() => {
               props.onChange(item.id);
             }}
