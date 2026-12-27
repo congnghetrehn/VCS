@@ -45,6 +45,7 @@
   - [X-012 · Mẫu xuất tag SCADA · cần trước P6.1.2](#x-012--mẫu-xuất-tag-scada--cần-trước-p612)
   - [X-013 · File `_mod.zap21` sửa 1 hằng số + 1 comment để đo diff rung (M6.8/P6.8.3) · ĐÃ CÓ DỮ LIỆU 2026-12-23 (còn binary Windows)](#x-013--file-_modzap21-sửa-1-hằng-số--1-comment-để-đo-diff-rung-m68p683--đã-có-dữ-liệu-2026-12-23-còn-binary-windows)
   - [X-014 · Mẫu consumer list chuẩn của công ty (ẩn danh) · cần trước M7.0/M7.1 (schema slot + import/gợi ý template M7)](#x-014--mẫu-consumer-list-chuẩn-của-công-ty-ẩn-danh--cần-trước-m70m71-schema-slot--importgợi-ý-template-m7)
+  - [X-015 · Project TIA mẫu có WinCC Unified design (ẩn danh) · cần trước spike HMI M8.0 (đo chuyển đổi design Unified → HMI VCS)](#x-015--project-tia-mẫu-có-wincc-unified-design-ẩn-danh--cần-trước-spike-hmi-m80-đo-chuyển-đổi-design-unified--hmi-vcs)
 - [4. THAY ĐỔI SPEC / LỚN (S)](#4-thay-đổi-spec--lớn-s)
   - [S-001 · PRD §9 dùng M1–M8 cho lĩnh vực chức năng, trùng số milestone M0–M5 (Spec Change Request) · Nguồn: docs-audit §4 SCR-001, PRD §9 vs §13](#s-001--prd-9-dùng-m1m8-cho-lĩnh-vực-chức-năng-trùng-số-milestone-m0m5-spec-change-request--nguồn-docs-audit-4-scr-001-prd-9-vs-13)
   - [S-002 · Số golden test M1: PRD §13 nói ≥ 60, M1 §16 nói ≥ 80 · Nguồn: docs-audit §4 SCR-002](#s-002--số-golden-test-m1-prd-13-nói--60-m1-16-nói--80--nguồn-docs-audit-4-scr-002)
@@ -525,6 +526,12 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Ẩn danh:** xóa/đổi tên khách hàng, tên dự án, số hợp đồng, ghi chú nội bộ; tên tag/thiết bị có thể đổi tiền tố nhưng giữ cấu trúc đặt tên và quan hệ giữa các list. Đặt ở `fixtures-real/consumer-list/` (đã .gitignore — không commit file thật) hoặc gửi qua kênh riêng; báo đường dẫn trong chat kèm ID "docs/OWNER-INBOX.md/X-014".
 **Dùng để:** thiết kế schema slot/template + importer + động cơ gợi ý mapping M7 quanh dữ liệu thật (docs/plans/M7-blender-3d-library-idea.md/mục 13, mục 14, mục 15), gồm hợp đồng tín hiệu raw/eng scaling/unit/dải/provenance.
 **Phương án tạm AI đang dùng:** consumer list mẫu tổng hợp theo crusher-sequence (giới hạn: cột/tiêu đề/dạng giá trị thật của công ty có thể khác, schema/import phải sửa lại khi có mẫu thật).
+
+### X-015 · Project TIA mẫu có WinCC Unified design (ẩn danh) · cần trước spike HMI M8.0 (đo chuyển đổi design Unified → HMI VCS)
+**Cần:** 1 project TIA mẫu có WinCC Unified design đi kèm code PLC, đại diện dự án mới của công ty: vài màn hình vận hành thật (overview + màn thiết bị/faceplate), symbol/dynamic/script đang dùng, tag binding tới PLC. Kèm thông tin: phiên bản TIA Portal, phiên bản WinCC Unified, panel hay PC SCADA, độ phân giải màn hình đích. Anh Tiến ghi nhận bối cảnh 2026-12-27 21:58 +07: dự án cũ Classic/Pro, dự án mới chuyển dần sang Unified; duyệt ghi hướng HMI + idea M8 lên develop.
+**Ẩn danh:** xóa/đổi tên khách hàng, tên dự án, số hợp đồng, ghi chú nội bộ, IP/máy chủ; tên tag/thiết bị có thể đổi tiền tố nhưng giữ cấu trúc đặt tên và quan hệ binding HMI ↔ PLC. Đặt ở `fixtures-real/wincc-unified/` (đã .gitignore — không commit file thật, không commit project TIA/DLL Siemens) hoặc gửi qua kênh riêng; báo đường dẫn trong chat kèm ID "docs/OWNER-INBOX.md/X-015".
+**Dùng để:** spike đo tỉ lệ object/tag binding/dynamic/script của design Unified xuất qua TIA Openness và chuyển đổi được sang mô hình HMI VCS (đường 1), phần nào mất phải báo tường minh; quyết định phạm vi cam kết HMI giống thiết kế thực cho diễn tập commissioning M8 bằng số liệu (docs/plans/M8-fault-injection-rehearsal-idea.md/mục 8, mục 10).
+**Phương án tạm AI đang dùng:** project mẫu tổng hợp tự dựng (giới hạn: symbol/dynamic/script thật của công ty có thể khác hẳn, tỉ lệ chuyển đổi đo trên mẫu tổng hợp không đại diện và không dùng để cam kết).
 
 ## 4. THAY ĐỔI SPEC / LỚN (S)
 
