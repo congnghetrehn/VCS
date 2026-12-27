@@ -1,5 +1,6 @@
 // LegacyApp — @vcs/web (M0 §8.3; P6.0.4 mount nguyên vẹn ở /legacy/*).
-// Khung M6 (shell + registry) ở App.tsx/shell/; view cũ giữ nguyên hành vi,
+// Khung M6 (shell + registry) ở App.tsx/shell/; P6.7.4 nav 9 tab dùng
+// Tabs segmented dùng chung, view cũ giữ nguyên hành vi,
 // data-testid nav + SimBar v1 (WS v1 song song WS v2 một bản — F2).
 // Khung: header (tên dự án, badge kết nối, đổi ngôn ngữ, dark mode) +
 // Sim bar + bảng Tags + Diagnostics panel. WS client nối cùng origin
@@ -27,6 +28,8 @@ import { wakeLockAvailable } from './pwa.js';
 import { applyPwaUpdate } from './pwa-register.js';
 import { WsClient, type WsSocketLike } from './ws-client.js';
 import { loadToken } from './shell/ws-v2-client.js';
+import { Button } from './ui/Button.js';
+import { Tabs } from './ui/Tabs.js';
 
 const LANG_KEY = 'vcs.lang';
 const THEME_KEY = 'vcs.theme';
@@ -236,12 +239,12 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
   const connectionText = t(lang, `header.connection.${s.connection}`);
   return (
     <div
-      className={`flex ${embedded ? 'min-h-full' : 'h-screen'} flex-col bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100${
+      className={`flex ${embedded ? 'min-h-full' : 'h-screen'} flex-col bg-app-bg text-ink${
         s.kiosk ? ' overscroll-none touch-manipulation' : ''
       }`}
     >
       {!embedded && (
-      <header className="flex flex-wrap items-center gap-3 border-b border-gray-300 px-4 py-2 dark:border-gray-700">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2">
         <h1 className="text-lg font-bold">{t(lang, 'app.title')}</h1>
         <span>
           {t(lang, 'header.project')}: {s.projectName}
@@ -269,15 +272,16 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
                 <option value="en">English</option>
               </select>
             </label>
-            <button
+            <Button
+              variant="secondary"
+              size="desktop"
               data-testid="theme-toggle"
               onClick={() => {
                 useSimStore.getState().setTheme(s.theme === 'dark' ? 'light' : 'dark');
               }}
-              type="button"
             >
               {s.theme === 'dark' ? t(lang, 'header.theme.light') : t(lang, 'header.theme.dark')}
-            </button>
+            </Button>
           </>
         )}
       </header>
@@ -291,19 +295,20 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
         </div>
       )}
       {s.kiosk && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-gray-300 bg-gray-100 px-4 py-1 dark:border-gray-700 dark:bg-gray-800">
-          <button
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface-2 px-4 py-1">
+          <Button
+            variant="secondary"
+            size="desktop"
             data-testid="kiosk-fullscreen"
             onClick={() => {
               void requestFullscreen();
             }}
-            type="button"
           >
             {t(lang, 'kiosk.fullscreen')}
-          </button>
-          <button data-testid="kiosk-exit" onClick={exitKiosk} type="button">
+          </Button>
+          <Button variant="ghost" size="desktop" data-testid="kiosk-exit" onClick={exitKiosk}>
             {t(lang, 'kiosk.exit')}
-          </button>
+          </Button>
           {!s.wakeLockSupported && (
             <span data-testid="kiosk-wake-lock-note">{t(lang, 'kiosk.noWakeLock')}</span>
           )}
@@ -311,28 +316,29 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
       )}
       {s.lastError !== null && (
         <div
-          className="bg-red-100 px-4 py-1 text-red-800 dark:bg-red-900 dark:text-red-100"
+          className="bg-err-bg px-4 py-1 text-err"
           role="alert"
         >
           <span data-testid="last-error">
             {t(lang, 'error.title')}: {s.lastError}
           </span>{' '}
-          <button
+          <Button
+            variant="ghost"
+            size="desktop"
             onClick={() => {
               useSimStore.getState().setLastError(null);
             }}
-            type="button"
           >
             {t(lang, 'error.dismiss')}
-          </button>
+          </Button>
         </div>
       )}
       {s.updateAvailable && (
-        <div className="bg-amber-100 px-4 py-1 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+        <div className="bg-warn-bg px-4 py-1 text-warn">
           <span data-testid="pwa-update-banner">{t(lang, 'pwa.update.available')}</span>{' '}
-          <button data-testid="pwa-update-reload" onClick={onReloadUpdate} type="button">
+          <Button variant="secondary" size="desktop" data-testid="pwa-update-reload" onClick={onReloadUpdate}>
             {t(lang, 'pwa.update.reload')}
-          </button>
+          </Button>
         </div>
       )}
       {!embedded && (
@@ -346,130 +352,21 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
         }}
       />
       )}
-      {!s.kiosk ? (
-        <nav
-          aria-label="views"
-          className="flex gap-2 border-b border-gray-300 px-4 py-1 dark:border-gray-700"
-        >
-          <button
-            data-testid="nav-tags"
-            onClick={() => {
-              setView('tags');
-            }}
-            type="button"
-            className={view === 'tags' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.tags')}
-          </button>
-          <button
-            data-testid="nav-plc"
-            onClick={() => {
-              setView('plc');
-            }}
-            type="button"
-            className={view === 'plc' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.plc')}
-          </button>
-          <button
-            data-testid="nav-import"
-            onClick={() => {
-              setView('import');
-            }}
-            type="button"
-            className={view === 'import' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.import')}
-          </button>
-          <button
-            data-testid="nav-tia"
-            onClick={() => {
-              setView('tia');
-            }}
-            type="button"
-            className={view === 'tia' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.tia')}
-          </button>
-          <button
-            data-testid="nav-plant"
-            onClick={() => {
-              setView('plant');
-            }}
-            type="button"
-            className={view === 'plant' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.plant')}
-          </button>
-          <button
-            data-testid="nav-test"
-            onClick={() => {
-              setView('test');
-            }}
-            type="button"
-            className={view === 'test' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.test')}
-          </button>
-          <button
-            data-testid="nav-ce"
-            onClick={() => {
-              setView('ce');
-            }}
-            type="button"
-            className={view === 'ce' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.ce')}
-          </button>
-          <button
-            data-testid="nav-comms"
-            onClick={() => {
-              setView('comms');
-            }}
-            type="button"
-            className={view === 'comms' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.comms')}
-          </button>
-          <button
-            data-testid="nav-hmi"
-            onClick={() => {
-              setView('hmi');
-            }}
-            type="button"
-            className={view === 'hmi' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.hmi')}
-          </button>
-        </nav>
-      ) : (
-        // B77 — kiosk chỉ hiện Test Center + C&E view.
-        <nav
-          aria-label="views"
-          className="flex gap-2 border-b border-gray-300 px-4 py-1 dark:border-gray-700"
-        >
-          <button
-            data-testid="nav-test"
-            onClick={() => {
-              setView('test');
-            }}
-            type="button"
-            className={view === 'test' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.test')}
-          </button>
-          <button
-            data-testid="nav-ce"
-            onClick={() => {
-              setView('ce');
-            }}
-            type="button"
-            className={view === 'ce' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.ce')}
-          </button>
-        </nav>
-      )}
+      <nav aria-label={t(lang, 'nav.ariaLabel')} className="px-4 py-2">
+        <Tabs
+          variant="segmented"
+          ariaLabel={t(lang, 'nav.ariaLabel')}
+          testIdPrefix="nav"
+          value={view}
+          onChange={(id) => {
+            if (isLegacyView(id)) setView(id);
+          }}
+          items={(s.kiosk ? (['test', 'ce'] as const) : LEGACY_VIEWS).map((v) => ({
+            id: v,
+            label: t(lang, `nav.${v}`),
+          }))}
+        />
+      </nav>
       {view === 'tia' ? (
         <TiaImport lang={lang} />
       ) : view === 'import' ? (

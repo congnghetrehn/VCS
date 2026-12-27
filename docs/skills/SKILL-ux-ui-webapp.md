@@ -381,14 +381,15 @@ Problems PR #203), branch `m6/p6.7.1-ux-visual-hierarchy`:
   terminal không đổi giao diện nên giữ nguyên. Registry 48 mục /
   38 file, 10 mục dùng chung file qua `sharedSrcId`.
 
-Ngoại lệ raw `<button>` còn lại (tổng trần 39, khóa bằng
+Ngoại lệ raw `<button>` còn lại (tổng trần 23 sau P6.7.4 đợt 1 —
+LegacyApp gỡ đóng băng: nav 9 tab về `Tabs` segmented, nút
+header/banner về `Button`, raw button 16 → 0; khóa bằng
 `apps/web/src/ui/raw-button-budget.test.ts` — file ngoài danh
 sách phải 0, file trong danh sách không vượt trần; test cũng
 khóa mọi `IconButton` có `aria-label` + `title` tooltip):
 
 | File | Trần | Lý do |
 |---|---:|---|
-| `LegacyApp.tsx` | 16 | đóng băng A3 2026-12-24, chỉ hưởng token màu |
 | `ui/Button.tsx` | 1 | chính component Button |
 | `ui/Tabs.tsx` | 1 | tab `role=tab`/`aria-selected` |
 | `ui/DataTable.tsx` | 1 | tiêu đề cột sắp xếp |
@@ -406,4 +407,4 @@ khóa mọi `IconButton` có `aria-label` + `title` tooltip):
 | `views/RunWatchView.tsx` | 1 | hàng chọn tag watch (`aria-pressed`) |
 
 Thêm ngoại lệ mới phải sửa cả bảng này + `RAW_BUDGET` trong test
-kèm lý do; giảm được ngoại lệ thì hạ trần + tổng 39 tương ứng.
+kèm lý do; giảm được ngoại lệ thì hạ trần + tổng 23 tương ứng.
