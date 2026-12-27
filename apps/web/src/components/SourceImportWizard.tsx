@@ -10,6 +10,7 @@ import {
   type SourceView,
 } from '../api/data.js';
 import { t } from '../i18n/index.js';
+import { ArrowLeftRight, Check, CircleCheck, GitCompareArrows } from 'lucide-react';
 import { Button } from '../ui/Button.js';
 
 export interface SourceImportWizardProps {
@@ -19,7 +20,12 @@ export interface SourceImportWizardProps {
   onCommitted: () => void;
 }
 
-export function SourceImportWizard({ lang, source, canWrite, onCommitted }: SourceImportWizardProps) {
+export function SourceImportWizard({
+  lang,
+  source,
+  canWrite,
+  onCommitted,
+}: SourceImportWizardProps) {
   const [preview, setPreview] = useState<SourcePreviewResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
@@ -79,37 +85,57 @@ export function SourceImportWizard({ lang, source, canWrite, onCommitted }: Sour
   }
 
   return (
-    <div data-testid="source-wizard" className="mt-4 rounded border border-line p-4">
-      <h2 className="font-bold">
-        {source.name} <span className="text-muted">({source.kind} · {source.computedStatus})</span>
+    <div
+      data-testid="source-wizard"
+      className="mt-4 rounded-xl border border-line bg-surface p-4 shadow-sm"
+    >
+      <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+        <ArrowLeftRight aria-hidden="true" size={18} />
+        {source.name}{' '}
+        <span className="text-muted">
+          ({source.kind} · {source.computedStatus})
+        </span>
       </h2>
       <p className="font-mono text-sm text-muted">{source.path}</p>
       {source.kind === 'scada-tags' && (
-        <p role="note" data-testid="source-scada-unverified" className="mt-2">
+        <p
+          role="note"
+          data-testid="source-scada-unverified"
+          className="mt-2 rounded-lg bg-warn-bg px-3 py-2 font-semibold text-warn"
+        >
           {t(lang, 'sources.scadaUnverified')}
         </p>
       )}
       {preview === null && error === null && <p role="status">{t(lang, 'sources.loading')}</p>}
       {error !== null && (
-        <p role="alert" data-testid="source-wizard-error">
+        <p
+          role="alert"
+          data-testid="source-wizard-error"
+          className="mt-2 rounded-lg bg-err-bg px-3 py-2 text-err"
+        >
           {error}
         </p>
       )}
       {done && (
-        <p role="status" data-testid="source-wizard-done">
+        <p
+          role="status"
+          data-testid="source-wizard-done"
+          className="mt-2 flex items-center gap-2 font-bold text-ok"
+        >
+          <CircleCheck aria-hidden="true" size={18} />
           {t(lang, 'sources.done')}
         </p>
       )}
       {preview !== null && (
         <>
           {fields.length > 0 && preview.headers.length > 0 && (
-            <fieldset className="mt-3">
-              <legend className="font-semibold">{t(lang, 'sources.mapping')}</legend>
+            <fieldset className="mt-3 rounded-lg border border-line bg-surface-2 p-3">
+              <legend className="px-1 font-bold">{t(lang, 'sources.mapping')}</legend>
               <p className="text-sm text-muted">{t(lang, 'sources.mappingHint')}</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {fields.map((field) => (
                   <label key={field} className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm">{field}</span>
+                    <span className="font-mono text-sm font-bold">{field}</span>
                     <select
                       data-testid={`source-mapping-${field}`}
                       aria-label={`${t(lang, 'sources.mapping')} ${field}`}
@@ -137,8 +163,14 @@ export function SourceImportWizard({ lang, source, canWrite, onCommitted }: Sour
               </div>
             </fieldset>
           )}
-          <h3 className="mt-4 font-semibold">{t(lang, 'sources.summary')}</h3>
-          <p data-testid="source-summary" className="font-mono text-sm">
+          <h3 className="mt-4 flex items-center gap-2 font-bold">
+            <GitCompareArrows aria-hidden="true" size={16} />
+            {t(lang, 'sources.summary')}
+          </h3>
+          <p
+            data-testid="source-summary"
+            className="mt-1 inline-block rounded-lg border border-notice-info-border bg-notice-info-bg px-3 py-2 font-mono text-sm font-semibold text-notice-info-fg"
+          >
             {Object.entries(preview.summary)
               .map(([k, v]) => `${k}=${String(v)}`)
               .join(' · ')}
@@ -176,11 +208,16 @@ export function SourceImportWizard({ lang, source, canWrite, onCommitted }: Sour
           <h3 className="mt-4 font-semibold">{t(lang, 'sources.diff')}</h3>
           <div data-testid="source-diff">
             {preview.files.map((f) => (
-              <details key={f.file} open>
-                <summary className="font-mono text-sm">
+              <details key={f.file} open className="mt-2 rounded-lg border border-line p-2">
+                <summary className="min-h-9 cursor-pointer font-mono text-sm font-semibold">
                   {f.file} (+{String(f.addedLines)}/-{String(f.removedLines)})
                 </summary>
-                <pre tabIndex={0} className="mt-1 max-h-96 overflow-auto rounded bg-surface-2 p-2 text-xs">{f.diff}</pre>
+                <pre
+                  tabIndex={0}
+                  className="mt-1 max-h-96 overflow-auto rounded bg-surface-2 p-2 text-xs"
+                >
+                  {f.diff}
+                </pre>
               </details>
             ))}
           </div>
@@ -206,13 +243,17 @@ export function SourceImportWizard({ lang, source, canWrite, onCommitted }: Sour
             </>
           )}
           {canWrite ? (
-            <Button variant="primary"
+            <Button
+              variant="primary"
               data-testid="source-commit"
               className="mt-4"
               disabled={busy || preview.blocked}
               onClick={() => void commit()}
             >
-              {source.lastImportAt !== undefined ? t(lang, 'sources.reimport') : t(lang, 'sources.commit')}
+              <Check aria-hidden="true" size={16} />
+              {source.lastImportAt !== undefined
+                ? t(lang, 'sources.reimport')
+                : t(lang, 'sources.commit')}
             </Button>
           ) : (
             <p className="mt-4 text-muted">{t(lang, 'sources.readonly')}</p>
