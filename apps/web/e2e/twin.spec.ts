@@ -475,3 +475,108 @@ test('Twin P6.6.3: scene 2 model/mapping/behaviors/tương tác/bookmark/đo/pac
     expect(res.status, path).toBe(404);
   }
 });
+
+test('Twin P6.6.4 crusher: model Blender + enableTag/scale + gợi ý draft + Ctrl+K + screenshot Help', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const root = await mkdtemp(join(tmpdir(), 'vcs-e2e-twin-crusher-'));
+  const projectDir = join(root, 'crusher-sequence');
+  await cp(join(process.cwd(), 'examples', 'crusher-sequence'), projectDir, {
+    recursive: true,
+    filter: (src) => !src.split(/[\\/]/).includes('.vcs'),
+  });
+  await rm(join(projectDir, '.vcs'), { recursive: true, force: true });
+  const crusherPort = 4211;
+  const crusherBase = `http://127.0.0.1:${String(crusherPort)}`;
+  const crusherServer = spawn(
+    join(process.cwd(), 'node_modules', '.bin', 'tsx'),
+    ['apps/cli/src/index.ts', 'serve', projectDir, '--port', String(crusherPort), '--no-comms'],
+    {
+      cwd: process.cwd(),
+      stdio: 'pipe',
+      detached: true,
+      env: { ...process.env, VCS_LIBRARIES_DIR: join(root, 'libraries') },
+    },
+  );
+  try {
+    const deadline = Date.now() + 90_000;
+    for (;;) {
+      try {
+        const res = await fetch(`${crusherBase}/api/v1/env/health`);
+        if (res.ok) break;
+      } catch {
+        // Server chưa lên.
+      }
+      if (Date.now() > deadline) throw new Error('server e2e twin crusher không lên trong 90s');
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    // DTO qua API: behavior enable/scale đúng khai báo crusher.
+    const dto = (await (await fetch(`${crusherBase}/api/v1/twin`)).json()) as {
+      exists: boolean;
+      diagnostics: Array<{ code: string; severity: string }>;
+      behaviors: Array<Record<string, unknown>>;
+    };
+    expect(dto.exists).toBe(true);
+    expect(dto.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(dto.behaviors).toContainEqual(
+      expect.objectContaining({
+        id: 'cr01_rotor_rotate', speedDegPerSec: 540, enableTag: 'CR01_RUN_FB',
+      }),
+    );
+    expect(dto.behaviors).toContainEqual(
+      expect.objectContaining({
+        id: 'af01_head_rotate', tag: 'AF01_SPEED_FB', scaleDegPerSecPerUnit: 3.6,
+      }),
+    );
+    // Gợi ý draft: node đã có rotate z thì không gợi ý trùng; catalog
+    // vẫn trả behaviorSuggestions (rỗng cho node đã khai) không lỗi.
+    const catalog = (await (
+      await fetch(`${crusherBase}/api/v1/twin/mapping-catalog`)
+    ).json()) as { behaviorSuggestions: Record<string, unknown> };
+    expect(catalog.behaviorSuggestions['CR01_ROTOR']).toBeUndefined();
+
+    await page.goto(`${crusherBase}/p/crusher-sequence/twin/viewer`);
+    await expect(page.getByTestId('twin-view')).toBeVisible();
+    await expect(page.getByTestId('twin-node-CR01_ROTOR')).toBeVisible();
+    await expect(page.getByTestId('twin-behavior-cr01_rotor_rotate')).toBeVisible();
+    await expect(page.getByTestId('twin-behavior-af01_head_rotate')).toBeVisible();
+    await expect(page.getByTestId('twin-behavior-fn01_impeller_rotate')).toBeVisible();
+    const canvas = page.getByTestId('twin-canvas');
+    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('twin-stats')).toContainText('FPS', {
+      timeout: 20_000,
+    });
+    await page.waitForTimeout(500);
+    const canvasShot = await canvas.screenshot();
+    expect(canvasShot.length).toBeGreaterThan(8_000);
+    // Ảnh Help twin-crusher.png (headless swiftshader, không GPU thật).
+    await page.evaluate(() => {
+      document
+        .querySelector('[data-testid="twin-canvas-wrap"]')
+        ?.scrollIntoView({ block: 'start' });
+    });
+    await page.waitForTimeout(400);
+    await page.screenshot({
+      path: join(process.cwd(), 'apps', 'web', 'public', 'help', 'twin-crusher.png'),
+    });
+    // Panel gợi ý draft hiện cho node đang chọn (đã có rotate -> none).
+    await page.getByTestId('twin-node-CR01_ROTOR').click();
+    await expect(page.getByTestId('twin-behavior-draft')).toBeVisible();
+    // Ctrl+K index route twin (OQ-704 là C&E; twin đã có command).
+    await page.keyboard.press('Control+k');
+    await expect(page.getByTestId('command-palette')).toBeVisible();
+    await page.getByTestId('palette-input').fill('3d twin');
+    await expect(page.getByTestId('palette-item').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expectAxeClean(page);
+  } finally {
+    if (crusherServer.pid !== undefined) {
+      try {
+        process.kill(-crusherServer.pid, 'SIGTERM');
+      } catch {
+        crusherServer.kill('SIGTERM');
+      }
+    }
+  }
+});

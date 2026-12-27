@@ -250,6 +250,7 @@
 - [94. Phase A compare.tags/ignore pattern treo (OQ-697) (2026-12-25, implementer xong, chờ gate độc lập)](#94-phase-a-comparetagsignore-pattern-treo-oq-697-2026-12-25-implementer-xong-chờ-gate-độc-lập)
 - [95. P6.7.2 GP1–GP10 + kiểm toán perf/a11y/i18n (2026-12-25, gate FULL FAIL hẹp GP6 → fixer → delta PASS, G6.7 chưa đóng)](#95-p672-gp1gp10--kiểm-toán-perfa11yi18n-2026-12-25-gate-full-fail-hẹp-gp6--fixer--delta-pass-g67-chưa-đóng)
 - [96. Gói đóng M6 ĐÃ KÝ (2026-12-26 01:23 +07, waiver Electron + gap ghi rõ)](#96-gói-đóng-m6-đã-ký-2026-12-26-0123-07-waiver-electron--gap-ghi-rõ)
+- [97. P6.6.4 Crusher twin Blender + rotate enableTag/scale + gợi ý behavior draft (2026-12-27, implementer xong local, chờ gate độc lập)](#97-p664-crusher-twin-blender--rotate-enabletagscale--gợi-ý-behavior-draft-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -10108,3 +10109,67 @@ lần phát hành sau). **CHƯA CHẠY còn lại:** Electron
 `.exe`/ký số (waiver OQ-690), GP7 calibration/tuning
 OQ-698, GPU/tablet/rig/PLC/SCADA thật + dữ liệu X, P6.6.4
 chưa duyệt, `_incoming/` trên `main` chờ anh quyết dọn.
+
+## 97. P6.6.4 Crusher twin Blender + rotate enableTag/scale + gợi ý behavior draft (2026-12-27, implementer xong local, chờ gate độc lập)
+
+Anh Tiến chốt A hết Q1–Q3 2026-12-27 10:22 +07 (nguyên văn trong
+docs/plans/P6.6.4.md/§1): mở rộng `rotate` tại chỗ `enableTag`
+(tag Bool cổng hằng/tag, vắng = luôn bật) + `scaleDegPerSecPerUnit`
+(chỉ với tag, mặc định 1, khác 0, |scale| ≤ 3600, trần ±3600 °/s
+áp sau scale); tích phân lịch sử mẫu tốc độ **hiệu dụng** (đã scale
++ cổng enable), TwinView quan sát enableTag cắt mẫu, hằng số +
+enable đi đường lịch sử, thiếu lịch sử góc phase + `TWN-W005`,
+enableTag runtime hỏng cô lập `TWN-W004`. Tính tay khóa test lõi +
+mirror web (OQ-679): CR01 540 bật 0–2/tắt 2–5/bật 5–6 tích lũy
+1620° góc −180; AF01 80% × 3,6 = 288°/s trong 2 s = 576° góc −144.
+Validate `TWN-E008` mở rộng (enableTag tồn tại + Bool, scale chỉ
+với tag/khác 0/trần), catalog hint TWN-E008/W004 cập nhật,
+docs/diagnostics.md sinh lại bằng generator. Đề xuất P6.6.4 cũ
+(gizmo/mặt cắt/core-twin apply) lùi ứng viên P6.6.5; OQ-685
+(journal server) + OQ-688 giữ mở. P6.6.4 là nền cho M7 thư viện
+Blender 3D element (idea file
+docs/plans/M7-blender-3d-library-idea.md trên develop) — không mở
+rộng phạm vi phase này, không implement gì của M7.
+
+Model crusher: `examples/crusher-sequence/twin/twin.yaml` +
+`twin/models/crusher-line.glb` (Blender headless spike 2026-12-27,
+pin sha256
+`c77ceaf8cdf6293fcf4148d5aaa69283e03b83379e919ab91128b599f49abce1`,
+26 node synthetic X-011): AF01 con lăn đầu/đuôi rotate
+`AF01_SPEED_FB` % scale 3,6; CR01_Rotor 540 enable `CR01_RUN_FB`;
+BC01/BC02/BC03 con lăn 360 enable `RUN_FB` từng băng;
+FN01_Impeller 720 enable `FN01_RUN_FB`; label AF01 speed + CT01
+current; hotspot LSHH01; BIN01_Level tĩnh minh họa 80% (levelPct
+không nối tag, không thêm tag crusher). Tốc độ là tốc độ hiển thị,
+không phải tốc độ trục thật/FAT. Nguồn dựng
+`scripts/blender-crusher/` (parts.json/build.py/check_asset.py/
+README provenance; Blender ngoài CI, GLB commit là artifact, dựng
+lại khác phiên bản Blender có thể lệch byte → cập nhật pin có chủ
+đích); `.gitattributes` thêm `*.glb binary`. Problems golden
+crusher giữ 0 error/30 warning (ĐÃ CHẠY problems-golden 3/3),
+baseline hash không đổi vì không thêm tag.
+
+Gợi ý behavior draft theo vai (Q2): lõi thuần `suggestTwinBehaviors`
+từ node đã gắn equipment + catalog model/role→tag (server cấp từ
+plant thật): motor_dol/conveyor_* có runFb → rotate hằng số
+(conveyor 360, motor 540) + enableTag=runFb; motor_vfd có speedFb
+→ rotate tag + scale theo đơn vị (% → 3,6; khác/không rõ → 1 +
+ghi chú). Server: `behaviorSuggestions` trong mapping-catalog DTO
+(engineer/instructor/witness, trainee 403, node internal không lộ
+gợi ý cho witness) + `PUT /api/v1/twin/behavior` tái dùng đường
+mapping (confirmed bắt buộc, etag atomic, validate toàn bộ, audit
+`twin.behavior.write`, chỉ engineer ghi). UI TwinView panel nháp
+cho node đang chọn (sửa tốc độ/scale, checkbox xác nhận, nút áp
+dụng, i18n vi/en). Không tự ghi lặng, twin read-only tuyệt đối.
+
+Help vi/en 3 lớp (overview-twin/twin/twin-workflow) cập nhật
+enable/scale + gợi ý draft + crusher twin; screenshot Help
+`twin-crusher.png` sinh từ e2e twin crusher (headless swiftshader,
+không phải GPU thật); tutorial chương 19 + coverage-matrix cập
+nhật (crusher đã có twin). E2E twin mở rộng: crusher twin route,
+DTO behavior enable/scale, panel gợi ý draft, Ctrl+K tìm twin
+(command `twin.open` đã index — OQ-704 là C&E, không sửa ngoài
+phạm vi). OQ mới OQ-705…707 cho giới hạn còn lại (tốc độ hiển thị/
+BIN01 level/GPU-tablet). **CHƯA CHẠY:** gate FULL độc lập bản sao
+sạch + CI/Windows dispatch (coordinator), GPU/tablet thật, journal
+server OQ-685, model thật X-011.

@@ -100,9 +100,9 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | route | `/p/:p/fat/*` | Chương 17 — — | waiver | waiver | catch-all placeholder M6.3, không phải màn chức năng |
 | route | `/p/:p/reports` | Chương 18 — reports PDF/XLSX/JSON, đóng + verify gói FAT | làm theo | đã viết (P6.9.3) | — |
 | route | `/p/:p/libraries` | Chương 4 — packs + Library Manager | làm theo | đã viết (P6.9.2) | ở nhóm Thiết kế & dữ liệu |
-| route | `/p/:p/twin/viewer` | Chương 19 — 3D twin viewer read-only | làm theo | đã viết (P6.9.3) | ở nhóm Điều khiển & mô phỏng; model thật chờ X-011 |
+| route | `/p/:p/twin/viewer` | Chương 19 — 3D twin viewer read-only | làm theo | đã viết (P6.9.3) | ở nhóm Điều khiển & mô phỏng; crusher có twin Blender synthetic P6.6.4, model thật chờ X-011 |
 | route | `/p/:p/twin/mapping` | Chương 19 — mapping editor node/thiết bị/tag | làm theo | đã viết (P6.9.3) | — |
-| route | `/p/:p/twin/behaviors` | Chương 19 — behaviors rotate/translate/visibility/label/hotspot | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/twin/behaviors` | Chương 19 — behaviors rotate enableTag/scale + gợi ý draft theo vai/translate/visibility/label/hotspot | làm theo | đã viết (P6.9.3) | cập nhật P6.6.4: twin crusher Blender + enable/scale + panel gợi ý draft |
 | route | `/p/:p/twin/*` | Chương 19 — — | waiver | waiver | catch-all placeholder M6.6, không phải màn chức năng |
 | route | `/p/:p/training` | Chương 20 — instructor/trainee/debrief | làm theo | đã viết (P6.9.3) | — |
 | route | `/train/instructor/:session` | Chương 20 — — | waiver | waiver | placeholder P6.4.7; panel thật ở /p/:p/training chương 20 |
