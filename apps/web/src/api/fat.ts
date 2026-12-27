@@ -17,6 +17,7 @@ import type {
   FatProcedureDetailDto,
   FatProcedureDto,
   FatPunchDto,
+  FatPunchTransitionBody,
   FatResultDto,
   FatSessionDetailDto,
   FatSessionDto,
@@ -42,6 +43,7 @@ export type {
   FatProcedureDetailDto,
   FatProcedureDto,
   FatPunchDto,
+  FatPunchTransitionBody,
   FatResultDto,
   FatSessionDetailDto,
   FatSessionDto,
@@ -210,7 +212,7 @@ export function createFatPunch(body: Record<string, unknown>): Promise<FatPunchD
 
 export function transitionFatPunch(
   id: string,
-  body: Record<string, unknown>,
+  body: FatPunchTransitionBody,
 ): Promise<FatPunchDto> {
   return post(`/api/v1/fat/punch/${encodeURIComponent(id)}/transition`, body);
 }

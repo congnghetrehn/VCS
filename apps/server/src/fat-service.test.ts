@@ -351,10 +351,21 @@ describe('FatService punch (Q3)', () => {
     expect(() =>
       s.fat.transitionPunch(p2.id, { to: 'waived', reason: 'chấp nhận', expires: '2099-01-01' }, WIT),
     ).toThrow(/PUN-E003/);
+    // OQ-711: thiếu riêng lý do / riêng hạn / hạn quá khứ đều PUN-E003.
+    expect(() =>
+      s.fat.transitionPunch(p2.id, { to: 'waived', expires: '2099-01-01' }, ENG),
+    ).toThrow(/PUN-E003/);
+    expect(() =>
+      s.fat.transitionPunch(p2.id, { to: 'waived', reason: 'chấp nhận' }, ENG),
+    ).toThrow(/PUN-E003/);
+    expect(() =>
+      s.fat.transitionPunch(p2.id, { to: 'waived', reason: 'chấp nhận', expires: '2000-01-01' }, ENG),
+    ).toThrow(/PUN-E003/);
     const waived = s.fat.transitionPunch(
       p2.id, { to: 'waived', reason: 'chấp nhận', expires: '2099-01-01' }, ENG,
     );
     expect(waived.waiverExpired).toBe(false);
+    expect(waived.waiver).toMatchObject({ reason: 'chấp nhận', expires: '2099-01-01' });
     const commented = s.fat.commentPunch(p2.id, 'witness ghi nhận', WIT);
     expect(commented.history?.at(-1)?.action).toBe('comment');
 
