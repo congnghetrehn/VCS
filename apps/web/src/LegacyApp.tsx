@@ -244,47 +244,47 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
       }`}
     >
       {!embedded && (
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2">
-        <h1 className="text-lg font-bold">{t(lang, 'app.title')}</h1>
-        <span>
-          {t(lang, 'header.project')}: {s.projectName}
-        </span>
-        <span data-testid="connection-badge">{connectionText}</span>
-        {!s.kiosk && (
-          <>
-            <label>
-              {t(lang, 'header.language')}{' '}
-              <select
-                data-testid="lang-select"
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v !== 'vi' && v !== 'en') return;
-                  useSimStore.getState().setLang(v);
-                  try {
-                    window.localStorage.setItem(LANG_KEY, v);
-                  } catch {
-                    // Bỏ qua: lựa chọn chỉ giữ trong phiên.
-                  }
+        <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2">
+          <h1 className="text-lg font-bold">{t(lang, 'app.title')}</h1>
+          <span>
+            {t(lang, 'header.project')}: {s.projectName}
+          </span>
+          <span data-testid="connection-badge">{connectionText}</span>
+          {!s.kiosk && (
+            <>
+              <label>
+                {t(lang, 'header.language')}{' '}
+                <select
+                  data-testid="lang-select"
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v !== 'vi' && v !== 'en') return;
+                    useSimStore.getState().setLang(v);
+                    try {
+                      window.localStorage.setItem(LANG_KEY, v);
+                    } catch {
+                      // Bỏ qua: lựa chọn chỉ giữ trong phiên.
+                    }
+                  }}
+                  value={lang}
+                >
+                  <option value="vi">Tiếng Việt</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <Button
+                variant="secondary"
+                size="desktop"
+                data-testid="theme-toggle"
+                onClick={() => {
+                  useSimStore.getState().setTheme(s.theme === 'dark' ? 'light' : 'dark');
                 }}
-                value={lang}
               >
-                <option value="vi">Tiếng Việt</option>
-                <option value="en">English</option>
-              </select>
-            </label>
-            <Button
-              variant="secondary"
-              size="desktop"
-              data-testid="theme-toggle"
-              onClick={() => {
-                useSimStore.getState().setTheme(s.theme === 'dark' ? 'light' : 'dark');
-              }}
-            >
-              {s.theme === 'dark' ? t(lang, 'header.theme.light') : t(lang, 'header.theme.dark')}
-            </Button>
-          </>
-        )}
-      </header>
+                {s.theme === 'dark' ? t(lang, 'header.theme.light') : t(lang, 'header.theme.dark')}
+              </Button>
+            </>
+          )}
+        </header>
       )}
       {embedded && (
         <div className="flex items-center gap-3 px-4 pt-2">
@@ -315,10 +315,7 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
         </div>
       )}
       {s.lastError !== null && (
-        <div
-          className="bg-err-bg px-4 py-1 text-err"
-          role="alert"
-        >
+        <div className="bg-err-bg px-4 py-1 text-err" role="alert">
           <span data-testid="last-error">
             {t(lang, 'error.title')}: {s.lastError}
           </span>{' '}
@@ -336,21 +333,26 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
       {s.updateAvailable && (
         <div className="bg-warn-bg px-4 py-1 text-warn">
           <span data-testid="pwa-update-banner">{t(lang, 'pwa.update.available')}</span>{' '}
-          <Button variant="secondary" size="desktop" data-testid="pwa-update-reload" onClick={onReloadUpdate}>
+          <Button
+            variant="secondary"
+            size="desktop"
+            data-testid="pwa-update-reload"
+            onClick={onReloadUpdate}
+          >
             {t(lang, 'pwa.update.reload')}
           </Button>
         </div>
       )}
       {!embedded && (
-      <SimBar
-        lang={lang}
-        onCommand={(cmd) => {
-          clientRef.current?.command(cmd);
-        }}
-        onTimeScale={(v) => {
-          clientRef.current?.timeScale(v);
-        }}
-      />
+        <SimBar
+          lang={lang}
+          onCommand={(cmd) => {
+            clientRef.current?.command(cmd);
+          }}
+          onTimeScale={(v) => {
+            clientRef.current?.timeScale(v);
+          }}
+        />
       )}
       <nav aria-label={t(lang, 'nav.ariaLabel')} className="px-4 py-2">
         <Tabs
@@ -367,40 +369,91 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
           }))}
         />
       </nav>
-      {view === 'tia' ? (
-        <TiaImport lang={lang} />
-      ) : view === 'import' ? (
-        <ImportWizard lang={lang} />
-      ) : view === 'test' ? (
-        <TestCenter
-          lang={lang}
-          initialGrep={testGrep}
-          initialJobId={lastJobId}
-          initialResults={lastResults}
-          onJobDone={(jobId, results) => {
-            setLastJobId(jobId);
-            setLastResults(results);
-          }}
-        />
-      ) : view === 'ce' ? (
-        <CeView
-          lang={lang}
-          lastJobId={lastJobId}
-          onOpenTest={(testId) => {
-            setTestGrep(testId);
-            setView('test');
-          }}
-        />
-      ) : view === 'plant' ? (
-        <>
-          <PlantDesigner lang={lang} />
-          <EquipmentInspector
+      <div
+        role="tabpanel"
+        id={`tabpanel-${view}`}
+        aria-labelledby={`tab-${view}`}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        {view === 'tia' ? (
+          <TiaImport lang={lang} />
+        ) : view === 'import' ? (
+          <ImportWizard lang={lang} />
+        ) : view === 'test' ? (
+          <TestCenter
             lang={lang}
-            onPlantManualSet={(equipment, value) => {
-              clientRef.current?.plantManualSet(equipment, value);
+            initialGrep={testGrep}
+            initialJobId={lastJobId}
+            initialResults={lastResults}
+            onJobDone={(jobId, results) => {
+              setLastJobId(jobId);
+              setLastResults(results);
             }}
-            onPlantSourceSet={(equipment, source) => {
-              clientRef.current?.plantSourceSet(equipment, source);
+          />
+        ) : view === 'ce' ? (
+          <CeView
+            lang={lang}
+            lastJobId={lastJobId}
+            onOpenTest={(testId) => {
+              setTestGrep(testId);
+              setView('test');
+            }}
+          />
+        ) : view === 'plant' ? (
+          <>
+            <PlantDesigner lang={lang} />
+            <EquipmentInspector
+              lang={lang}
+              onPlantManualSet={(equipment, value) => {
+                clientRef.current?.plantManualSet(equipment, value);
+              }}
+              onPlantSourceSet={(equipment, source) => {
+                clientRef.current?.plantSourceSet(equipment, source);
+              }}
+              onPlantFaultClear={(id) => {
+                clientRef.current?.plantFaultClear(id);
+              }}
+              onPlantFaultInject={(request) => {
+                clientRef.current?.plantFaultInject(request);
+              }}
+              onPlantFaultPreset={(equipment, preset, when) => {
+                clientRef.current?.plantFaultPreset(equipment, preset, when);
+              }}
+            />
+            <EventLog lang={lang} />
+          </>
+        ) : view === 'tags' ? (
+          <TagManager
+            lang={lang}
+            onWriteTag={(name: string, value: TagValue) => {
+              const sent = clientRef.current?.writeTag(name, value) ?? false;
+              if (!sent) {
+                // OQ-059: write lúc mất kết nối thì bỏ + hiện trạng thái.
+                useSimStore.getState().setLastError(t(lang, 'header.connection.disconnected'));
+              }
+            }}
+          />
+        ) : view === 'comms' ? (
+          <Communications lang={lang} />
+        ) : view === 'hmi' ? (
+          <HmiView getClient={() => clientRef.current} lang={lang} />
+        ) : (
+          <PlcWorkspace
+            lang={lang}
+            onPlcForce={(ref, value) => {
+              clientRef.current?.plcForce(ref, value);
+            }}
+            onPlcUnforce={(ref) => {
+              clientRef.current?.plcUnforce(ref);
+            }}
+            onPlcUnwatch={() => {
+              clientRef.current?.plcUnwatch();
+            }}
+            onPlcWatch={(refs) => {
+              clientRef.current?.plcWatch(refs);
+            }}
+            onPlcWrite={(ref, value) => {
+              clientRef.current?.plcWrite(ref, value);
             }}
             onPlantFaultClear={(id) => {
               clientRef.current?.plantFaultClear(id);
@@ -412,52 +465,8 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
               clientRef.current?.plantFaultPreset(equipment, preset, when);
             }}
           />
-          <EventLog lang={lang} />
-        </>
-      ) : view === 'tags' ? (
-        <TagManager
-          lang={lang}
-          onWriteTag={(name: string, value: TagValue) => {
-            const sent = clientRef.current?.writeTag(name, value) ?? false;
-            if (!sent) {
-              // OQ-059: write lúc mất kết nối thì bỏ + hiện trạng thái.
-              useSimStore.getState().setLastError(t(lang, 'header.connection.disconnected'));
-            }
-          }}
-        />
-      ) : view === 'comms' ? (
-        <Communications lang={lang} />
-      ) : view === 'hmi' ? (
-        <HmiView getClient={() => clientRef.current} lang={lang} />
-      ) : (
-        <PlcWorkspace
-          lang={lang}
-          onPlcForce={(ref, value) => {
-            clientRef.current?.plcForce(ref, value);
-          }}
-          onPlcUnforce={(ref) => {
-            clientRef.current?.plcUnforce(ref);
-          }}
-          onPlcUnwatch={() => {
-            clientRef.current?.plcUnwatch();
-          }}
-          onPlcWatch={(refs) => {
-            clientRef.current?.plcWatch(refs);
-          }}
-          onPlcWrite={(ref, value) => {
-            clientRef.current?.plcWrite(ref, value);
-          }}
-          onPlantFaultClear={(id) => {
-            clientRef.current?.plantFaultClear(id);
-          }}
-          onPlantFaultInject={(request) => {
-            clientRef.current?.plantFaultInject(request);
-          }}
-          onPlantFaultPreset={(equipment, preset, when) => {
-            clientRef.current?.plantFaultPreset(equipment, preset, when);
-          }}
-        />
-      )}
+        )}
+      </div>
       <DiagnosticsPanel lang={lang} />
     </div>
   );

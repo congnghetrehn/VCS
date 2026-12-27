@@ -35,7 +35,7 @@ import { Button } from '../ui/Button.js';
 import { DensityToggle, densityRowHeight, type TableDensity } from '../ui/DensityToggle.js';
 import { InfoChip } from '../ui/InfoChip.js';
 
-const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7rem 7rem 8rem 11rem 6rem';
+const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7.5rem 8.5rem 8rem 10rem 6rem';
 
 export interface TagManagerProps {
   lang: Lang;

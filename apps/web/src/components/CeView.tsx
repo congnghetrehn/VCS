@@ -272,7 +272,7 @@ export function CeView({
                           <button
                             type="button"
                             data-testid={`ce-cell-${cause.id}-${effect.id}`}
-                            aria-label={`${cause.id} → ${effect.id}: ${cell.action} — ${st.status}`}
+                            aria-label={`${cell.symbol} — ${cause.id} → ${effect.id}: ${cell.action} — ${st.status}`}
                             aria-pressed={isSelected}
                             onClick={() => {
                               setSelected({ cause: cause.id, effect: effect.id });
@@ -352,6 +352,7 @@ export function CeView({
               type="file"
               accept=".xlsx,.csv"
               data-testid="ce-import-file"
+              aria-label={t(lang, 'ce.import')}
               className="min-h-11 rounded-lg border border-line bg-surface px-2 py-2"
               onChange={(e) => {
                 setImportFile(e.target.files?.[0] ?? null);
