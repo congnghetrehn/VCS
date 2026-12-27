@@ -104,3 +104,11 @@ PR #220 CI exact head xanh, merge develop 9a1f58bd, file idea 56.734 byte, main 
 ## 2026-12-27 11:50 +07 — em Charmy (báo tiến độ P6.6.4)
 
 Gate FULL xong, probe đối kháng 85/85, gate bắt 1 lỗi parity matrix thiếu route PUT behavior đã sửa b58cef94. PR #221 mở, head b58cef94 đã tích hợp develop 9a1f58bd; CI check/test/integration SUCCESS, e2e đang chạy, windows/bench skipped theo thiết kế. Chờ e2e xanh rồi merge develop.
+
+## 2026-12-27 12:14 +07 — em Charmy (báo tiến độ P6.6.4)
+
+PR #221 CI exact head b58cef94 xanh toàn bộ (check/test/integration/e2e pass), mergeState CLEAN, chưa merge lúc 12:12. Đã nhắc coordinator merge develop ngay + verify + báo cáo cuối.
+
+## 2026-12-27 12:18 +07 — em Charmy (báo cáo cuối P6.6.4)
+
+PR #221 merge develop 678b64d0, head b58cef94, CI exact head xanh + Windows dispatch 8/8, main nguyên bb349a76. Rotate enableTag/scale, model crusher Blender vào examples, gợi ý behavior draft confirmed/etag/audit, Help/tutorial/STATE §97/OQ-705..707. Gate FULL bản sao sạch: lint/typecheck/depcheck/integration/build/bundle/baseline 3/3/problems golden/e2e twin exit 0, probe 85/85; unit vòng đầu 6782 passed/7 failed, rerun file fail 757/1 (parity), gate bắt lỗi parity matrix thiếu route PUT behavior đã sửa b58cef94. CHƯA: GPU/tablet/rig thật, OQ-685 journal rotate còn mở, model synthetic chưa X-011. Cron tiến độ đã xóa.
