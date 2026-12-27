@@ -164,3 +164,243 @@ Gate local xong: unit 7554 passed/2 skipped, integration 55/2, probe 41/41, e2e 
 ## 2026-12-27 18:28 +07 — em Charmy (hotfix AF01 xong)
 
 PR #223 merge develop acb45777, head dbca6f01, main nguyên bb349a76. Sửa tại nguồn scaling raw 0..27648->eng 0..100% tags + twinEngTagValues không clamp; label hết 9527%, rotate 360°/s không cô lập, CT01 hết raw. Seal-in đúng ngữ nghĩa: decel VFD 10s, RUN_FB theo tốc độ >2%. Gate FULL unit 7554/2, integration 55/2, probe 41/41, e2e 4/4, baseline 3/3, Problems 0/30, loopcheck 0 UNBOUND; CI xanh + Windows 8/8. Gate bắt 0 lỗi chặn, 3 ghi nhận thấp. CHƯA: đóng lại kit training, GPU/tablet thật. Cron tiến độ đã xóa.
+
+## 2026-12-27 21:27 +07 — anh Tiến
+
+Thảo luận sâu M7 tiếp
+
+## 2026-12-27 21:29 +07 — em Charmy
+
+Trình 3 câu tầng C: Q1 template loại dự án là đơn vị tái sử dụng chính (A) vs catalog element trước; Q2 parametric lai cấp rời rạc + sinh Blender phía thư viện đóng pack (A) vs sinh máy user; Q3 duyệt hàng loạt tầng chắc + từng dòng tầng chưa rõ (A) vs duyệt từng thiết bị. Bài học hotfix AF01: schema slot phải có raw/eng scaling/unit/provenance từ đầu. MVP đề xuất crusher template trọn vòng.
+
+## 2026-12-27 21:29 +07 — anh Tiến
+
+Chốt A hết Q1–Q3, ghi vào plan M7
+
+## 2026-12-27 21:30 +07 — em Charmy
+
+Đang ghi quyết định tầng C M7 (template loại dự án chính, parametric lai phía thư viện, duyệt hàng loạt tầng chắc) + hợp đồng tín hiệu scaling/unit/provenance + MVP crusher template vào plan trên develop.
+
+## 2026-12-27 21:30 +07 — anh Tiến
+
+ghi vào owner inbox, x-??? cần cung cấp, a sẽ cấp sau
+
+## 2026-12-27 21:31 +07 — em Charmy
+
+Ghi X-014 vào owner inbox cùng PR M7: mẫu consumer list thật ẩn danh (+ equipment/IO list cùng dự án nếu có), fixtures-real/consumer-list/ không commit, cần trước M7.0/M7.1, anh cấp sau.
+
+## 2026-12-27 21:31 +07 — anh Tiến
+
+thảo luận M7 tiếp theo là gì? em đào sâu thêm các vấn đề về thư viện element và template
+
+## 2026-12-27 21:33 +07 — em Charmy
+
+Đào sâu: hợp đồng hình học element (pivot/port/anchor/hệ tọa độ), bùng nổ biến thể, diff/override/migrate template, gate kiểm định element, ngân sách scene/instancing, luật scale theo công suất, behavior xung đột, pack/bản quyền. Trình Q4 schema slot/element đóng băng mức nào, Q5 instance lưu diff vs bản sao đầy đủ, Q6 gate element bắt buộc.
+
+## 2026-12-27 21:35 +07 — anh Tiến
+
+Chốt A hết Q4–Q6, ghi vào plan M7
+
+## 2026-12-27 21:36 +07 — em Charmy
+
+Ghi Q4 schema đóng băng M7.0, Q5 instance diff template, Q6 gate element bắt buộc + cơ sở đào sâu vào plan M7 cùng PR.
+
+## 2026-12-27 21:43 +07 — anh Tiến
+
+nghiên cứu thêm về thư viện cho các bộ tiêm lỗi, generate tín hiệu đo từ sensor/meters, mục đích để giả lập các nhiễu loạn môi trường thực tế và các thay đổi tín hiệu khi commissioning. Có tạo thành các thư viện kịch bản đi kèm với test cases . Kiểu như user có thể tạo các tổ hợp tín hiệu IO theo kịch bản (load IO templates/scenes) và thay đổi kịch bản, save lại thành các kịch bản/template quy mô hơn, từ đó xây dần thành các kịch bản vận hành và tiêm lỗi phức hợp (có kết hợp yếu tố thời gian, độ trễ,...) . Ý tưởng là từ các thành phần IO giả lập cơ bản có thể tùy biến, tổ hợp và build lên các kịch bản IO vận hành phức tạp dần, lưu vào thư viện của hệ thống, như vậy VCS có tính kế thừa và phát triển khi vận hành
+
+## 2026-12-27 21:45 +07 — em Charmy
+
+Đề xuất kiến trúc 6 lớp: primitive tín hiệu, model sensor/meter, injector theo role, IO scene, timeline tổ hợp kế thừa diff, campaign/test case; tất định seed/replay hash, assertion sinh test, gate kịch bản; đặt tạm M8 liên kết slot M7.
+
+## 2026-12-27 21:45 +07 — anh Tiến
+
+Thảo luận tiếp, chưa ghi
+
+## 2026-12-27 21:47 +07 — em Charmy
+
+Đào tiếp: ví dụ kịch bản phức hợp crusher, xung đột hai nguồn ghi cùng tag, trigger, assertion, 3 cấp thư viện core/công ty/dự án, historian replay làm nguồn tín hiệu, ranh giới bằng chứng FAT.
+
+## 2026-12-27 21:47 +07 — anh Tiến
+
+diễn tập commissioning trước khi ra hiện trường
+
+## 2026-12-27 21:49 +07 — em Charmy
+
+Định hướng diễn tập commissioning: ưu tiên scene/nhiễu/injector điều khiển trực tiếp, bàn điều khiển giảng viên, freeze/rewind, debrief, checklist, chỉ số sẵn sàng; hỏi đối tượng diễn tập.
+
+## 2026-12-27 21:50 +07 — anh Tiến
+
+cả operator phía khách hàng, yêu cầu cả 3D và HMI đều giống thiết kế thực. HMI và 3D có thể sinh ra 2 cửa sổ riêng khi render, để user thấy 3 cửa sổ độc lập: HMI, 3D, VCS với log và thông tin hệ thống
+
+## 2026-12-27 21:52 +07 — em Charmy
+
+Phân tích 3 cửa sổ độc lập HMI/3D/VCS: đồng bộ sim time, phân quyền theo cửa sổ, đa màn hình, HMI giống SCADA khách, liên hệ Electron waiver.
+
+## 2026-12-27 21:52 +07 — anh Tiến
+
+Thảo luận tiếp, chưa ghi
+
+## 2026-12-27 21:54 +07 — em Charmy
+
+Đào tiếp buổi diễn tập: ghi hình/replay debrief, đánh giá không biến thành kỳ thi khách, diễn tập từ xa, bàn giao ca; hỏi mức mimic HMI SCADA khách.
+
+## 2026-12-27 21:54 +07 — anh Tiến
+
+phần HMI thì hiện nay vcs ko render HMI design từ TIA/winCC ah? a muốn HMI mimic sát giao diện thật dự án, lấy luôn từ design của dự án, đi kèm với code PLC design
+
+## 2026-12-27 21:56 +07 — em Charmy
+
+Xác nhận VCS HMI hiện là designer/runtime riêng hmi.yaml ISA-101, chưa import/render WinCC. Đề xuất 3 đường: import design WinCC qua Openness chuyển đổi, chạy WinCC runtime thật nối PLCSIM/VCS, lai layout thật + faceplate VCS. Hỏi phiên bản WinCC công ty dùng.
+
+## 2026-12-27 21:57 +07 — em Charmy
+
+PR #224 merge develop a8d7350f: quyết định tầng C M7 Q1–Q6 mục 15 plan + X-014 owner inbox, CI exact head xanh, main nguyên bb349a76.
+
+## 2026-12-27 21:58 +07 — anh Tiến
+
+các dự án cũ hay dùng classic/pro, nhưng dự án mới chuyển dần sang unify. Em gợi ý nên theo đường 1/2/3?
+
+## 2026-12-27 22:00 +07 — em Charmy
+
+Gợi ý đường 1 chính cho Unified dự án mới, đường 2 trạm cố định cho Classic/Pro cũ, đường 3 chỉ fallback; spike đo tỉ lệ chuyển đổi trên project mẫu thật trước khi chốt.
+
+## 2026-12-27 21:58 +07 — anh Tiến
+
+Ghi hướng HMI + idea M8 lên develop
+
+## 2026-12-27 21:59 +07 — em Charmy
+
+Đang ghi docs/plans/M8-fault-injection-rehearsal-idea.md + X-015 project Unified mẫu, PR docs-only develop.
+
+## 2026-12-27 22:00 +07 — anh Tiến
+
+xong quay lại M7 xem có thêm ý tưởng gì về thư viện 3D và template ko. A muốn chuẩn hóa các attribute và behavior khớp với phần tiêm lỗi và sinh tín hiệu ở M8
+
+## 2026-12-27 22:02 +07 — em Charmy
+
+Đề xuất hợp đồng slot dùng chung M7-M8: một schema role/signal/unit/state, element khai behavior hình ảnh + fault tiêm được + tín hiệu sinh được + scene mặc định; gate chéo kiểm khớp.
+
+## 2026-12-27 22:01 +07 — anh Tiến
+
+Thảo luận tiếp, chưa ghi
+
+## 2026-12-27 22:03 +07 — em Charmy
+
+Ý tưởng thêm M7: element tự khai khả năng diễn tập, preview chạy thử, vùng an toàn/bảo trì, nameplate số/QR, mức chi tiết theo zoom, checklist commissioning theo slot trong template.
+
+## 2026-12-27 22:04 +07 — anh Tiến
+
+các ý tưởng khá tốt. em lần lượt đào sâu từng mục, sau đó sẽ ghi vào plan m7. Đầu tiên là an toàn/bảo trì
+
+## 2026-12-27 22:06 +07 — em Charmy
+
+Đào sâu an toàn/bảo trì: vùng nguy hiểm, LOTO điểm cách ly/năng lượng tích, che chắn, ESTOP/pull-cord, lối tiếp cận, nâng hạ, bôi trơn, nhiệm vụ bảo trì/phụ tùng, chế độ hiển thị, kịch bản diễn tập M8, gate.
+
+## 2026-12-27 22:05 +07 — anh Tiến
+
+Mục này ổn, đào tiếp nameplate/datasheet
+
+## 2026-12-27 22:07 +07 — em Charmy
+
+Đào sâu nameplate/datasheet: trường theo loại thiết bị, QR, đính kèm version/provenance, OCR nháp duyệt, kiểm chéo consumer/IO, diễn tập đối chiếu nhãn, offline/bản quyền.
+
+## 2026-12-27 22:06 +07 — anh Tiến
+
+Mục này ổn, đào tiếp vòng đời thư viện
+
+## 2026-12-27 22:08 +07 — em Charmy
+
+Đào sâu vòng đời thư viện: trạng thái draft/review/chuẩn/ngừng dùng, version/pin dự án, diff duyệt nâng cấp, đóng góp khách/bản quyền, pack ký/rollback, thống kê sử dụng.
+
+## 2026-12-27 22:07 +07 — anh Tiến
+
+Đào thêm mục khác trước khi ghi
+
+## 2026-12-27 22:09 +07 — em Charmy
+
+Đào checklist commissioning theo slot: bước kiểm tra theo role, nối diễn tập M8/FAT, bằng chứng, điều kiện tiên quyết liên thiết bị.
+
+## 2026-12-27 22:07 +07 — anh Tiến
+
+Mục này ổn, đào tiếp tìm kiếm/preview thư viện
+
+## 2026-12-27 22:10 +07 — em Charmy
+
+Đào tìm kiếm/preview: lọc kỹ thuật, preview sống behavior/tiêm lỗi, so sánh biến thể, kiểm tương thích IO dự án, gợi ý từ consumer list.
+
+## 2026-12-27 22:08 +07 — anh Tiến
+
+Mục này ổn, đào tiếp mức chi tiết theo zoom
+
+## 2026-12-27 22:11 +07 — em Charmy
+
+Đào LOD theo zoom: LOD ngữ nghĩa, ưu tiên label alarm, hình học/instancing, hysteresis, chất lượng thích ứng theo máy, bookmark góc nhìn.
+
+## 2026-12-27 22:08 +07 — anh Tiến
+
+Đào thêm AI sinh element trước khi ghi
+
+## 2026-12-27 22:12 +07 — em Charmy
+
+Đào AI sinh element: đầu vào ảnh/datasheet/kích thước, đầu ra parts.json+script parametric, duyệt người, gate như element thường, provenance/bản quyền.
+
+## 2026-12-27 22:09 +07 — anh Tiến
+
+Đào thêm mục khác trước khi ghi
+
+## 2026-12-27 22:13 +07 — em Charmy
+
+Đào hiển thị dòng liệu/quá trình: hạt liệu theo lưu lượng, mức silo, bụi/khí, nhiệt màu, trung thực ước lượng, ngân sách hạt.
+
+## 2026-12-27 22:09 +07 — anh Tiến
+
+Mục này ổn, đào tiếp cộng tác duyệt mapping
+
+## 2026-12-27 22:14 +07 — em Charmy
+
+Đào cộng tác duyệt mapping: phân khu/role, ghim nhận xét 3D, xung đột etag, luồng duyệt/audit, khách xem read-only.
+
+## 2026-12-27 22:10 +07 — anh Tiến
+
+Đào thêm offline/bảo mật trước khi ghi
+
+## 2026-12-27 22:15 +07 — em Charmy
+
+Đào offline/bảo mật: pack ký/hash, model khách không rời máy, GLB không mã thực thi, token role/LAN, phân loại dữ liệu, backup kit USB.
+
+## 2026-12-27 22:10 +07 — anh Tiến
+
+Ghi tất cả vào plan M7
+
+## 2026-12-27 22:16 +07 — em Charmy
+
+Đang ghi 11 tiểu mục đào sâu vào plan M7, PR docs-only develop.
+
+## 2026-12-27 22:26 +07 — em Charmy
+
+PR #225 merge develop 1e590a77: idea M8 295 dòng + X-015, CI exact head xanh, main nguyên bb349a76. Ghi bổ sung M7 đang chạy.
+
+## 2026-12-27 22:29 +07 — anh Tiến
+
+đào sâu và chi tiết hóa cho plan M7, chia thành các phase nhỏ hơn (P7.0, P7.1,...), bao gồm cả các phase nghiệm thu (G7,...)
+
+## 2026-12-27 22:31 +07 — em Charmy
+
+Chi tiết hóa P7.0-P7.8 + cổng G7.0-G7.3/G7 ký đóng, mỗi phase phạm vi/đầu ra/tầng C/gate/bằng chứng.
+
+## 2026-12-27 22:47 +07 — em Charmy
+
+PR #226 merge develop ffc18c91: plan M7 mục16 đào sâu 11 tiểu mục + mục17 P7.0-P7.8/G7.0-G7.3/G7, file 1.371 dòng, CI xanh, main nguyên.
+
+## 2026-12-27 22:55 +07 — anh Tiến
+
+đào sâu và chi tiết hóa cho plan M8, chia thành các phase nhỏ hơn (P8.0, P8.1,...), bao gồm cả các phase nghiệm thu (G8,...)
+
+## 2026-12-27 22:57 +07 — em Charmy
+
+Chi tiết hóa P8.0-P8.8 + G8.0-G8.3/G8 ký đóng vào plan M8.
+
+## 2026-12-27 23:15 +07 — em Charmy
+
+PR #228 merge develop 58ee2f3b: plan M8 mục12 P8.0-P8.8/G8.0-G8.3/G8, file 547 dòng, CI xanh, main nguyên.
