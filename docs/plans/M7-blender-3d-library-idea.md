@@ -22,6 +22,16 @@
   - [10.8 AI hỗ trợ có kiểm soát](#108-ai-hỗ-trợ-có-kiểm-soát)
   - [10.9 Giá trị training/FAT](#109-giá-trị-trainingfat)
 - [11. MVP, chỉ số thành công, rủi ro và câu hỏi thảo luận sâu](#11-mvp-chỉ-số-thành-công-rủi-ro-và-câu-hỏi-thảo-luận-sâu)
+- [12. Tận dụng model native E3D/Inventor của dự án thật (đề xuất, chưa duyệt)](#12-tận-dụng-model-native-e3dinventor-của-dự-án-thật-đề-xuất-chưa-duyệt)
+  - [12.1 Kết luận đề xuất: lai hai lớp, không dựng lại từng dự án](#121-kết-luận-đề-xuất-lai-hai-lớp-không-dựng-lại-từng-dự-án)
+  - [12.2 Metadata quan trọng hơn mesh](#122-metadata-quan-trọng-hơn-mesh)
+  - [12.3 Khóa nối dữ liệu](#123-khóa-nối-dữ-liệu)
+  - [12.4 Ba mức thay thế theo họ thiết bị](#124-ba-mức-thay-thế-theo-họ-thiết-bị)
+  - [12.5 Fit/scale parametric theo kích thước thật](#125-fitscale-parametric-theo-kích-thước-thật)
+  - [12.6 Pipeline nhập model native](#126-pipeline-nhập-model-native)
+  - [12.7 Quy trình user và nhập lại bản sửa đổi](#127-quy-trình-user-và-nhập-lại-bản-sửa-đổi)
+  - [12.8 Pilot đo trước khi chốt (cũng là dữ liệu thật X-011)](#128-pilot-đo-trước-khi-chốt-cũng-là-dữ-liệu-thật-x-011)
+  - [12.9 Rủi ro và giới hạn](#129-rủi-ro-và-giới-hạn)
 
 ## 1. Trạng thái và nguồn gốc
 
@@ -425,3 +435,157 @@ sửa (mục tiêu > 90% trên mẫu), số thiết bị chưa map còn lại, F
    element do khách đóng góp xử lý bản quyền thế nào?
 6. Ngân sách scene mục tiêu: bao nhiêu consumer trên một màn twin, máy
    đích yếu nhất là gì (tablet/rig/máy trạm)?
+
+## 12. Tận dụng model native E3D/Inventor của dự án thật (đề xuất, chưa duyệt)
+
+Anh Tiến hỏi 2026-12-27 10:58 +07 nguyên văn:
+
+> "gợi ý phương hướng để 3d twin giống với thiết kế thực tế. anh đã có
+> sẵn model dự án đầy đủ trên E3D/inventor, kích thước chuẩn nhưng 3D là
+> các đối tượng rời rạc trên model gốc native (xuất ra có thể chỉ là các
+> element hình học hoặc là 1 khối tổng). Như vậy ko điều khiển behavior
+> và ko gắn tag tự động đc. Ta nên làm gì để tận dụng dữ liệu này cho
+> vcs (ví dụ: cần xây lại đối tượng qua blender/tạo thư viện đối tượng
+> chuẩn trên blender và có khả năng scale lại theo dự án thực tế để tránh
+> xây mới cho tất cả dự án, ..)"
+
+### 12.1 Kết luận đề xuất: lai hai lớp, không dựng lại từng dự án
+
+Không chọn một trong hai cực — dùng nguyên model native (đúng thiết kế
+nhưng không behavior, không gắn tag) hay dựng lại toàn bộ bằng Blender
+cho từng dự án (đắt, không nhân rộng được). Đề xuất **lai hai lớp**:
+
+- **Lớp as-designed**: hình học xuất từ E3D/Inventor giữ nguyên bố trí,
+  kích thước, kết cấu, đường ống/duct, vỏ thiết bị — làm bối cảnh tĩnh
+  đúng thiết kế thực tế.
+- **Lớp behavior element**: element thư viện VCS (mục 3/10) đặt đúng vị
+  trí thiết bị, scale/fit theo kích thước thật, mang node chuyển động
+  pivot đúng trục + behavior template + gắn tag; phần native tương ứng
+  được ẩn hoặc thay thế (mức A/B/C ở mục 12.4).
+
+Dựng bằng Blender chỉ làm **một lần cho thư viện element chuẩn** (tham
+số hóa size/power/type), mỗi dự án chỉ là mapping + fit/scale lại — đúng
+ý anh Tiến nêu, tránh xây mới cho tất cả dự án. Model native càng giữ
+được danh tính thiết bị thì việc mapping/fit càng tự động; mất danh tính
+thì vẫn cứu được bằng ghép không gian (mục 12.3).
+
+### 12.2 Metadata quan trọng hơn mesh
+
+Mesh đẹp mà vô danh thì không mapping tự động được. Khi xuất từ
+E3D/Inventor, thứ cần giữ nhất là **hierarchy + thuộc tính**, không phải
+độ mịn hình học:
+
+- E3D: xuất kèm attribute (equipment tag/name, type, spec, nozzle/port,
+  vị trí/hướng, kích thước bao) qua PML/attribute export thành bảng
+  CSV/JSON đi kèm hình học; hierarchy site/zone/equipment giữ nguyên.
+- Inventor: iProperties + BOM + parameters (part number, description,
+  kích thước tham số) xuất kèm; tên part/assembly giữ nguyên.
+- Định dạng hình học ưu tiên giữ cấu trúc + tên đối tượng: IFC, STEP
+  AP214 (assembly structure), JT. Tránh STL/OBJ một khối: mất hierarchy,
+  mất tên, mất danh tính — chỉ còn hình học câm.
+
+Ba kịch bản xuất và khả năng tự động giảm dần:
+
+| Kịch bản xuất | Tự động mapping | Cách cứu khi thiếu |
+|---|---|---|
+| Hierarchy + tên/tag + thuộc tính | Cao: khớp trực tiếp equipment tag | — |
+| Element hình học rời, tên bị đổi/vô danh | Trung bình: ghép theo vị trí + kích thước bao + material/layer với equipment list | Từ điển tên, ghép không gian, user duyệt ngoại lệ |
+| Một khối tổng duy nhất | Thấp: không còn ranh giới thiết bị | Tách theo connected component/material/layer; không tách được thì dùng làm bối cảnh tĩnh + đặt element thư viện lên trên theo tọa độ equipment list; đánh dấu tay pivot/trục trong VCS |
+
+Đánh dấu tay (pivot, trục quay, điểm gắn element) lưu thành **overlay
+trong `twin.yaml`**, không sửa model gốc native — nhập lại bản model
+mới overlay vẫn áp được nếu tag/tọa độ còn khớp.
+
+### 12.3 Khóa nối dữ liệu
+
+Một khóa duy nhất xuyên suốt: **equipment tag** nối object E3D/Inventor
+↔ dòng consumer/equipment list ↔ IO tag (role runFb/speedFb/...) ↔
+instance element thư viện ↔ behavior. Khi tên/tag mất khi xuất, ghép dự
+phòng theo không gian: vị trí tâm + elevation + kích thước bao so với
+equipment list (nếu list có tọa độ/kích thước), cộng từ điển tên
+VI/EN/DE và pattern tag như mục 10.4. Mọi ghép dự phòng đều là gợi ý
+kèm độ tin cậy, user duyệt mới ghi (etag/audit), không tự gắn lặng.
+
+### 12.4 Ba mức thay thế theo họ thiết bị
+
+| Mức | Cách làm | Hợp với |
+|---|---|---|
+| A. Phủ phần chuyển động | Giữ vỏ/khung native, chỉ thay rotor/con lăn/cánh quạt bằng node thư viện có pivot + behavior; ẩn hình học động native nếu tách được | Crusher, conveyor, fan, feeder — thiết bị lớn, vỏ đặc thù dự án |
+| B. Thay toàn thiết bị | Ẩn native, đặt element thư viện fit theo bbox + port | Motor, pump, valve, consumer tiêu chuẩn lặp nhiều lần |
+| C. Native tĩnh + phủ thông tin | Giữ nguyên native, phủ label/hotspot/mức chất/màu trạng thái | Kết cấu thép, duct, vỏ tank/silo, đường ống |
+
+Tiêu chí chọn mức theo họ thiết bị ghi trong catalog element; user đổi
+mức được khi duyệt mapping. Mức A cho cảm giác "giống thiết kế thật"
+nhất vì phần lớn hình học vẫn là của dự án.
+
+### 12.5 Fit/scale parametric theo kích thước thật
+
+Element thư viện khai **anchor/port** (mặt đế, tâm trục, mặt bích vào/ra)
++ tham số (dài/rộng/cao, đường kính trục/tang, frame motor/power...).
+Fit vào dự án theo thứ tự:
+
+1. Đặt theo anchor + hướng trục, giữ footprint/elevation/port alignment
+   với native.
+2. Scale từng trục trong **ngưỡng méo cho phép** (đề xuất ±15–20% tùy họ
+   thiết bị, chốt khi thảo luận) — đủ cho đa số biến thể gần nhau.
+3. Vượt ngưỡng: sinh **biến thể parametric bằng Blender headless** theo
+   tham số thật của dự án (cache theo hash tham số, mục 10.2), không
+   scale méo hình.
+4. Sai số fit (lệch port, chồng lấn, hở khe) báo rõ trên UI duyệt,
+   không lặng lẽ chấp nhận.
+
+### 12.6 Pipeline nhập model native
+
+- Chuyển đổi STEP/IFC qua OCCT/IfcOpenShell/FreeCAD với tessellation có
+  kiểm soát (độ lệch dây cung theo cấp chi tiết), decimation + LOD +
+  instancing cho consumer lặp, đơn giản vật liệu về palette VCS.
+- Chuẩn hóa origin/pivot, đơn vị (mm → m), hệ tọa độ dự án (gốc tọa độ,
+  hướng Bắc/trục nhà máy) về quy ước twin; ghi transform vào overlay.
+- Ngân sách tam giác/byte toàn scene như M6.6; model native thường nặng
+  hơn ngân sách nhiều lần nên bước giảm hình là bắt buộc, đo trước khi
+  chốt ngưỡng.
+- Bản quyền/know-how: model khách không rời máy user; pack thư viện
+  element tách hẳn khỏi dữ liệu dự án; overlay mapping là dữ liệu dự án.
+
+### 12.7 Quy trình user và nhập lại bản sửa đổi
+
+1. User nhập gói: hình học native + bảng thuộc tính + equipment/consumer
+   list (+ IO list nếu có).
+2. VCS đề xuất phân loại object → thiết bị, mức thay thế A/B/C, mapping
+   tag, fit/scale — tô màu độ tin cậy ngay trên 3D (chắc/gợi ý/chưa rõ).
+3. User duyệt hàng loạt phần chắc, xử lý ngoại lệ, chỉnh pivot/trục/
+   scale tại chỗ; xác nhận mới ghi etag/audit.
+4. Nhập lại bản model đã sửa: diff theo equipment tag + hash hình học,
+   giữ nguyên mapping/overlay cũ, chỉ báo phần thay đổi để duyệt lại —
+   không mapping lại từ đầu mỗi lần thiết kế đổi.
+
+### 12.8 Pilot đo trước khi chốt (cũng là dữ liệu thật X-011)
+
+Trước khi chốt kiến trúc M7, chạy pilot trên **một khu vực dây chuyền
+thật** (đề xuất khu crusher): xuất từ E3D/Inventor 2–3 cách (IFC/STEP
+giữ hierarchy, STEP khối rời, STL khối tổng) kèm equipment/consumer
+list, rồi đo:
+
+- % object còn tên/equipment tag sau xuất, % khớp được consumer list
+  tự động theo từng kịch bản;
+- số tam giác/dung lượng trước/sau tessellation + decimation;
+- phần chuyển động (rotor/con lăn) có tách được khỏi vỏ không;
+- thời gian user duyệt mapping cho khu vực đó.
+
+Cổng quyết định dựa số đo này: kịch bản xuất nào thành chuẩn khuyến
+nghị cho user, mức A/B/C nào khả thi thật, ngưỡng scale méo bao nhiêu.
+Pilot này đồng thời là dữ liệu mô hình thật cho X-011 (đang mở từ M6.6).
+
+### 12.9 Rủi ro và giới hạn
+
+- Tessellation model nhà máy đầy đủ có thể vượt xa ngân sách scene —
+  cần LOD theo zone/khoảng cách, không nạp cả nhà máy một màn.
+- Tên/tag bị đổi hoặc cắt ngắn khi xuất qua một số định dạng — phải đo
+  ở pilot, không giả định.
+- Scale méo làm sai nhận diện thiết bị nếu ngưỡng quá rộng; sinh biến
+  thể parametric tốn thời gian dựng thư viện ban đầu.
+- Model native thường không có phần động tách sẵn (rotor vẽ dính vỏ)
+  → mức A có thể phải ẩn cả cụm native và thay element thư viện (rơi
+  xuống mức B) cho một số họ thiết bị.
+- Behavior vẫn là minh họa trạng thái, không phải bằng chứng FAT; hình
+  giống thiết kế thật không biến twin thành hồ sơ nghiệm thu.
