@@ -5,3 +5,6 @@
 docs/test/T-002/*/build.bat text eol=crlf
 docs/test/T-003/*/build.bat text eol=crlf
 tools/tia-export/build.bat text eol=crlf
+
+# GLB la binary: khong chuan hoa EOL tren Windows (pin sha256 twin.yaml)
+*.glb binary

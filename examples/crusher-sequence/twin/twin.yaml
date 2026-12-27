@@ -1,0 +1,168 @@
+# twin/twin.yaml — crusher-sequence (P6.6.4, model dung bang Blender
+# headless tu scripts/blender-crusher/, spike 2026-12-27).
+# Model SYNTHETIC minh hoa theo topology AF01 -> CR01 -> BC01 -> BC02 -> BC03
+# -> BIN01; kich thuoc khong phai ban ve thiet bi that (X-011 van mo),
+# khong phai bang chung FAT. Twin read-only tuyet doi.
+# Toc do quay la TOC DO HIEN THI (AF01 100% = 360 do/s qua scale 3,6;
+# CR01 540; BC 360; FN01 720 do/s), khong phai toc do truc that.
+# BIN01_Level tinh minh hoa 80%: levelPct khong noi tag (khong them tag
+# crusher de tranh doi baseline hash/Problems golden), chua co tankLevel.
+kind: twinScene
+version: 1
+synthetic: true
+title:
+  vi: "Dây chuyền nghiền — twin 3D"
+  en: "Crusher line — 3D twin"
+note: "GLB dung bang Blender headless tu scripts/blender-crusher/ (parts.json + build.py), pin sha256; node chuyen dong co pivot dung tam truc, rotation goc 0; truc Y Blender thanh truc Z glTF. Toc do quay la toc do hien thi, khong phai toc do truc that/FAT; BIN01 level minh hoa 80% chua noi tag."
+scene:
+  models:
+    - id: line
+      model: twin/models/crusher-line.glb
+      sha256: "c77ceaf8cdf6293fcf4148d5aaa69283e03b83379e919ab91128b599f49abce1"
+      transform: { position: [0, 0, 0] }
+  background: "#eef1f5"
+  camera:
+    position: [2.6, 12, 27.5]
+    target: [2.6, 2.7, 0]
+    fov: 45
+  lights:
+    ambient: 0.9
+    directional: 1.6
+    directionalPosition: [5, 10, 6]
+  measure:
+    metersPerUnit: 1
+    unit: m
+nodes:
+  - { id: GROUND, modelInstance: line, modelNode: Ground, decorative: true }
+  - { id: AF01_BODY, modelInstance: line, modelNode: AF01_Body, equipment: AF01 }
+  - { id: AF01_HOPPER, modelInstance: line, modelNode: AF01_Hopper, equipment: AF01 }
+  - id: AF01_ROLLER_HEAD
+    label: { vi: "Con lăn đầu AF01", en: "AF01 head roller" }
+    modelInstance: line
+    modelNode: AF01_RollerHead
+    equipment: AF01
+    tag: AF01_RUN_FB
+  - id: AF01_ROLLER_TAIL
+    label: { vi: "Con lăn đuôi AF01", en: "AF01 tail roller" }
+    modelInstance: line
+    modelNode: AF01_RollerTail
+    equipment: AF01
+    tag: AF01_RUN_FB
+  - id: AF01_MOTOR
+    label: { vi: "Động cơ cấp liệu AF01", en: "Apron feeder AF01 motor" }
+    modelInstance: line
+    modelNode: AF01_Motor
+    equipment: AF01
+    tag: AF01_RUN_FB
+  - { id: CR01_HOUSING, modelInstance: line, modelNode: CR01_Housing, equipment: CR01 }
+  - { id: CR01_FRAME, modelInstance: line, modelNode: CR01_Frame, equipment: CR01 }
+  - id: CR01_ROTOR
+    label: { vi: "Rotor máy nghiền CR01", en: "Crusher CR01 rotor" }
+    modelInstance: line
+    modelNode: CR01_Rotor
+    equipment: CR01
+    tag: CR01_RUN_FB
+    note: "Rotate 540 do/s hien thi, cong enableTag CR01_RUN_FB (dung khi may dung)."
+  - id: CR01_MOTOR
+    label: { vi: "Động cơ máy nghiền CR01", en: "Crusher CR01 motor" }
+    modelInstance: line
+    modelNode: CR01_Motor
+    equipment: CR01
+    tag: CR01_RUN_FB
+  - { id: BC01_BODY, modelInstance: line, modelNode: BC01_Body, equipment: BC01 }
+  - { id: BC01_ROLLER_HEAD, modelInstance: line, modelNode: BC01_RollerHead, equipment: BC01, tag: BC01_RUN_FB }
+  - { id: BC01_ROLLER_TAIL, modelInstance: line, modelNode: BC01_RollerTail, equipment: BC01, tag: BC01_RUN_FB }
+  - { id: BC01_MOTOR, modelInstance: line, modelNode: BC01_Motor, equipment: BC01, tag: BC01_RUN_FB }
+  - { id: BC02_BODY, modelInstance: line, modelNode: BC02_Body, equipment: BC02 }
+  - { id: BC02_ROLLER_HEAD, modelInstance: line, modelNode: BC02_RollerHead, equipment: BC02, tag: BC02_RUN_FB }
+  - { id: BC03_BODY, modelInstance: line, modelNode: BC03_Body, equipment: BC03 }
+  - { id: BC03_ROLLER_HEAD, modelInstance: line, modelNode: BC03_RollerHead, equipment: BC03, tag: BC03_RUN_FB }
+  - { id: BIN01_BODY, modelInstance: line, modelNode: BIN01_Body, equipment: BIN01 }
+  - id: BIN01_LEVEL
+    label: { vi: "Mức liệu BIN01 (minh họa 80%)", en: "BIN01 level (illustrative 80%)" }
+    modelInstance: line
+    modelNode: BIN01_Level
+    equipment: BIN01
+    note: "Pivot ở đáy để tankLevel scaleY khi có tag mức; hiện levelPct không nối tag."
+  - { id: LSH01_SENSOR, modelInstance: line, modelNode: LSH01_Sensor, equipment: LSH01, tag: LSH01 }
+  - { id: LSHH01_SENSOR, modelInstance: line, modelNode: LSHH01_Sensor, equipment: LSHH01, tag: LSHH01 }
+  - { id: FN01_BODY, modelInstance: line, modelNode: FN01_Body, equipment: FN01 }
+  - id: FN01_IMPELLER
+    label: { vi: "Cánh quạt FN01", en: "Fan FN01 impeller" }
+    modelInstance: line
+    modelNode: FN01_Impeller
+    equipment: FN01
+    tag: FN01_RUN_FB
+  - { id: OP01_BODY, modelInstance: line, modelNode: OP01_Body, equipment: OP01, tag: OP01_RUN_FB }
+  - { id: ESTOP_POST, modelInstance: line, modelNode: ESTOP_Post, tag: ESTOP_OK }
+behaviors:
+  - id: af01_head_rotate
+    kind: rotate
+    node: AF01_ROLLER_HEAD
+    axis: z
+    tag: AF01_SPEED_FB
+    unit: "%"
+    scaleDegPerSecPerUnit: 3.6
+  - id: af01_tail_rotate
+    kind: rotate
+    node: AF01_ROLLER_TAIL
+    axis: z
+    tag: AF01_SPEED_FB
+    unit: "%"
+    scaleDegPerSecPerUnit: 3.6
+  - id: cr01_rotor_rotate
+    kind: rotate
+    node: CR01_ROTOR
+    axis: z
+    speedDegPerSec: 540
+    enableTag: CR01_RUN_FB
+  - id: bc01_head_rotate
+    kind: rotate
+    node: BC01_ROLLER_HEAD
+    axis: z
+    speedDegPerSec: 360
+    enableTag: BC01_RUN_FB
+  - id: bc01_tail_rotate
+    kind: rotate
+    node: BC01_ROLLER_TAIL
+    axis: z
+    speedDegPerSec: 360
+    enableTag: BC01_RUN_FB
+  - id: bc02_head_rotate
+    kind: rotate
+    node: BC02_ROLLER_HEAD
+    axis: z
+    speedDegPerSec: 360
+    enableTag: BC02_RUN_FB
+  - id: bc03_head_rotate
+    kind: rotate
+    node: BC03_ROLLER_HEAD
+    axis: z
+    speedDegPerSec: 360
+    enableTag: BC03_RUN_FB
+  - id: fn01_impeller_rotate
+    kind: rotate
+    node: FN01_IMPELLER
+    axis: z
+    speedDegPerSec: 720
+    enableTag: FN01_RUN_FB
+  - id: af01_speed_label
+    kind: label
+    node: AF01_MOTOR
+    tag: AF01_SPEED_FB
+    unit: "%"
+    template: "AF01 {value}"
+  - id: cr01_current_label
+    kind: label
+    node: CR01_MOTOR
+    tag: CT01
+    unit: A
+    template: "CR01 {value}"
+  - id: lshh_hotspot
+    kind: hotspot
+    node: LSHH01_SENSOR
+    tag: LSHH01
+    text:
+      vi: "BIN01 mức cao cao"
+      en: "BIN01 high-high level"
+    color: "#d64541"

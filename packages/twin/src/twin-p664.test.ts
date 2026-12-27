@@ -286,3 +286,63 @@ describe('P6.6.4 gợi ý behavior draft theo vai', () => {
     expect(dup.diagnostics.map((d) => d.code)).toEqual(['TWN-E008']);
   });
 });
+
+describe('P6.6.4 model crusher-sequence twin (artifact đã commit)', () => {
+  it('GLB pin sha256 khớp, validateGlb ok, twin.yaml parse + binding 0 diagnostic', async () => {
+    const { createHash } = await import('node:crypto');
+    const { readFileSync } = await import('node:fs');
+    const { validateGlb } = await import('./index.js');
+    const root = new URL('../../../examples/crusher-sequence/', import.meta.url);
+    const glb = readFileSync(new URL('twin/models/crusher-line.glb', root));
+    const yaml = readFileSync(new URL('twin/twin.yaml', root), 'utf8');
+    const parsed = parseTwinDef(yaml);
+    expect(parsed.diagnostics).toEqual([]);
+    const def = parsed.def;
+    if (def === undefined) throw new Error('crusher twin.yaml phải parse được');
+    const pin = def.scene.models?.[0]?.sha256;
+    expect(pin).toBe('c77ceaf8cdf6293fcf4148d5aaa69283e03b83379e919ab91128b599f49abce1');
+    expect(createHash('sha256').update(glb).digest('hex')).toBe(pin);
+    const validation = validateGlb(new Uint8Array(glb), 'crusher-line.glb');
+    expect(validation.diagnostics).toEqual([]);
+    expect(validation.stats?.nodeNames).toContain('CR01_Rotor');
+    // Catalog đủ tag/equipment twin tham chiếu (catalog thật đầy đủ
+    // được khóa ở Problems golden crusher phía server).
+    const crusherCatalog: TwinCatalog = {
+      tags: [
+        { name: 'AF01_RUN_FB', kind: 'bool' },
+        { name: 'AF01_SPEED_FB', kind: 'number' },
+        { name: 'CR01_RUN_FB', kind: 'bool' },
+        { name: 'BC01_RUN_FB', kind: 'bool' },
+        { name: 'BC02_RUN_FB', kind: 'bool' },
+        { name: 'BC03_RUN_FB', kind: 'bool' },
+        { name: 'FN01_RUN_FB', kind: 'bool' },
+        { name: 'OP01_RUN_FB', kind: 'bool' },
+        { name: 'CT01', kind: 'number', unit: 'A' },
+        { name: 'LSH01', kind: 'bool' },
+        { name: 'LSHH01', kind: 'bool' },
+        { name: 'ESTOP_OK', kind: 'bool' },
+      ],
+      equipment: ['AF01', 'CR01', 'BC01', 'BC02', 'BC03', 'BIN01', 'FN01', 'OP01', 'LSH01', 'LSHH01'].map(
+        (id) => ({ id }),
+      ),
+      alarms: [],
+    };
+    const stats = validation.stats;
+    if (stats === undefined) throw new Error('GLB phải có stats');
+    expect(resolveTwinBindings(def, crusherCatalog, stats)).toEqual([]);
+    // Behavior chuyển động đầy đủ theo plan mục 3.2.
+    const byId = new Map((def.behaviors ?? []).map((b) => [b.id, b]));
+    expect(byId.get('af01_head_rotate')).toMatchObject({
+      tag: 'AF01_SPEED_FB', scaleDegPerSecPerUnit: 3.6,
+    });
+    expect(byId.get('cr01_rotor_rotate')).toMatchObject({
+      speedDegPerSec: 540, enableTag: 'CR01_RUN_FB',
+    });
+    expect(byId.get('bc02_head_rotate')).toMatchObject({
+      speedDegPerSec: 360, enableTag: 'BC02_RUN_FB',
+    });
+    expect(byId.get('fn01_impeller_rotate')).toMatchObject({
+      speedDegPerSec: 720, enableTag: 'FN01_RUN_FB',
+    });
+  });
+});

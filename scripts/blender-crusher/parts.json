@@ -1,0 +1,291 @@
+{
+ "name": "crusher-line-spike",
+ "note": "Spike synthetic: kich thuoc minh hoa theo topology AF01 -> CR01 -> BC01 -> BC02 -> BC03 -> BIN01 cua examples/crusher-sequence, khong phai ban ve thiet bi that (X-011). Moving node: origin = pivot, object rotation = 0, hinh hoc bake trong mesh de behavior rotate cua VCS quay dung truc. Truc Y Blender -> truc Z glTF.",
+ "parts": [
+  {
+   "kind": "static",
+   "name": "Ground",
+   "on": []
+  },
+  {
+   "equipment": "AF01",
+   "kind": "static",
+   "name": "AF01_Body",
+   "on": [
+    "Ground"
+   ]
+  },
+  {
+   "equipment": "AF01",
+   "kind": "static",
+   "name": "AF01_Hopper",
+   "on": [
+    "AF01_Body"
+   ]
+  },
+  {
+   "axisBlender": "Y",
+   "axisGltf": "z",
+   "equipment": "AF01",
+   "kind": "moving",
+   "name": "AF01_RollerHead",
+   "on": [
+    "AF01_Body"
+   ],
+   "pivot": [
+    -3.35,
+    0,
+    2.15
+   ],
+   "tag": "AF01_SPEED_FB"
+  },
+  {
+   "axisBlender": "Y",
+   "axisGltf": "z",
+   "equipment": "AF01",
+   "kind": "moving",
+   "name": "AF01_RollerTail",
+   "on": [
+    "AF01_Body"
+   ],
+   "pivot": [
+    -7.35,
+    0,
+    2.15
+   ],
+   "tag": "AF01_SPEED_FB"
+  },
+  {
+   "equipment": "AF01",
+   "kind": "static",
+   "name": "AF01_Motor",
+   "on": [
+    "AF01_Body"
+   ],
+   "tag": "AF01_RUN_FB"
+  },
+  {
+   "equipment": "CR01",
+   "kind": "static",
+   "name": "CR01_Housing",
+   "on": [
+    "CR01_Frame"
+   ]
+  },
+  {
+   "equipment": "CR01",
+   "kind": "static",
+   "name": "CR01_Frame",
+   "on": [
+    "Ground"
+   ]
+  },
+  {
+   "axisBlender": "Y",
+   "axisGltf": "z",
+   "equipment": "CR01",
+   "kind": "moving",
+   "name": "CR01_Rotor",
+   "on": [
+    "CR01_Housing"
+   ],
+   "pivot": [
+    0,
+    0,
+    2.6
+   ],
+   "tag": "CR01_RUN_FB"
+  },
+  {
+   "equipment": "CR01",
+   "kind": "static",
+   "name": "CR01_Motor",
+   "on": [
+    "CR01_Frame"
+   ],
+   "tag": "CR01_RUN_FB"
+  },
+  {
+   "equipment": "BC01",
+   "kind": "static",
+   "name": "BC01_Body",
+   "on": [
+    "Ground"
+   ]
+  },
+  {
+   "axisBlender": "Y",
+   "axisGltf": "z",
+   "equipment": "BC01",
+   "kind": "moving",
+   "name": "BC01_RollerHead",
+   "on": [
+    "BC01_Body"
+   ],
+   "pivot": [
+    6.2,
+    0,
+    3.1
+   ],
+   "tag": "BC01_RUN_FB"
+  },
+  {
+   "axisBlender": "Y",
+   "axisGltf": "z",
+   "equipment": "BC01",
+   "kind": "moving",
+   "name": "BC01_RollerTail",
+   "on": [
+    "BC01_Body"
+   ],
+   "pivot": [
+    2.0,
+    0,
+    0.85
+   ],
+   "tag": "BC01_RUN_FB"
+  },
+  {
+   "equipment": "BC01",
+   "kind": "static",
+   "name": "BC01_Motor",
+   "on": [
+    "BC01_Body"
+   ],
+   "tag": "BC01_RUN_FB"
+  },
+  {
+   "equipment": "BC02",
+   "kind": "static",
+   "name": "BC02_Body",
+   "on": [
+    "Ground"
+   ]
+  },
+  {
+   "axisBlender": "Y",
+   "axisGltf": "z",
+   "equipment": "BC02",
+   "kind": "moving",
+   "name": "BC02_RollerHead",
+   "on": [
+    "BC02_Body"
+   ],
+   "pivot": [
+    9.2,
+    0,
+    3.25
+   ],
+   "tag": "BC02_RUN_FB"
+  },
+  {
+   "equipment": "BC03",
+   "kind": "static",
+   "name": "BC03_Body",
+   "on": [
+    "Ground"
+   ]
+  },
+  {
+   "axisBlender": "Y",
+   "axisGltf": "z",
+   "equipment": "BC03",
+   "kind": "moving",
+   "name": "BC03_RollerHead",
+   "on": [
+    "BC03_Body"
+   ],
+   "pivot": [
+    11.9,
+    0,
+    5.4
+   ],
+   "tag": "BC03_RUN_FB"
+  },
+  {
+   "equipment": "BIN01",
+   "kind": "static",
+   "name": "BIN01_Body",
+   "on": [
+    "Ground"
+   ]
+  },
+  {
+   "axisBlender": "Z",
+   "axisGltf": "y",
+   "equipment": "BIN01",
+   "kind": "moving",
+   "name": "BIN01_Level",
+   "note": "tankLevel scaleY khi co tag muc; hien BIN01 levelPct khong noi tag",
+   "on": [
+    "BIN01_Body"
+   ],
+   "pivot": [
+    13.2,
+    0,
+    2.45
+   ]
+  },
+  {
+   "equipment": "LSH01",
+   "kind": "static",
+   "name": "LSH01_Sensor",
+   "on": [
+    "BIN01_Body"
+   ],
+   "tag": "LSH01"
+  },
+  {
+   "equipment": "LSHH01",
+   "kind": "static",
+   "name": "LSHH01_Sensor",
+   "on": [
+    "BIN01_Body"
+   ],
+   "tag": "LSHH01"
+  },
+  {
+   "equipment": "FN01",
+   "kind": "static",
+   "name": "FN01_Body",
+   "on": [
+    "CR01_Housing"
+   ]
+  },
+  {
+   "axisBlender": "Y",
+   "axisGltf": "z",
+   "equipment": "FN01",
+   "kind": "moving",
+   "name": "FN01_Impeller",
+   "on": [
+    "FN01_Body"
+   ],
+   "pivot": [
+    -1.8,
+    2.18,
+    4.6
+   ],
+   "tag": "FN01_RUN_FB"
+  },
+  {
+   "equipment": "OP01",
+   "kind": "static",
+   "name": "OP01_Body",
+   "on": [
+    "Ground"
+   ],
+   "tag": "OP01_RUN_FB"
+  },
+  {
+   "kind": "static",
+   "name": "ESTOP_Post",
+   "on": [
+    "Ground"
+   ],
+   "tag": "ESTOP_OK"
+  }
+ ],
+ "units": "m",
+ "upAxisBlender": "Z"
+}
