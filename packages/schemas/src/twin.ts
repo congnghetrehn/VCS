@@ -186,9 +186,21 @@ export const twinBehaviorSchema = z.discriminatedUnion('kind', [
     axis: behaviorAxis,
     /** Tốc độ hằng °/s — đúng một trong speedDegPerSec/tag. */
     speedDegPerSec: z.number().min(-3600).max(3600).optional(),
-    /** Tag tốc độ °/s (số, |giá trị| ≤ 3600 khi chạy). */
+    /** Tag tốc độ (số); tốc độ hiệu dụng = tag × scale, trần ±3600 °/s sau scale. */
     tag: z.string().min(1).max(256).optional(),
     unit: behaviorUnit,
+    /**
+     * Cổng bật/tắt rotate theo tag Bool (P6.6.4 Q1): vắng = luôn bật
+     * (ngữ nghĩa cũ); dùng cho cả hằng số lẫn tag. Tắt = tốc độ hiệu
+     * dụng 0; tag hỏng/thiếu/sai kiểu runtime cô lập TWN-W004.
+     */
+    enableTag: z.string().min(1).max(256).optional(),
+    /**
+     * Hệ số °/s trên một đơn vị tag tốc độ (P6.6.4 Q1, vd % -> 3.6):
+     * chỉ khi có tag, mặc định 1, khác 0, |scale| ≤ 3600 (âm đảo
+     * chiều) — khác 0/chỉ-với-tag kiểm ở lõi TWN-E008.
+     */
+    scaleDegPerSecPerUnit: z.number().min(-3600).max(3600).optional(),
     phaseDeg: z.number().min(-3600).max(3600).optional(),
   }),
   z.strictObject({
@@ -471,6 +483,8 @@ export interface TwinMappingCatalogDto {
   alarms: Array<{ id: string; equipment?: string }>;
   /** Gợi ý theo node vai được thấy — chỉ đề xuất, không tự gán. */
   suggestions: Record<string, TwinMappingSuggestionDto[]>;
+  /** Gợi ý behavior rotate draft theo node (P6.6.4) — chỉ đề xuất. */
+  behaviorSuggestions: Record<string, TwinBehaviorSuggestionDto[]>;
 }
 
 /** Gán mapping một node: vắng = giữ, null = xóa trường, giá trị = đặt. */
@@ -482,6 +496,23 @@ export interface TwinMappingAssignment {
   stateRule?: { op: 'gt' | 'gte' | 'lt' | 'lte' | 'eq' | 'neq'; value: number } | null | undefined;
   modelInstance?: string | null | undefined;
   modelNode?: string | null | undefined;
+}
+
+/**
+ * Gợi ý behavior rotate draft theo vai thiết bị (P6.6.4 Q2): chỉ là
+ * nháp tất định từ model + role→tag của equipment node đã gắn; ghi
+ * vào twin.yaml chỉ khi engineer xác nhận (confirmed) qua đường ghi
+ * behavior draft. `note` giải thích scale/đơn vị cho user sửa.
+ */
+export interface TwinBehaviorSuggestionDto {
+  nodeId: string;
+  equipment: string;
+  model: string;
+  /** Behavior rotate đề xuất (id sinh tất định, trục z mặc định). */
+  behavior: Extract<TwinBehaviorDef, { kind: 'rotate' }>;
+  /** Lý do máy: runFb hằng số hay speedFb theo tag. */
+  reason: 'runFb' | 'speedFb';
+  note?: string;
 }
 
 export interface TwinMappingValidateDto {

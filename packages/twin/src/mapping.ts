@@ -10,6 +10,8 @@ import {
   type Diagnostic,
   type TwinDef,
   type TwinMappingAssignment,
+  type TwinBehaviorDef,
+  type TwinBehaviorSuggestionDto,
   type TwinMappingSuggestionDto,
   type TwinNodeDef,
 } from '@vcs/schemas';
@@ -275,4 +277,149 @@ export function applyTwinMappingYaml(
       twinDiag('TWN-E005', `mapping node '${nodeId}' không tồn tại trong '${file}'`, file),
     ],
   };
+}
+
+/** Tốc độ hiển thị đề xuất °/s cho rotate hằng số theo loại thiết bị. */
+export const TWIN_SUGGESTED_CONVEYOR_SPEED_DEG_PER_SEC = 360;
+export const TWIN_SUGGESTED_MOTOR_SPEED_DEG_PER_SEC = 540;
+/** Scale % -> °/s: 100% = 360 °/s (một vòng/giây ở tốc độ hiển thị). */
+export const TWIN_SUGGESTED_PERCENT_SCALE = 3.6;
+
+function suggestedBehaviorId(nodeId: string, existing: readonly TwinBehaviorDef[]): string {
+  const taken = new Set(existing.map((b) => b.id));
+  const base = `${nodeId}_rotate`.slice(0, 64);
+  if (!taken.has(base)) return base;
+  for (let i = 2; i < 100; i += 1) {
+    const suffix = `_${String(i)}`;
+    const candidate = `${nodeId}_rotate`.slice(0, 64 - suffix.length) + suffix;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return base;
+}
+
+/**
+ * Gợi ý behavior rotate draft theo vai thiết bị (P6.6.4 Q2): node đã
+ * gắn equipment, catalog mang model + role->tag thật của plant.
+ * motor_dol/conveyor_* có runFb (Bool) -> rotate hằng số tốc độ hiển
+ * thị + enableTag=runFb; motor_vfd có speedFb (số) -> rotate theo
+ * tag + scale theo đơn vị (% -> 3,6; đơn vị khác/không rõ -> 1 kèm
+ * note khóa 'unknownUnitScale' để UI dịch + user sửa). Tất định,
+ * không LLM/mạng, không đổi def/YAML: ghi chỉ khi engineer xác nhận
+ * qua applyTwinBehaviorYaml + validate toàn bộ phía host. Node đã có
+ * rotate trục z (xung đột property) hoặc role/tag đích thiếu/sai
+ * kiểu -> không gợi ý (không đề xuất behavior hỏng).
+ */
+export function suggestTwinBehaviors(
+  node: Pick<TwinNodeDef, 'id' | 'equipment'>,
+  catalog: TwinCatalog,
+  existingBehaviors: readonly TwinBehaviorDef[] = [],
+): TwinBehaviorSuggestionDto[] {
+  if (node.equipment === undefined) return [];
+  const equipment = catalog.equipment.find((e) => e.id === node.equipment);
+  if (equipment?.model === undefined || equipment.roles === undefined) return [];
+  if (
+    existingBehaviors.some(
+      (b) => b.node === node.id && b.kind === 'rotate' && b.axis === 'z',
+    )
+  ) {
+    return [];
+  }
+  const tags = new Map(catalog.tags.map((t) => [t.name, t]));
+  const id = suggestedBehaviorId(node.id, existingBehaviors);
+  const model = equipment.model;
+  if (model === 'motor_vfd') {
+    const speedTag = equipment.roles['speedFb'];
+    const tag = speedTag !== undefined ? tags.get(speedTag) : undefined;
+    if (speedTag === undefined || tag === undefined || tag.kind !== 'number') return [];
+    const isPercent = tag.unit === '%';
+    return [
+      {
+        nodeId: node.id,
+        equipment: equipment.id,
+        model,
+        reason: 'speedFb',
+        note: isPercent ? 'percentScale' : 'unknownUnitScale',
+        behavior: {
+          id,
+          kind: 'rotate',
+          node: node.id,
+          axis: 'z',
+          tag: speedTag,
+          ...(tag.unit !== undefined ? { unit: tag.unit } : {}),
+          scaleDegPerSecPerUnit: isPercent ? TWIN_SUGGESTED_PERCENT_SCALE : 1,
+        },
+      },
+    ];
+  }
+  const isConveyor = model.startsWith('conveyor_');
+  if (model === 'motor_dol' || isConveyor) {
+    const runTag = equipment.roles['runFb'];
+    const tag = runTag !== undefined ? tags.get(runTag) : undefined;
+    if (runTag === undefined || tag === undefined || tag.kind !== 'bool') return [];
+    return [
+      {
+        nodeId: node.id,
+        equipment: equipment.id,
+        model,
+        reason: 'runFb',
+        note: 'displaySpeed',
+        behavior: {
+          id,
+          kind: 'rotate',
+          node: node.id,
+          axis: 'z',
+          speedDegPerSec: isConveyor
+            ? TWIN_SUGGESTED_CONVEYOR_SPEED_DEG_PER_SEC
+            : TWIN_SUGGESTED_MOTOR_SPEED_DEG_PER_SEC,
+          enableTag: runTag,
+        },
+      },
+    ];
+  }
+  return [];
+}
+
+/**
+ * Thêm một behavior (draft đã xác nhận) vào twin.yaml giữ comment/
+ * format phần còn lại. Id trùng -> TWN-E008 không ghi; host parse +
+ * validate toàn bộ (đích/loại/đơn vị/xung đột) trước khi ghi etag.
+ */
+export function applyTwinBehaviorYaml(
+  yaml: string,
+  behavior: TwinBehaviorDef,
+  file: string = TWIN_REL_PATH,
+): { yaml?: string; diagnostics: Diagnostic[] } {
+  const doc = parseDocument(yaml, { strict: true, uniqueKeys: true });
+  if (doc.errors.length > 0 || !isMap(doc.contents)) {
+    return {
+      diagnostics: [
+        twinDiag('TWN-E001', `'${file}' YAML không sửa behavior được — sửa YAML trước`, file),
+      ],
+    };
+  }
+  let behaviors = doc.contents.get('behaviors', true);
+  if (behaviors === undefined) {
+    doc.set('behaviors', []);
+    behaviors = doc.contents.get('behaviors', true);
+  }
+  if (!isSeq(behaviors)) {
+    return {
+      diagnostics: [twinDiag('TWN-E001', `'${file}' behaviors không phải danh sách`, file)],
+    };
+  }
+  for (const item of behaviors.items) {
+    if (isMap(item) && item.get('id') === behavior.id) {
+      return {
+        diagnostics: [
+          twinDiag(
+            'TWN-E008',
+            `'${file}' behavior id '${behavior.id}' đã tồn tại — đổi id draft trước khi áp dụng`,
+            file,
+          ),
+        ],
+      };
+    }
+  }
+  behaviors.add(doc.createNode({ ...behavior }));
+  return { yaml: doc.toString(), diagnostics: [] };
 }

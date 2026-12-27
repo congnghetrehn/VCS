@@ -961,6 +961,7 @@ export type {
   TwinModelStatsDto,
   TwinInstanceStatsDto,
   TwinSceneDto,
+  TwinBehaviorSuggestionDto,
   TwinMappingSuggestionDto,
   TwinMappingCatalogDto,
   TwinMappingAssignment,

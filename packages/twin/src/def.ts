@@ -190,6 +190,29 @@ export function parseTwinDef(yaml: string, file: string = TWIN_REL_PATH): ParseT
           ),
         );
       }
+      if (behavior.scaleDegPerSecPerUnit !== undefined) {
+        if (behavior.tag === undefined) {
+          diagnostics.push(
+            twinDiag(
+              'TWN-E008',
+              `'${file}' behavior '${behavior.id}' khai scaleDegPerSecPerUnit nhưng không có tag tốc độ — scale chỉ nhân giá trị tag`,
+              file,
+            ),
+          );
+        } else if (
+          !Number.isFinite(behavior.scaleDegPerSecPerUnit) ||
+          behavior.scaleDegPerSecPerUnit === 0 ||
+          Math.abs(behavior.scaleDegPerSecPerUnit) > 3600
+        ) {
+          diagnostics.push(
+            twinDiag(
+              'TWN-E008',
+              `'${file}' behavior '${behavior.id}' scaleDegPerSecPerUnit ${String(behavior.scaleDegPerSecPerUnit)} phải khác 0 và |scale| ≤ 3600 (âm đảo chiều)`,
+              file,
+            ),
+          );
+        }
+      }
       if (behavior.unit !== undefined && behavior.tag === undefined) {
         diagnostics.push(
           twinDiag(
@@ -348,6 +371,9 @@ export function twinInternalIds(def: TwinDef): {
     if (behavior.internal === true || nodeIds.has(behavior.node)) {
       behaviorIds.add(behavior.id);
       if ('tag' in behavior && behavior.tag !== undefined) tags.add(behavior.tag);
+      if (behavior.kind === 'rotate' && behavior.enableTag !== undefined) {
+        tags.add(behavior.enableTag);
+      }
     }
   }
   return {
