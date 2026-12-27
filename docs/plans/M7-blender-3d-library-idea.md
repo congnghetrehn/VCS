@@ -47,6 +47,11 @@
   - [14.4 Cách lấy và điền thuộc tính](#144-cách-lấy-và-điền-thuộc-tính)
   - [14.5 Kiểm chéo nhất quán giữa các nguồn](#145-kiểm-chéo-nhất-quán-giữa-các-nguồn)
   - [14.6 Dùng thông tin trên twin và ranh giới trung thực](#146-dùng-thông-tin-trên-twin-và-ranh-giới-trung-thực)
+- [15. Quyết định tầng C đã chốt (2026-12-27)](#15-quyết-định-tầng-c-đã-chốt-2026-12-27)
+  - [15.1 Q1=A — Template theo loại dự án là đơn vị tái sử dụng chính](#151-q1a--template-theo-loại-dự-án-là-đơn-vị-tái-sử-dụng-chính)
+  - [15.2 Q2=A — Parametric lai, sinh phía thư viện, đóng pack](#152-q2a--parametric-lai-sinh-phía-thư-viện-đóng-pack)
+  - [15.3 Q3=A — Duyệt mapping theo tầng tin cậy](#153-q3a--duyệt-mapping-theo-tầng-tin-cậy)
+  - [15.4 Hệ quả bắt buộc kèm theo](#154-hệ-quả-bắt-buộc-kèm-theo)
 
 ## 1. Trạng thái và nguồn gốc
 
@@ -200,6 +205,11 @@ element gần giống.
 
 ## 7. Chia phase dự kiến
 
+> Cập nhật 2026-12-27: Q1=A đã chốt template theo loại dự án là đơn
+> vị tái sử dụng chính (mục 15.1); thứ tự phase dưới đây điều chỉnh
+> theo quyết định đó khi lập plan phase, không dựng catalog element
+> lẻ trước template.
+
 Mỗi phase plan riêng `docs/plans/P7.x.x.md`, quyết định tầng C trình anh
 chốt A/B, gate độc lập FULL, Help/tutorial cập nhật cùng PR:
 
@@ -224,6 +234,9 @@ chốt A/B, gate độc lập FULL, Help/tutorial cập nhật cùng PR:
   báo lệch tường minh, ma trận bao phủ xanh.
 
 ## 8. Câu hỏi mở và quyết định tầng C cần thảo luận
+
+> Cập nhật 2026-12-27: câu 2 (parametric) và câu 7 (mức tự động
+> duyệt) đã chốt A ở mục 15.2/15.3; các câu còn lại vẫn mở.
 
 1. Schema element/option/behavior template là tầng C: trường nào bắt
    buộc, version/migration khi schema đổi, element của bên thứ ba khai
@@ -826,3 +839,53 @@ thiếu, phần thiếu hiện thành danh sách bổ sung dần (mục 14.4).
 - Ranh giới: giá trị mặc định/ước lượng **không phải bằng chứng FAT**;
   báo cáo FAT chỉ trích thuộc tính có provenance đo thật/datasheet/list
   dự án đã duyệt.
+
+## 15. Quyết định tầng C đã chốt (2026-12-27)
+
+Anh Tiến chốt nguyên văn ngày 2026-12-27 21:29 +07: "Chốt A hết
+Q1–Q3, ghi vào plan M7". Ba quyết định dưới đây là **đã chốt** và
+thay thế các đề xuất tương ứng ở mục 7, 8 và 11 khi mâu thuẫn; phần
+còn lại của tài liệu vẫn là idea/đề xuất chưa duyệt triển khai, chờ
+thảo luận sâu và plan phase riêng.
+
+### 15.1 Q1=A — Template theo loại dự án là đơn vị tái sử dụng chính
+
+- Template dây chuyền theo loại dự án của công ty (crusher, clinker
+  cooler, prepolSC, quadropol...) là đơn vị tái sử dụng chính của M7.
+- Element thư viện là vật liệu dựng template, không triển khai catalog
+  element lẻ trước rồi mới lắp template sau.
+- Giá trị đích: khởi tạo dây chuyền từ template trong vài phút, cấu
+  hình on/off thiết bị theo equipment list thực của dự án, gắn tag tự
+  động theo pattern slot (mục 13).
+
+### 15.2 Q2=A — Parametric lai, sinh phía thư viện, đóng pack
+
+- Cấp kích thước rời rạc dựng sẵn đóng trong pack thư viện là mặc
+  định; vượt ngưỡng méo cho phép mới sinh biến thể bằng Blender ở
+  phía dựng thư viện, qua gate kiểm asset, rồi đóng pack mới.
+- User cuối không cài Blender; kit offline chạy nguyên; mọi GLB tới
+  tay user đều đã qua kiểm asset/validator trước phân phối.
+- Không sinh GLB tại máy user trong runtime M7.
+
+### 15.3 Q3=A — Duyệt mapping theo tầng tin cậy
+
+- Gợi ý tầng chắc (khớp đồng thời tag + role + đơn vị + scaling)
+  được duyệt hàng loạt một chạm, luôn kèm diff trước khi ghi.
+- Tầng chưa rõ và mọi tag lệnh bắt buộc duyệt từng dòng; không duyệt
+  từng thiết bị cho toàn bộ dự án.
+- Nguyên tắc không tự gắn lặng giữ nguyên: ghi twin.yaml chỉ sau xác
+  nhận của engineer, qua etag atomic + audit.
+
+### 15.4 Hệ quả bắt buộc kèm theo
+
+- **Hợp đồng tín hiệu trong schema slot**: bài học hotfix AF01 ngày
+  2026-12-27 (label 9527% vì `AF01_SPEED_FB` mang raw 0..27648 mà
+  twin giả định %; PR #223, STATE §99, OQ-710) — schema slot/element
+  bắt buộc khai raw/eng scaling, đơn vị, dải giá trị và provenance
+  ngay từ đầu. Gợi ý mapping đúng tên nhưng thiếu scaling không được
+  xếp tầng chắc.
+- **MVP trọng tâm crusher template trọn vòng**: import
+  consumer/equipment/IO list mẫu → on/off thiết bị theo equipment
+  list → gắn tag tự động → twin chuyển động đúng scale; đo thời gian
+  duyệt và tỉ lệ gợi ý đúng. Chỉ dựng template loại dự án thứ hai sau
+  khi MVP này chứng minh trọn vòng.
