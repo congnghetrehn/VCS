@@ -253,6 +253,7 @@
 - [97. P6.6.4 Crusher twin Blender + rotate enableTag/scale + gợi ý behavior draft (2026-12-27, implementer xong local, chờ gate độc lập)](#97-p664-crusher-twin-blender--rotate-enabletagscale--gợi-ý-behavior-draft-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 - [98. P6.7.4 UX legacy đợt 1 — nav Tabs + Import 5 bước + Tags + C&E (2026-12-27, implementer xong local, chờ gate độc lập)](#98-p674-ux-legacy-đợt-1--nav-tabs--import-5-bước--tags--ce-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 - [99. Hotfix AF01 speed scale — twin đọc raw như % (2026-12-27, implementer xong local, chờ gate độc lập)](#99-hotfix-af01-speed-scale--twin-đọc-raw-như--2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
+- [100. Hotfix P6.7.5 — 5 lỗi tutorial kit m6-signed (2026-12-27, implementer xong local, chờ gate độc lập)](#100-hotfix-p675--5-lỗi-tutorial-kit-m6-signed-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -10326,3 +10327,56 @@ Help twin-crusher chụp lại ở e2e (sim chưa chạy, label 0% như cũ).
 OQ-710 ghi lỗi/nguyên nhân/kết luận seal-in. **CHƯA CHẠY:** gate
 độc lập FULL + CI/Windows dispatch (coordinator), kit training
 đóng lại bản mới (kit m6-signed cũ hơn bản sửa).
+
+## 100. Hotfix P6.7.5 — 5 lỗi tutorial kit m6-signed (2026-12-27, implementer xong local, chờ gate độc lập)
+
+Anh Tiến chốt 2026-12-27 21:33 +07 phê duyệt gộp implement + gate
+FULL + PR + merge develop khi CI xanh bất chấp cảnh báo rủi ro thực
+thi, không chạm `main`; implementer chỉ implement + kiểm cục bộ +
+commit branch local `m6/hotfix-tutorial-bugs` (worktree
+`~/.cache/hotfix-tutorial-wt` từ `650d9ff9` merge fast-forward
+`hotfix/af01-speed-scale` `dbca6f01`), coordinator gate độc
+lập/PR/merge/đóng kit. Plan `docs/plans/P6.7.5-hotfix-tutorial.md`,
+OQ-711. Năm lỗi thật khi anh đi tutorial trực tiếp kit m6-signed,
+sửa gốc + regression từng lỗi, không đổi hash 3 mẫu/Problems
+crusher 0/30/ngữ nghĩa FAT-baseline-audit, không sửa dữ liệu học
+(deviation pending/punch C máy anh):
+
+1. **Actor có dấu chết fetch:** 24 api client web đặt thẳng actor
+   "Tiến" vào header `x-vcs-actor` (Fetch Headers chỉ nhận
+   ISO-8859-1) nên trang phiên FAT không tải. Hợp đồng dùng chung
+   `@vcs/schemas` `actor-header.ts`: ASCII in được gửi nguyên văn
+   (tương thích cũ), ngoài ASCII mã hóa `utf8:` +
+   encodeURIComponent, server `auth.ts` decode (header cũ/mã hóa
+   hỏng giữ nguyên văn). Regression unit encode/decode + Headers
+   thật + `authenticateRequest` witness "Tiến".
+2. **Waive punch FAT-E019:** web gửi lồng
+   `{waiver:{reason,expiresAt}}`, schema strict phẳng
+   `{to,reason,expires}`. Web gửi phẳng qua
+   `buildPunchTransitionBody` (fat-punch-core), kiểu
+   `transitionFatPunch` chặt theo `FatPunchTransitionBody`, hiển
+   thị hạn đọc `expires` (fallback `expiresAt`). Regression payload
+   qua schema + server waive thành công lưu reason/expires, thiếu
+   lý do/hạn/quá hạn `PUN-E003`.
+3. **Pass-rate 10000.0%:** lõi runs-core trả passRate đã là % 0–100,
+   dashboard nhân thêm 100 ở thẻ + trend. Bỏ nhân thừa qua
+   `verify-dashboard-core` (100 → `100.0%`), tutorial chương 13 bỏ
+   ghi chú lỗi đã biết (screenshot cũ ghi tại chỗ chờ chụp lại).
+4. **Hộp xuất zip thiếu tên/hash:** `PackageJob` bổ sung optional
+   `filename`/`sha256` (zip)/`manifestSha256` (đúng bytes
+   `vcs-package.json`), audit `project.exported` ghi kèm; hộp thoại
+   hiện tên file/kích thước/số file/hai SHA-256 khi done, tải dùng
+   `job.filename`. Regression hash khớp bytes thật + API job done +
+   schema job cũ vẫn parse; tutorial chương 21 + Help projects.
+5. **Tiến độ FAT 5/5 cạnh 6 pass:** total/done/notrun đếm bắt buộc
+   (note 1.3 loại khỏi cổng), pass đếm mọi kết quả. DTO bổ sung
+   `stepsTotal/stepsDone` (optional, tương thích), web
+   danh sách/chi tiết/witness/loopcheck + CLI hiện
+   `6/6 bước · bắt buộc 5/5`, báo cáo thêm dòng tổng mọi bước.
+   Gate/baseline không đổi. Regression server fixture 6 bước gồm
+   note + unit format; tutorial chương 17/phụ lục F cập nhật.
+
+**CHƯA CHẠY:** gate độc lập FULL + CI/Windows dispatch
+(coordinator), chụp lại screenshot tutorial chương 13/17 + đóng
+kit bản mới (kit m6-signed cũ hơn 5 điểm trên), e2e journey 5 lỗi
+trên trình duyệt thật.

@@ -361,6 +361,12 @@ export const packageJobSchema = z.object({
   fileCount: z.number().int().min(0).optional(),
   /** Số file bí mật/không đóng gói đã loại trừ (PJ-W002 khi > 0). */
   excludedCount: z.number().int().min(0).optional(),
+  /** Tên file zip tải xuống khi done (P6.7.5 OQ-711; job cũ thiếu). */
+  filename: z.string().min(1).max(255).optional(),
+  /** SHA-256 của file zip khi done — đối chiếu sau tải. */
+  sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  /** SHA-256 của đúng bytes vcs-package.json trong zip khi done. */
+  manifestSha256: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   error: diagnosticSchema.optional(),
 });
 export type PackageJob = z.infer<typeof packageJobSchema>;

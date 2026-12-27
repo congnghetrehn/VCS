@@ -17,6 +17,7 @@ import type {
   FatProcedureDetailDto,
   FatProcedureDto,
   FatPunchDto,
+  FatPunchTransitionBody,
   FatResultDto,
   FatSessionDetailDto,
   FatSessionDto,
@@ -24,7 +25,7 @@ import type {
   LoopGeneratePreviewDto,
   LoopImportPreviewDto,
 } from '@vcs/schemas';
-import { loadToken } from '../shell/ws-v2-client.js';
+import { encodeActorHeader, loadToken } from '../shell/ws-v2-client.js';
 
 export type {
   FatCaptureDto,
@@ -42,6 +43,7 @@ export type {
   FatProcedureDetailDto,
   FatProcedureDto,
   FatPunchDto,
+  FatPunchTransitionBody,
   FatResultDto,
   FatSessionDetailDto,
   FatSessionDto,
@@ -66,7 +68,7 @@ function authHeaders(): Record<string, string> {
   const { token, actor } = loadToken(window.sessionStorage);
   return {
     ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
-    ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+    ...(actor !== undefined ? { 'x-vcs-actor': encodeActorHeader(actor) } : {}),
   };
 }
 
@@ -210,7 +212,7 @@ export function createFatPunch(body: Record<string, unknown>): Promise<FatPunchD
 
 export function transitionFatPunch(
   id: string,
-  body: Record<string, unknown>,
+  body: FatPunchTransitionBody,
 ): Promise<FatPunchDto> {
   return post(`/api/v1/fat/punch/${encodeURIComponent(id)}/transition`, body);
 }

@@ -527,11 +527,39 @@ function ProjectDialog(props: {
               </Alert>
             )}
             {job.state === 'done' && (
+              <div className="mt-2 flex flex-col gap-1 text-sm" data-testid="project-export-result">
+                <p>
+                  {t(lang, 'projects.export.filename')}:{' '}
+                  <span className="font-mono" data-testid="project-export-filename">
+                    {job.filename ?? `${job.projectId}.zip`}
+                  </span>
+                  {job.size !== undefined ? ` · ${String(job.size)} B` : ''}
+                  {job.fileCount !== undefined
+                    ? ` · ${t(lang, 'projects.export.fileCount')}: ${String(job.fileCount)}`
+                    : ''}
+                </p>
+                {job.sha256 !== undefined && (
+                  <p className="break-all">
+                    {t(lang, 'projects.export.sha256')}:{' '}
+                    <span className="font-mono" data-testid="project-export-sha256">{job.sha256}</span>
+                  </p>
+                )}
+                {job.manifestSha256 !== undefined && (
+                  <p className="break-all">
+                    {t(lang, 'projects.export.manifestSha256')}:{' '}
+                    <span className="font-mono" data-testid="project-export-manifest-sha256">
+                      {job.manifestSha256}
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
+            {job.state === 'done' && (
               <Button variant="primary"
                 data-testid="project-export-download"
                 className="mt-2"
                 onClick={() => {
-                  void downloadPackage(job.id, `${job.projectId}.zip`).catch(
+                  void downloadPackage(job.id, job.filename ?? `${job.projectId}.zip`).catch(
                     (err: unknown) => {
                       props.onError(err instanceof Error ? err.message : String(err));
                     },

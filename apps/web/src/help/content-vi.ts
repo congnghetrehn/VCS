@@ -104,7 +104,8 @@ export const HELP_CONTENT_VI: HelpContent = {
     "steps": [
       "Chọn dự án trong danh sách để mở bảng điều khiển của dự án.",
       "Tạo dự án mới bằng trình hướng dẫn: tên, mẫu khởi đầu, xác nhận.",
-      "Kiểm tra trạng thái bẩn (dirty) trước khi chuyển dự án."
+      "Kiểm tra trạng thái bẩn (dirty) trước khi chuyển dự án.",
+      "Xuất zip: khi job done, hộp hiện tên file, kích thước, số file, SHA-256 gói zip và SHA-256 manifest để đối chiếu sau khi tải."
     ],
     "statuses": [
       "Dirty (bẩn): định nghĩa đã đổi so với baseline đã khóa — kèm biểu tượng và chữ, không chỉ màu.",
@@ -615,7 +616,7 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Tổng quan gate, waiver, flaky và xu hướng chất lượng kiểm chứng của dự án.",
     "when": "Đầu buổi review và trước FAT.",
     "steps": [
-      "Đọc kết luận gate hiện tại.",
+      "Đọc kết luận gate hiện tại và pass-rate run gần nhất (phần trăm 0–100).",
       "Xem waiver còn hạn và test flaky.",
       "Đi tới lượt chạy chi tiết khi cần."
     ],
@@ -718,7 +719,8 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Mở phiên từ quy trình và baseline khóa.",
       "Thực hiện từng mục, ghi kết quả và bằng chứng.",
       "Ghi punch/deviation cho điểm chưa đạt.",
-      "Hoàn tất khi đủ mục; chuyển chứng kiến/ký."
+      "Hoàn tất khi đủ mục; chuyển chứng kiến/ký.",
+      "Tiến độ hiện tổng mọi bước kèm số bắt buộc tính cổng (vd 6/6 bước · bắt buộc 5/5 khi có bước note); tên hiển thị có dấu tiếng Việt dùng được."
     ],
     "statuses": [
       "Dirty làm phiên mất hiệu lực và chặn ghi/ký.",
@@ -738,7 +740,7 @@ export const HELP_CONTENT_VI: HelpContent = {
     "steps": [
       "Tạo punch với mức A/B/C và mô tả.",
       "Theo dõi xử lý và kiểm tra lại.",
-      "Waiver/deviation phải có lý do, hạn và người duyệt.",
+      "Waiver punch: engineer điền Lý do waiver + Hạn waiver rồi bấm Chuyển: waived; thiếu lý do/hạn hoặc hạn quá khứ bị chặn PUN-E003.",
       "Đóng punch khi đã khắc phục và retest."
     ],
     "statuses": [

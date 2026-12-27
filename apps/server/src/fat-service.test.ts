@@ -331,6 +331,41 @@ describe('FatService phiên/kết quả (Q2)', () => {
   });
 });
 
+describe('FatService tiến độ phiên (OQ-711)', () => {
+  it('6 bước pass gồm note 1.3: total/done bắt buộc 5/5, stepsTotal/stepsDone 6/6, pass 6', async () => {
+    const s = setup();
+    s.fat.saveProcedure({
+      kind: 'fat', id: 'FAT-PROGRESS', version: 1, title: 'Tiến độ (fixture)',
+      sections: [{
+        id: '1', title: 'Mục 1',
+        steps: [
+          { id: '1.1', kind: 'manual', title: 'A' },
+          { id: '1.2', kind: 'manual', title: 'B' },
+          { id: '1.3', kind: 'note', title: 'Ghi chú điều kiện' },
+          { id: '2.1', kind: 'manual', title: 'C' },
+          { id: '2.2', kind: 'manual', title: 'D' },
+          { id: '2.3', kind: 'manual', title: 'E' },
+        ],
+      }],
+    }, null, ENG);
+    const session = await s.fat.createSession({ procedureId: 'FAT-PROGRESS' }, ENG);
+    expect(session.progress).toMatchObject({
+      total: 5, done: 0, stepsTotal: 6, stepsDone: 0, pass: 0, notrun: 5,
+    });
+    for (const stepId of ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3']) {
+      s.repo.insertFatResult({
+        id: `r-${stepId}`, sessionId: session.id, stepId, status: 'pass',
+        byName: 'eng', byRole: 'engineer', at: '2026-12-27T00:00:00.000Z',
+      });
+    }
+    const detail = await s.fat.sessionDetail(session.id);
+    expect(detail.progress).toEqual({
+      total: 5, done: 5, stepsTotal: 6, stepsDone: 6,
+      pass: 6, fail: 0, na: 0, deferred: 0, notrun: 0,
+    });
+  });
+});
+
 describe('FatService punch (Q3)', () => {
   it('FSM + waiver lý do/engineer/hạn + comment/evidence/history; config sai PUN-E001', () => {
     const s = setup();
@@ -351,10 +386,21 @@ describe('FatService punch (Q3)', () => {
     expect(() =>
       s.fat.transitionPunch(p2.id, { to: 'waived', reason: 'chấp nhận', expires: '2099-01-01' }, WIT),
     ).toThrow(/PUN-E003/);
+    // OQ-711: thiếu riêng lý do / riêng hạn / hạn quá khứ đều PUN-E003.
+    expect(() =>
+      s.fat.transitionPunch(p2.id, { to: 'waived', expires: '2099-01-01' }, ENG),
+    ).toThrow(/PUN-E003/);
+    expect(() =>
+      s.fat.transitionPunch(p2.id, { to: 'waived', reason: 'chấp nhận' }, ENG),
+    ).toThrow(/PUN-E003/);
+    expect(() =>
+      s.fat.transitionPunch(p2.id, { to: 'waived', reason: 'chấp nhận', expires: '2000-01-01' }, ENG),
+    ).toThrow(/PUN-E003/);
     const waived = s.fat.transitionPunch(
       p2.id, { to: 'waived', reason: 'chấp nhận', expires: '2099-01-01' }, ENG,
     );
     expect(waived.waiverExpired).toBe(false);
+    expect(waived.waiver).toMatchObject({ reason: 'chấp nhận', expires: '2099-01-01' });
     const commented = s.fat.commentPunch(p2.id, 'witness ghi nhận', WIT);
     expect(commented.history?.at(-1)?.action).toBe('comment');
 

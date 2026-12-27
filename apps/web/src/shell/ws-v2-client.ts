@@ -8,6 +8,7 @@
 
 import {
   PROTOCOL_V2,
+  encodeActorHeader,
   serverMessageV2Schema,
   type EventV2,
   type WelcomeV2,
@@ -21,6 +22,8 @@ export interface WireDiagnostic {
   hint?: string | undefined;
 }
 import { backoffMs, type WsSocketFactory, type WsSocketLike, type WsTimer } from '../ws-client.js';
+
+export { encodeActorHeader };
 
 export const SHELL_TOPICS = ['sim', 'jobs', 'files', 'problems', 'workspace', 'comms'] as const;
 

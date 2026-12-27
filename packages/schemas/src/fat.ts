@@ -93,8 +93,12 @@ export interface FatSessionDto {
   /** Cây lệch baseline phiên (chỉ khi đã gắn baseline). */
   invalidated: boolean;
   progress: {
+    /** Bước bắt buộc (loại note/optional) — mẫu số gate, giữ nguyên. */
     total: number;
     done: number;
+    /** Mọi bước trong snapshot (P6.7.5 OQ-711; server cũ có thể thiếu). */
+    stepsTotal?: number;
+    stepsDone?: number;
     pass: number;
     fail: number;
     na: number;

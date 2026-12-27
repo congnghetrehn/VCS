@@ -35,6 +35,7 @@ import { onShellTopic } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { EVIDENCE_CANVAS } from '../ui/tokens.js';
 import FatGateSign from './fat-gate-sign.js';
+import { formatFatProgress } from './fat-progress-core.js';
 import {
   currentResult,
   evidenceRefs,
@@ -317,7 +318,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                     <td className="border border-line px-2 py-1">
                       {item.state}{item.invalidated ? ` · ${t(lang, 'fat.sessions.invalidated')}` : ''}
                     </td>
-                    <td className="border border-line px-2 py-1">{item.progress.pass}/{item.progress.total}</td>
+                    <td className="border border-line px-2 py-1">{formatFatProgress(item.progress, { steps: t(lang, 'fat.sessions.steps'), required: t(lang, 'fat.sessions.requiredSteps') })}</td>
                   </tr>
                 ))}
               </tbody>
@@ -335,7 +336,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
             </h2>
             <p className="text-muted">
               {t(lang, 'fat.f2.baseline')}: {detail.baselineId ?? '—'}
-              {' · '}{t(lang, 'fat.sessions.progress')}: {detail.progress.done}/{detail.progress.total}
+              {' · '}{t(lang, 'fat.sessions.progress')}: {formatFatProgress(detail.progress, { steps: t(lang, 'fat.sessions.steps'), required: t(lang, 'fat.sessions.requiredSteps') })}
               {' · '}{detail.progress.pass} pass / {detail.progress.fail} fail / {detail.progress.notrun} notrun
               {detail.witnessMissingStepIds.length > 0
                 ? ` · ${t(lang, 'fat.sessions.witnessMissing')}: ${detail.witnessMissingStepIds.join(', ')}`

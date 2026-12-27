@@ -16,10 +16,15 @@ import { useShellStore } from '../shell/shell-store.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
+import {
+  buildPunchTransitionBody,
+  waiverExpiresOf,
+  type PunchTransitionTarget,
+} from './fat-punch-core.js';
 
 const inputCls = inputClassName;
 const STATUSES = ['open', 'in-progress', 'fixed', 'verified', 'closed', 'waived'];
-const NEXT: Record<string, string[]> = {
+const NEXT: Record<string, PunchTransitionTarget[]> = {
   open: ['in-progress', 'waived'],
   'in-progress': ['fixed', 'open', 'waived'],
   fixed: ['verified', 'in-progress', 'waived'],
@@ -78,17 +83,13 @@ export default function FatPunchView({ lang, projectId }: RouteViewProps) {
     }
   }
 
-  async function onTransition(item: FatPunchDto, to: string): Promise<void> {
+  async function onTransition(item: FatPunchDto, to: PunchTransitionTarget): Promise<void> {
     setBusy(true);
     try {
-      const body: Record<string, unknown> = { to };
-      if (to === 'waived') {
-        body['waiver'] = {
-          reason: waiverReason,
-          expiresAt: waiverExpires === '' ? '' : new Date(waiverExpires).toISOString(),
-        };
-      }
-      const updated = await transitionFatPunch(item.id, body);
+      const updated = await transitionFatPunch(
+        item.id,
+        buildPunchTransitionBody(to, waiverReason, waiverExpires),
+      );
       setNotice(`${updated.id} → ${updated.status}`);
       await reload();
     } catch (err) {
@@ -208,7 +209,7 @@ export default function FatPunchView({ lang, projectId }: RouteViewProps) {
                     {item.description !== undefined && <p>{item.description}</p>}
                     {waiver !== null && (
                       <p className="text-muted">
-                        {t(lang, 'fat.punch.waive')}: {typeof waiver['reason'] === 'string' ? waiver['reason'] : ''} · {typeof waiver['expiresAt'] === 'string' ? waiver['expiresAt'] : ''}
+                        {t(lang, 'fat.punch.waive')}: {typeof waiver['reason'] === 'string' ? waiver['reason'] : ''} · {waiverExpiresOf(waiver)}
                       </p>
                     )}
                     <h3 className="font-semibold">{t(lang, 'fat.punch.history')}</h3>

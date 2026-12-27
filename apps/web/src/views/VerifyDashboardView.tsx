@@ -26,6 +26,7 @@ import { StatusBadge } from '../ui/StatusBadge.js';
 import { ClipboardCheck, Play } from 'lucide-react';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
+import { formatPassRate, passRateTrendPoints } from './verify-dashboard-core.js';
 
 export default function VerifyDashboardView({ lang, projectId, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -125,9 +126,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
         label: 'pass-rate %',
         color: chartColor(5),
         stepped: false,
-        points: trend
-          .map((p, i) => ({ t: i * 1000, v: p.passRate === null ? null : p.passRate * 100 }))
-          .filter((p): p is { t: number; v: number } => p.v !== null),
+        points: passRateTrendPoints(trend),
       },
       {
         id: 'coverage',
@@ -222,7 +221,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
             <div className="rounded border border-line p-4" data-testid="verify-dashboard-passrate">
               <h2 className="text-sm font-semibold">{t(lang, 'verify.dashboard.passRate')}</h2>
               <p className="mt-2 text-2xl font-bold">
-                {data.passRate === null ? '-' : `${(data.passRate * 100).toFixed(1)}%`}
+                {formatPassRate(data.passRate)}
               </p>
               {data.latestRun !== null && (
                 <p className="text-sm">

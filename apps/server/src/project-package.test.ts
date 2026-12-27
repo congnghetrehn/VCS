@@ -184,6 +184,22 @@ describe('export/import round-trip', () => {
     expect(new WorkspaceService(ws2).get('p2').status).toBe('ok');
   });
 
+  it('kết quả xuất mang sha256 zip + manifestSha256 khớp bytes thật (OQ-711)', async () => {
+    const { dir } = makeProject();
+    const out = join(tmp(), 'p1.zip');
+    const result = await exportProjectPackage({
+      projectDir: dir, projectId: 'p1', projectName: 'P1',
+      includeResults: false, outPath: out,
+    });
+    const zipBytes = readFileSync(out);
+    expect(result.sha256).toBe(createHash('sha256').update(zipBytes).digest('hex'));
+    expect(result.size).toBe(zipBytes.length);
+    const manifestBytes = Buffer.from(`${JSON.stringify(result.manifest, null, 2)}\n`, 'utf8');
+    expect(result.manifestSha256).toBe(
+      createHash('sha256').update(manifestBytes).digest('hex'),
+    );
+  });
+
   it('mặc định không kèm .vcs; includeResults kèm DB snapshot + artifacts', async () => {
     const { dir } = makeProject();
     const store = openStore(dir);

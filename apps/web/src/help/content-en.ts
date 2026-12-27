@@ -104,7 +104,8 @@ export const HELP_CONTENT_EN: HelpContent = {
     "steps": [
       "Pick a project from the list to open its dashboard.",
       "Create a project with the wizard: name, starter template, confirm.",
-      "Check the dirty state before switching projects."
+      "Check the dirty state before switching projects.",
+      "Export zip: when the job is done, the dialog shows the file name, size, file count, zip SHA-256 and manifest SHA-256 to verify after download."
     ],
     "statuses": [
       "Dirty: definitions changed versus the locked baseline — icon plus text, not colour alone.",
@@ -615,7 +616,7 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Gate, waivers, flaky tests and quality trend for the project.",
     "when": "Review meetings and before FAT.",
     "steps": [
-      "Read current gate verdict.",
+      "Read current gate verdict and latest run pass rate (percent, 0–100).",
       "Check valid waivers and flaky tests.",
       "Drill into run detail."
     ],
@@ -718,7 +719,8 @@ export const HELP_CONTENT_EN: HelpContent = {
       "Open session from procedure and locked baseline.",
       "Execute items, record results and evidence.",
       "Raise punch/deviation for failures.",
-      "Complete and move to witness/signing."
+      "Complete and move to witness/signing.",
+      "Progress shows all steps plus the required gate count (e.g. 6/6 steps · required 5/5 with a note step); accented display names work."
     ],
     "statuses": [
       "Dirty invalidates session and blocks recording/signing.",
@@ -738,7 +740,7 @@ export const HELP_CONTENT_EN: HelpContent = {
     "steps": [
       "Create punch with A/B/C level.",
       "Track fix and retest.",
-      "Waiver/deviation needs reason, expiry, approver.",
+      "Punch waiver: engineer fills waiver reason + expiry, then Transition: waived; missing reason/expiry or a past expiry is blocked with PUN-E003.",
       "Close after fix and retest."
     ],
     "statuses": [

@@ -40,6 +40,7 @@ import {
 } from './fat-shared.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
+import { formatFatProgress } from './fat-progress-core.js';
 
 function fmt(value: boolean | number | null | undefined): string {
   if (value === null || value === undefined) return '—';
@@ -391,7 +392,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
         {detail !== null && (
           <p className="mt-2 text-sm">
             {detail.id} · {detail.kind} · {detail.state} ·{' '}
-            {detail.progress.done}/{detail.progress.total} · pass {detail.progress.pass} ·
+            {formatFatProgress(detail.progress, { steps: t(lang, 'fat.sessions.steps'), required: t(lang, 'fat.sessions.requiredSteps') })} · pass {detail.progress.pass} ·
             fail {detail.progress.fail}
             {detail.invalidated ? ' · INVALIDATED' : ''}
           </p>

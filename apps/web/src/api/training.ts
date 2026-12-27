@@ -9,7 +9,7 @@ import type {
   TrainingModelFile,
   TrainingScenario,
 } from '@vcs/schemas';
-import { loadToken } from '../shell/ws-v2-client.js';
+import { encodeActorHeader, loadToken } from '../shell/ws-v2-client.js';
 
 export interface TrainingScenarioEntryWire {
   scenario: TrainingScenario;
@@ -218,7 +218,7 @@ async function requestJson<T>(path: string, init?: { method: string; body?: unkn
     method: init?.method ?? 'GET',
     headers: {
       ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
-      ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+      ...(actor !== undefined ? { 'x-vcs-actor': encodeActorHeader(actor) } : {}),
       ...(init?.body !== undefined ? { 'content-type': 'application/json' } : {}),
     },
     ...(init?.body !== undefined ? { body: JSON.stringify(init.body) } : {}),

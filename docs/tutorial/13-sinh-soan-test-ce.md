@@ -529,20 +529,21 @@ trên mở Help theo ngữ cảnh của màn đang xem.
     trên dashboard khớp bảng bước 13 (ioDigital 35,1%, ce 100%,
     equipmentFault 48,1%, alarm/requirement noData, sequence 0%);
     **Test flaky (0)** ghi không có test flaky trong cửa sổ 10 run.
-    **Cảnh báo lỗi hiển thị tại commit đóng băng:** thẻ **Pass-rate
-    run gần nhất** hiện `10000.0%` và trục trend cũng nhân thừa —
-    API trả passRate đã là phần trăm (100) còn giao diện nhân thêm
-    100. Đọc pass-rate từ số đếm thật (`114/114 PASS` ở màn Runs),
-    không trích con số 10000,0% vào bất cứ hồ sơ nào. Mục **Waiver
+    Thẻ **Pass-rate run gần nhất** hiện `100.0%` (passRate API đã
+    là phần trăm 0–100; bản cũ nhân thừa 100 thành `10000.0%` đã
+    sửa ở hotfix P6.7.5/OQ-711 — kit đóng trước hotfix còn hiện số
+    lỗi đó, khi ấy đọc số đếm thật `114/114 PASS` ở màn Runs).
+    Mục **Waiver
     gate** để trống trong bài này; waiver là chấp nhận rủi ro có
     lý do/hạn, học ở chương 14/16, không dùng để làm xanh gate học
     tập.
 
-    ![Màn Dashboard kiểm chứng crusher sau Run gate: Cổng hồi quy pass mode warn, Pass-rate hiển thị lỗi 10000.0%, Baseline chưa có, Coverage chứng minh ioDigital 35.1% ce 100% equipmentFault 48.1%, Test flaky 0](assets/ch13/verify-dashboard.png)
+    ![Màn Dashboard kiểm chứng crusher sau Run gate: Cổng hồi quy pass mode warn, Pass-rate 100.0% (ảnh chụp trước hotfix P6.7.5 còn hiện 10000.0%), Baseline chưa có, Coverage chứng minh ioDigital 35.1% ce 100% equipmentFault 48.1%, Test flaky 0](assets/ch13/verify-dashboard.png)
 
     *Hình 13.6 — (14) Dashboard sau Run gate mặc định: verdict
-    pass mode warn, coverage chứng minh khớp bước 13; số
-    10000,0% là lỗi hiển thị đã biết — đọc 114/114 ở màn Runs.*
+    pass mode warn, coverage chứng minh khớp bước 13; pass-rate
+    đúng là 100,0% (114/114 ở màn Runs) — ảnh chụp trước hotfix
+    P6.7.5 còn hiện 10000,0%, chờ chụp lại khi đóng kit.*
 
 ## Kết quả phải thấy
 
@@ -568,8 +569,8 @@ trên mở Help theo ngữ cảnh của màn đang xem.
   results.schema.json/junit.xml.
 - Coverage giao diện sau suite: bảng bước 13; CLI coverage chứng
   minh 0 do giới hạn quét file, đã ghi rõ.
-- Dashboard: gate `pass mode warn`, flaky 0, pass-rate hiển thị
-  lỗi 10000,0% (số thật 114/114).
+- Dashboard: gate `pass mode warn`, flaky 0, pass-rate `100.0%`
+  (114/114; kit trước hotfix P6.7.5 hiện lỗi 10000,0%).
 
 ## Checkpoint
 
@@ -600,7 +601,7 @@ trên mở Help theo ngữ cảnh của màn đang xem.
 | `vcs test` báo thiếu `vcs.project.yaml` (PRJ-E001) | Chạy lệnh ở gốc repo hoặc qua `pnpm --dir` làm đổi thư mục làm việc | `cd` vào thư mục bản sao rồi gọi tsx tương đối như bước 10; lệnh verify/ce nhận đường dự án làm tham số nên chạy từ gốc repo được |
 | Ma trận C&E vẫn 70 NOT_RUN sau khi suite PASS | Màn legacy tổng hợp theo phiên giao diện, không đọc RunStore | Kiểm bằng chứng ở output `vcs test`, màn Runs và Coverage; không chạy lại chỉ để lưới đổi màu |
 | CLI coverage chứng minh toàn 0 dù vừa PASS | CLI chỉ quét file `.vcs/test-runs`, không đọc RunStore tại commit đóng băng | Đọc số chứng minh ở màn Coverage/dashboard; ghi rõ nguồn số khi trích dẫn |
-| Dashboard pass-rate 10000,0% | Lỗi hiển thị nhân thừa 100 tại commit đóng băng | Đọc số đếm PASS/tổng ở màn Runs; không trích phần trăm lỗi vào hồ sơ |
+| Dashboard pass-rate 10000,0% | Kit đóng trước hotfix P6.7.5/OQ-711: giao diện nhân thừa 100 | Đọc số đếm PASS/tổng ở màn Runs; bản sau hotfix hiện đúng 100,0% |
 | Builder toàn nhãn tiếng Anh | i18n màn builder chưa dịch tại commit đóng băng | Dùng đúng nhãn tiếng Anh trong chương; các màn verify khác đã tiếng Việt |
 | Test FAIL/ERROR thật khi chạy suite | Định nghĩa bản sao đã lệch mẫu (sửa tay generated, sửa bindings/logic) hoặc lỗi thật | Mở chi tiết run đọc kỳ vọng fail đầu tiên, đối chiếu diff bản sao với mẫu gốc; không sửa kỳ vọng cho xanh, không xóa run fail |
 

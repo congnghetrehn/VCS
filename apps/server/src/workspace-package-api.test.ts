@@ -1,5 +1,6 @@
 // Test API gói dự án (P6.0.5 Q2=A): export → job → artifact download,
 // import raw octet-stream ?id=, audit exported/imported, id trùng 409.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -79,6 +80,10 @@ describe('export job + artifact + import (P6.0.5)', () => {
     expect(artifact.headers['content-type']).toContain('application/zip');
     const zip = artifact.rawPayload;
     expect(zip.subarray(0, 2).toString()).toBe('PK');
+    // OQ-711: job done hiện tên file + hash đối chiếu được sau tải.
+    expect(done['filename']).toBe('a.zip');
+    expect(done['sha256']).toBe(createHash('sha256').update(zip).digest('hex'));
+    expect(done['manifestSha256']).toMatch(/^[0-9a-f]{64}$/);
 
     const imported = await server.fastify.inject({
       method: 'POST',
