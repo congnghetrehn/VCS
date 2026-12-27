@@ -248,7 +248,8 @@ chốt A/B, gate độc lập FULL, Help/tutorial cập nhật cùng PR:
    ký số/nguồn gốc element, bản quyền model khi phân phối cho khách.
 4. Consumer list chuẩn: cột tối thiểu (consumer, power, type, điện áp,
    khởi động), import từ Excel/CSV mẫu nào, đối chiếu consumer ↔
-   equipment khi tên lệch nhau.
+   equipment khi tên lệch nhau. Mẫu thật ẩn danh đã ghi
+   docs/OWNER-INBOX.md/X-014 (anh Tiến cấp sau, cần trước M7.0/M7.1).
 5. Tốc độ hiển thị vs tốc độ thật cho từng họ (trần 3600 °/s, aliasing),
    mặc định theo công suất/số cực hay cố định theo họ.
 6. Ngân sách scene lớn/GPU/tablet: trần instance/tam giác cho dự án thật,
@@ -884,6 +885,10 @@ thảo luận sâu và plan phase riêng.
   bắt buộc khai raw/eng scaling, đơn vị, dải giá trị và provenance
   ngay từ đầu. Gợi ý mapping đúng tên nhưng thiếu scaling không được
   xếp tầng chắc.
+- **Dữ liệu thật để thiết kế schema/import**: mẫu consumer list chuẩn
+  của công ty (ẩn danh) ghi ở docs/OWNER-INBOX.md/X-014, anh Tiến cấp
+  sau; cần trước M7.0/M7.1, phương án tạm là consumer list mẫu tổng
+  hợp crusher.
 - **MVP trọng tâm crusher template trọn vòng**: import
   consumer/equipment/IO list mẫu → on/off thiết bị theo equipment
   list → gắn tag tự động → twin chuyển động đúng scale; đo thời gian
