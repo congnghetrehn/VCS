@@ -16,6 +16,12 @@ import {
 import { t, type Lang } from '../i18n/index.js';
 import { formatRoleValue } from '../plant-designer.js';
 import { Button } from '../ui/Button.js';
+import {
+  inputClassName,
+  labelClassName,
+  sectionTitleClassName,
+  selectClassName,
+} from '../ui/Field.js';
 
 export interface EquipmentInspectorProps {
   lang: Lang;
@@ -123,11 +129,11 @@ export function EquipmentInspector({
   }
 
   return (
-    <section aria-label={t(lang, 'inspector.title')}>
-      <h2>{t(lang, 'inspector.title')}</h2>
-      <label>
+    <section aria-label={t(lang, 'inspector.title')} className="mx-4 mb-3 rounded-xl border border-line bg-surface p-4 shadow-sm">
+      <h2 className={sectionTitleClassName}>{t(lang, 'inspector.title')}</h2>
+      <label className={labelClassName}>
         {t(lang, 'inspector.selectEquipment')}:{' '}
-        <select
+        <select className={selectClassName}
           data-testid="inspector-equipment"
           value={selectedId}
           onChange={(e) => {
@@ -146,12 +152,12 @@ export function EquipmentInspector({
         </select>
       </label>
       {selected !== null && (
-        <div data-testid="inspector-detail">
+        <div data-testid="inspector-detail" className="mt-3 flex flex-col gap-2">
           <p>
             {selected.id} — {selected.model}
             {selected.controller !== undefined ? ` (${selected.controller})` : ''}
           </p>
-          <h3>{t(lang, 'inspector.observables')}</h3>
+          <h3 className={sectionTitleClassName}>{t(lang, 'inspector.observables')}</h3>
           <ul data-testid="inspector-observables">
             {Object.entries(selected.observables).map(([key, value]) => (
               <li key={key}>
@@ -159,7 +165,7 @@ export function EquipmentInspector({
               </li>
             ))}
           </ul>
-          <h3>{t(lang, 'inspector.roleValues')}</h3>
+          <h3 className={sectionTitleClassName}>{t(lang, 'inspector.roleValues')}</h3>
           <ul data-testid="inspector-role-values">
             {Object.entries(selected.roleValues).map(([role, rv]) => {
               const formatted = formatRoleValue(rv);
@@ -176,7 +182,7 @@ export function EquipmentInspector({
               );
             })}
           </ul>
-          <h3>{t(lang, 'inspector.faults')}</h3>
+          <h3 className={sectionTitleClassName}>{t(lang, 'inspector.faults')}</h3>
           {selected.faults.length === 0 ? (
             <p>{t(lang, 'inspector.noFaults')}</p>
           ) : (
@@ -198,7 +204,7 @@ export function EquipmentInspector({
           )}
           {selected.faultDefs.length > 0 && (
             <div>
-              <select
+              <select className={selectClassName}
                 data-testid="fault-inject-select"
                 value={faultSel}
                 onChange={(e) => {
@@ -228,7 +234,7 @@ export function EquipmentInspector({
           )}
           {selected.presets.length > 0 && (
             <div>
-              <select
+              <select className={selectClassName}
                 data-testid="preset-select"
                 value={presetSel}
                 onChange={(e) => {
@@ -255,10 +261,10 @@ export function EquipmentInspector({
           )}
           {selectedModel?.hasSource === true && (
             <div>
-              <h3>
+              <h3 className={sectionTitleClassName}>
                 {t(lang, 'inspector.manual')} / {t(lang, 'inspector.source')}
               </h3>
-              <select
+              <select className={selectClassName}
                 data-testid="inspector-source-kind"
                 value={sourceKind}
                 onChange={(e) => {
@@ -268,7 +274,7 @@ export function EquipmentInspector({
                 <option value="manual">{t(lang, 'inspector.manual')}</option>
                 <option value="const">const</option>
               </select>{' '}
-              <input
+              <input className={inputClassName}
                 data-testid="inspector-source-value"
                 aria-label={t(lang, 'inspector.value')}
                 placeholder={t(lang, 'inspector.value')}

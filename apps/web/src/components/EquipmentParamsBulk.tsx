@@ -24,6 +24,12 @@ import { useShellStore } from '../shell/shell-store.js';
 import { DataTable } from '../ui/DataTable.js';
 import type { DataColumn } from '../ui/data-table-core.js';
 import { Button, IconButton } from '../ui/Button.js';
+import {
+  inputClassName,
+  labelClassName,
+  sectionTitleClassName,
+  selectClassName,
+} from '../ui/Field.js';
 import { RotateCcw } from 'lucide-react';
 
 interface CellDraft {
@@ -199,8 +205,8 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
   }
 
   return (
-    <div data-testid="params-bulk">
-      <h3>{t(lang, 'params.title')}</h3>
+    <div data-testid="params-bulk" className="rounded-xl border border-line bg-surface p-4 shadow-sm">
+      <h3 className={sectionTitleClassName}>{t(lang, 'params.title')}</h3>
       {!canEdit && (
         <p role="status" data-testid="params-readonly">
           {t(lang, 'params.readOnly')}
@@ -211,9 +217,9 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
           {notice}
         </p>
       )}
-      <label>
+      <label className={labelClassName}>
         {t(lang, 'params.model')}:{' '}
-        <select
+        <select className={selectClassName}
           data-testid="params-model"
           value={model.model}
           onChange={(e) => {
@@ -264,7 +270,7 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
                 </span>
               )}
               {field.enum !== undefined || field.type === 'boolean' ? (
-                <select
+                <select className={selectClassName}
                   data-testid={`params-cell-${row.id}-${field.name}`}
                   aria-label={`${row.id} ${field.name}`}
                   value={raw}
@@ -280,7 +286,7 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
                   ))}
                 </select>
               ) : (
-                <input
+                <input className={inputClassName}
                   data-testid={`params-cell-${row.id}-${field.name}`}
                   aria-label={`${row.id} ${field.name}`}
                   value={raw}
@@ -318,9 +324,9 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
           <span data-testid="params-selected-count">
             {selected.length} {t(lang, 'params.selected')}
           </span>
-          <label>
+          <label className={labelClassName}>
             {t(lang, 'params.param')}{' '}
-            <select
+            <select className={selectClassName}
               data-testid="params-bulk-param"
               value={bulkField?.name ?? ''}
               onChange={(e) => {
@@ -334,9 +340,9 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
               ))}
             </select>
           </label>
-          <label>
+          <label className={labelClassName}>
             {t(lang, 'params.value')}{' '}
-            <input
+            <input className={inputClassName}
               data-testid="params-bulk-value"
               value={bulkValue}
               onChange={(e) => {
@@ -368,7 +374,7 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
         </div>
       )}
 
-      <h4 className="mt-3 font-bold">{t(lang, 'params.diff')}</h4>
+      <h4 className={`${sectionTitleClassName} mt-3`}>{t(lang, 'params.diff')}</h4>
       {changes.length === 0 ? (
         <p data-testid="params-diff-none">{t(lang, 'params.diff.none')}</p>
       ) : (
