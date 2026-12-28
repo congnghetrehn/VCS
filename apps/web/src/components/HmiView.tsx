@@ -11,6 +11,13 @@ import { HmiRuntime } from './HmiRuntime.js';
 import { HmiDesigner } from './HmiDesigner.js';
 import { t, type Lang } from '../i18n/index.js';
 import { Button } from '../ui/Button.js';
+import {
+  inputClassName,
+  labelClassName,
+  pageTitleClassName,
+  selectClassName,
+  toolbarClassName,
+} from '../ui/Field.js';
 
 export interface HmiViewProps {
   getClient: () => WsClient | null;
@@ -139,16 +146,20 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
   };
 
   return (
-    <div data-testid="hmi-view">
-      <h2>{t(lang, 'hmi.title')}</h2>
-      {error !== null ? <div data-testid="hmi-error">{error}</div> : null}
+    <div data-testid="hmi-view" className="flex flex-col gap-3 p-4">
+      <h2 className={pageTitleClassName}>{t(lang, 'hmi.title')}</h2>
+      {error !== null ? <div data-testid="hmi-error" role="alert" className="rounded-lg border border-notice-error-border bg-notice-error-bg p-3 font-semibold text-notice-error-fg">{error}</div> : null}
       {list === null ? (
         <p>{t(lang, 'hmi.loading')}</p>
       ) : list.length === 0 ? (
-        <p data-testid="hmi-empty">{t(lang, 'hmi.empty')}</p>
+        <p data-testid="hmi-empty" className="text-muted">{t(lang, 'hmi.empty')}</p>
       ) : (
-        <div>
-          <select
+        <div className={`${toolbarClassName} rounded-xl border border-line bg-surface p-3 shadow-sm`}>
+          <label className={labelClassName} htmlFor="hmi-screen-select">
+            {t(lang, 'hmi.title')}
+          </label>
+          <select className={selectClassName}
+            id="hmi-screen-select"
             data-testid="hmi-screen-select"
             value={selectedId ?? ''}
             onChange={(e) => {
@@ -166,7 +177,7 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
           <Button variant={mode === 'design' ? 'secondary' : 'ghost'} aria-pressed={mode === 'design'} data-testid="hmi-mode-design" onClick={() => { setMode('design'); }}>
             {t(lang, 'hmi.design')}
           </Button>
-          <Button variant="danger-outline"
+          <span className="ml-auto"><Button variant="danger-outline"
             data-testid="hmi-delete-screen"
             onClick={() => {
               if (deleteArmed) void deleteScreen();
@@ -174,11 +185,15 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
             }}
           >
             {deleteArmed ? t(lang, 'hmi.delete.sure') : t(lang, 'hmi.delete')}
-          </Button>
+          </Button></span>
         </div>
       )}
-      <div>
-        <input
+      <div className={`${toolbarClassName} rounded-xl border border-line bg-surface p-3 shadow-sm`}>
+        <label className={labelClassName} htmlFor="hmi-new-id">
+          {t(lang, 'hmi.create')}
+        </label>
+        <input className={inputClassName}
+          id="hmi-new-id"
           data-testid="hmi-new-id"
           value={newId}
           placeholder={t(lang, 'hmi.create.placeholder')}

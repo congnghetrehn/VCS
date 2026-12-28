@@ -63,6 +63,14 @@ import {
   type Viewport,
 } from '../api/hmi-designer-geometry.js';
 import { Button } from '../ui/Button.js';
+import {
+  inputClassName,
+  labelClassName,
+  rowButtonClassName,
+  sectionTitleClassName,
+  selectClassName,
+  toolbarClassName,
+} from '../ui/Field.js';
 import type { HmiWriteClient } from './HmiRuntime.js';
 import { t, type Lang } from '../i18n/index.js';
 
@@ -736,9 +744,9 @@ export function HmiDesigner(props: HmiDesignerProps) {
     testId: string,
     snapIt = false,
   ): React.ReactNode => (
-    <label>
+    <label className="flex flex-col gap-1 font-semibold">
       {label}
-      <input
+      <input className={`${inputClassName} w-full`}
         type="number"
         data-testid={testId}
         value={value ?? ''}
@@ -751,13 +759,13 @@ export function HmiDesigner(props: HmiDesignerProps) {
   );
 
   return (
-    <div data-testid="hmi-designer">
-      <div>
+    <div data-testid="hmi-designer" className="flex flex-col gap-3">
+      <div className={`${toolbarClassName} rounded-xl border border-line bg-surface p-3 shadow-sm`} role="toolbar" aria-label={t(lang, 'hmi.designer.publish')}>
         <Button variant="ghost" data-testid="hmi-designer-exit" onClick={props.onExit}>
           {t(lang, 'hmi.designer.back')}
         </Button>
-        <strong data-testid="hmi-designer-title">{draftScreen.title}</strong>
-        <span data-testid="hmi-draft-status">
+        <strong data-testid="hmi-designer-title" className={sectionTitleClassName}>{draftScreen.title}</strong>
+        <span data-testid="hmi-draft-status" className="text-sm text-muted" role="status">
           {draftSavedAt === null
             ? t(lang, 'hmi.designer.draft.unsaved')
             : `${t(lang, 'hmi.designer.draft.saved')} ${new Date(draftSavedAt).toLocaleTimeString()}`}
@@ -791,8 +799,8 @@ export function HmiDesigner(props: HmiDesignerProps) {
         <Button variant="primary" data-testid="hmi-publish" disabled={busy !== null} onClick={() => void publish(false)}>
           {t(lang, 'hmi.designer.publish')}
         </Button>
-        <label>
-          <input type="checkbox" data-testid="hmi-snap" checked={snap} onChange={(e) => { setSnap(e.target.checked); }} />
+        <label className={labelClassName}>
+          <input className="h-5 w-5 shrink-0" type="checkbox" data-testid="hmi-snap" checked={snap} onChange={(e) => { setSnap(e.target.checked); }} />
           {t(lang, 'hmi.designer.snap')}
         </label>
         <Button variant="ghost" data-testid="hmi-zoom-out" onClick={() => { zoomBy(1 / 1.25); }}>
@@ -811,18 +819,18 @@ export function HmiDesigner(props: HmiDesignerProps) {
       </div>
 
       {helpOpen ? (
-        <div data-testid="hmi-help-dialog" role="dialog" aria-label={t(lang, 'hmi.designer.help.title')}>
-          <h3>{t(lang, 'hmi.designer.help.title')}</h3>
-          <p style={{ whiteSpace: 'pre-line' }}>{t(lang, 'hmi.designer.help.body')}</p>
+        <div data-testid="hmi-help-dialog" role="dialog" aria-label={t(lang, 'hmi.designer.help.title')} className="rounded-xl border border-line bg-surface p-4 shadow-sm">
+          <h3 className={sectionTitleClassName}>{t(lang, 'hmi.designer.help.title')}</h3>
+          <p className="whitespace-pre-line text-sm">{t(lang, 'hmi.designer.help.body')}</p>
           <Button variant="ghost" data-testid="hmi-help-close" onClick={() => { setHelpOpen(false); }}>
             {t(lang, 'hmi.designer.help.close')}
           </Button>
         </div>
       ) : null}
 
-      {error !== null ? <div data-testid="hmi-designer-error">{error}</div> : null}
+      {error !== null ? <div data-testid="hmi-designer-error" role="alert" className="rounded-lg border border-notice-error-border bg-notice-error-bg p-3 font-semibold text-notice-error-fg">{error}</div> : null}
       {conflict !== null ? (
-        <div data-testid="hmi-publish-conflict">
+        <div data-testid="hmi-publish-conflict" role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-notice-warning-border bg-notice-warning-bg p-4 text-notice-warning-fg">
           <p>{conflict}</p>
           <Button data-testid="hmi-conflict-reload" disabled={busy !== null} onClick={() => void reloadPublished()}>
             {t(lang, 'hmi.designer.conflict.reload')}
@@ -833,16 +841,16 @@ export function HmiDesigner(props: HmiDesignerProps) {
         </div>
       ) : null}
 
-      <div style={{ display: 'flex', gap: 12 }}>
-        <div style={{ flexShrink: 0, width: 200 }}>
-          <h3>{t(lang, 'hmi.designer.palette')}</h3>
+      <div className="flex gap-3">
+        <div className="w-52 shrink-0 rounded-xl border border-line bg-surface p-3 shadow-sm">
+          <h3 className={sectionTitleClassName}>{t(lang, 'hmi.designer.palette')}</h3>
           {['rect', 'text', 'lamp', 'button', 'numeric', 'bar', 'trend'].map((kind) => (
-            <button key={kind} type="button" data-testid={`hmi-palette-${kind}`} onClick={() => { addWidget(kind); }}>
+            <button key={kind} type="button" data-testid={`hmi-palette-${kind}`} className={rowButtonClassName} onClick={() => { addWidget(kind); }}>
               {t(lang, `hmi.palette.${kind}`)}
             </button>
           ))}
           {Object.values(symbols).map((symbol) => (
-            <button key={symbol.id} type="button" data-testid={`hmi-palette-symbol-${symbol.id}`} onClick={() => { addWidget(`symbol:${symbol.id}`); }}>
+            <button key={symbol.id} type="button" data-testid={`hmi-palette-symbol-${symbol.id}`} className={rowButtonClassName} onClick={() => { addWidget(`symbol:${symbol.id}`); }}>
               {symbol.title}
             </button>
           ))}
@@ -881,7 +889,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
           ) : null}
         </div>
 
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="min-w-0 flex-1">
           {testMode ? (
             <div data-testid="hmi-test-runtime">
               <HmiRuntime
@@ -897,6 +905,8 @@ export function HmiDesigner(props: HmiDesignerProps) {
               />
             </div>
           ) : (
+            // Q2 P6.7.4 đợt 2: inline style từ đây xuống là tọa độ/
+            // transform canvas runtime ISA-101 — giữ nguyên, không về hệ chrome.
             <div
               ref={canvasRef}
               data-testid="hmi-canvas"
@@ -1056,10 +1066,10 @@ export function HmiDesigner(props: HmiDesignerProps) {
           ) : null}
         </div>
 
-        <div style={{ flexShrink: 0, width: 280 }}>
-          <h3>{t(lang, 'hmi.designer.properties')}</h3>
+        <div className="flex w-72 shrink-0 flex-col gap-2 rounded-xl border border-line bg-surface p-3 shadow-sm">
+          <h3 className={sectionTitleClassName}>{t(lang, 'hmi.designer.properties')}</h3>
           {selection.length > 1 && selectionBox !== null ? (
-            <div data-testid="hmi-props-multi">
+            <div data-testid="hmi-props-multi" className="flex flex-col gap-2">
               <p>
                 {String(selection.length)} {t(lang, 'hmi.designer.multiSelection')}: {selection.join(', ')}
               </p>
@@ -1070,9 +1080,9 @@ export function HmiDesigner(props: HmiDesignerProps) {
               </p>
             </div>
           ) : selectedWidget === undefined ? (
-            <p>{t(lang, 'hmi.designer.noSelection')}</p>
+            <p className="text-muted">{t(lang, 'hmi.designer.noSelection')}</p>
           ) : (
-            <div data-testid="hmi-props">
+            <div data-testid="hmi-props" className="flex flex-col gap-2">
               <p>{selectedWidget.id} ({selectedWidget.type})</p>
               {numField('x', selected?.x ?? selectedWidget.x, (n) => { apply({ kind: 'move', ids: [selectedWidget.id], dx: n - (selected?.x ?? selectedWidget.x), dy: 0 }); }, 'hmi-prop-x', true)}
               {numField('y', selected?.y ?? selectedWidget.y, (n) => { apply({ kind: 'move', ids: [selectedWidget.id], dx: 0, dy: n - (selected?.y ?? selectedWidget.y) }); }, 'hmi-prop-y', true)}
@@ -1080,36 +1090,36 @@ export function HmiDesigner(props: HmiDesignerProps) {
               {numField('h', selectedWidget.h, (n) => { apply({ kind: 'resize', id: selectedWidget.id, w: selectedWidget.w, h: n }); }, 'hmi-prop-h', true)}
               {selectedWidget.type === 'text' ? (
                 <>
-                  <label>
+                  <label className="flex flex-col gap-1 font-semibold">
                     {t(lang, 'hmi.prop.text')}
-                    <input data-testid="hmi-prop-text" value={selectedWidget.text} onChange={(e) => { setProp({ text: e.target.value }); }} />
+                    <input className={`${inputClassName} w-full`} data-testid="hmi-prop-text" value={selectedWidget.text} onChange={(e) => { setProp({ text: e.target.value }); }} />
                   </label>
                   {numField(t(lang, 'hmi.prop.fontSize'), selectedWidget.fontSize, (n) => { setProp({ fontSize: n }); }, 'hmi-prop-fontSize')}
                 </>
               ) : null}
               {selectedWidget.type === 'lamp' ? (
-                <label>
+                <label className="flex flex-col gap-1 font-semibold">
                   {t(lang, 'hmi.prop.on')}
-                  <input data-testid="hmi-prop-on" value={selectedWidget.on} onChange={(e) => { setProp({ on: e.target.value }); }} list="hmi-exprs" />
+                  <input className={`${inputClassName} w-full`} data-testid="hmi-prop-on" value={selectedWidget.on} onChange={(e) => { setProp({ on: e.target.value }); }} list="hmi-exprs" />
                 </label>
               ) : null}
               {selectedWidget.type === 'button' ? (
                 <>
-                  <label>
+                  <label className="flex flex-col gap-1 font-semibold">
                     {t(lang, 'hmi.prop.label')}
-                    <input data-testid="hmi-prop-label" value={selectedWidget.label ?? ''} onChange={(e) => { setProp({ label: e.target.value }); }} />
+                    <input className={`${inputClassName} w-full`} data-testid="hmi-prop-label" value={selectedWidget.label ?? ''} onChange={(e) => { setProp({ label: e.target.value }); }} />
                   </label>
-                  <label>
+                  <label className="flex flex-col gap-1 font-semibold">
                     {t(lang, 'hmi.prop.mode')}
-                    <select data-testid="hmi-prop-mode" value={selectedWidget.mode} onChange={(e) => { setProp({ mode: e.target.value }); }}>
+                    <select className={`${selectClassName} w-full`} data-testid="hmi-prop-mode" value={selectedWidget.mode} onChange={(e) => { setProp({ mode: e.target.value }); }}>
                       {['momentary', 'toggle', 'set', 'reset', 'pulse', 'navigate'].map((m) => (
                         <option key={m} value={m}>{m}</option>
                       ))}
                     </select>
                   </label>
-                  <label>
+                  <label className="flex flex-col gap-1 font-semibold">
                     {t(lang, 'hmi.prop.tag')}
-                    <input data-testid="hmi-prop-tag" value={selectedWidget.tag ?? ''} onChange={(e) => { setProp({ tag: e.target.value === '' ? undefined : e.target.value }); }} list="hmi-tags" />
+                    <input className={`${inputClassName} w-full`} data-testid="hmi-prop-tag" value={selectedWidget.tag ?? ''} onChange={(e) => { setProp({ tag: e.target.value === '' ? undefined : e.target.value }); }} list="hmi-tags" />
                   </label>
                   <datalist id="hmi-tags">
                     {Object.keys(tags).map((name) => (
@@ -1125,14 +1135,14 @@ export function HmiDesigner(props: HmiDesignerProps) {
               ) : null}
               {selectedWidget.type === 'numeric' ? (
                 <>
-                  <label>
+                  <label className="flex flex-col gap-1 font-semibold">
                     {t(lang, 'hmi.prop.value')}
-                    <input data-testid="hmi-prop-value" value={selectedWidget.value} onChange={(e) => { setProp({ value: e.target.value }); }} list="hmi-exprs" />
+                    <input className={`${inputClassName} w-full`} data-testid="hmi-prop-value" value={selectedWidget.value} onChange={(e) => { setProp({ value: e.target.value }); }} list="hmi-exprs" />
                   </label>
                   {numField(t(lang, 'hmi.prop.decimals'), selectedWidget.decimals, (n) => { setProp({ decimals: n }); }, 'hmi-prop-decimals')}
-                  <label>
+                  <label className="flex flex-col gap-1 font-semibold">
                     {t(lang, 'hmi.prop.tag')}
-                    <input data-testid="hmi-prop-tag" value={selectedWidget.tag ?? ''} onChange={(e) => { setProp({ tag: e.target.value === '' ? undefined : e.target.value }); }} list="hmi-tags" />
+                    <input className={`${inputClassName} w-full`} data-testid="hmi-prop-tag" value={selectedWidget.tag ?? ''} onChange={(e) => { setProp({ tag: e.target.value === '' ? undefined : e.target.value }); }} list="hmi-tags" />
                   </label>
                   <datalist id="hmi-tags">
                     {Object.keys(tags).map((name) => (
@@ -1143,17 +1153,17 @@ export function HmiDesigner(props: HmiDesignerProps) {
               ) : null}
               {selectedWidget.type === 'symbol' ? (
                 <>
-                  <label>
+                  <label className="flex flex-col gap-1 font-semibold">
                     {t(lang, 'hmi.prop.symbol')}
-                    <select data-testid="hmi-prop-symbol" value={selectedWidget.symbol} onChange={(e) => { setProp({ symbol: e.target.value }); }}>
+                    <select className={`${selectClassName} w-full`} data-testid="hmi-prop-symbol" value={selectedWidget.symbol} onChange={(e) => { setProp({ symbol: e.target.value }); }}>
                       {Object.values(symbols).map((s) => (
                         <option key={s.id} value={s.id}>{s.title}</option>
                       ))}
                     </select>
                   </label>
-                  <label>
+                  <label className="flex flex-col gap-1 font-semibold">
                     {t(lang, 'hmi.prop.equipment')}
-                    <select data-testid="hmi-prop-equipment" value={selectedWidget.equipment ?? ''} onChange={(e) => { setProp({ equipment: e.target.value === '' ? undefined : e.target.value }); }}>
+                    <select className={`${selectClassName} w-full`} data-testid="hmi-prop-equipment" value={selectedWidget.equipment ?? ''} onChange={(e) => { setProp({ equipment: e.target.value === '' ? undefined : e.target.value }); }}>
                       <option value="">—</option>
                       {Object.keys(equipment).map((id) => (
                         <option key={id} value={id}>{id}</option>
@@ -1164,7 +1174,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
               ) : null}
             </div>
           )}
-          <h3>{t(lang, 'hmi.designer.problems')}</h3>
+          <h3 className={sectionTitleClassName}>{t(lang, 'hmi.designer.problems')}</h3>
           <div data-testid="hmi-problems">
             {problems.length === 0 ? (
               <p>{t(lang, 'hmi.designer.problems.empty')}</p>
@@ -1173,6 +1183,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
                 <button
                   key={i}
                   type="button"
+                  className={`${rowButtonClassName} text-left text-sm text-err`}
                   data-testid={`hmi-problem-${String(i)}`}
                   onClick={() => {
                     if (p.widgetId !== undefined) {
