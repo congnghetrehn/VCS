@@ -6366,3 +6366,12 @@ Log tới thời điểm 2026-12-28 15:21 +07.
 
 ---
 Log tới thời điểm 2026-12-28 15:23 +07.
+
+---
+
+## 2026-12-28 17:50 +07 — P6.7.4 đợt 2 xong trọn, PR #229 merge develop 54bcc1fa
+
+**Em Charmy:** Báo cáo cuối: 5 cụm PLC/Plant/Comms/Test/HMI legacy trình bày lại, OQ-704/708/709 đóng, OQ-712 mở mới (dirty PLC mất nội dung chưa lưu khi chuyển tab, có sẵn ở base), screenshot tutorial ch04/06/11/13/17 chụp lại, STATE §101. Gate độc lập FULL 1 vòng PASS unit 7573/2 integration 55/2, CI exact head + Windows dispatch 8/8, merge develop 54bcc1fa, main bb349a76 nguyên. Gate+CI bắt 5 lỗi thật. Kit mới vcs-training-kit-2026-12-28-ux-legacy-2.zip 103.249.659 byte SHA-256 62260b53…a2159 verify 18.691 file windowsVerified:false, chờ anh kiểm Windows thật; kit p675 đã thay.
+
+---
+Log tới thời điểm 2026-12-28 17:50 +07.
