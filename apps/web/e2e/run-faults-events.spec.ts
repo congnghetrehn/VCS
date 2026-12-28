@@ -175,6 +175,9 @@ test('faults/events/snapshots/controller crusher P6.2.4', async ({ page }) => {
   await page.getByTestId('run-tab-snapshots').click();
   await expect(page.getByTestId('snapshots-state')).toContainText(`${String(simAtSnapshot + 1000)} ms`);
   await page.locator('[data-testid^="snapshot-restore-"]').first().click();
+  // OQ-708: xác nhận trong app (ConfirmDialog) thay window.confirm.
+  await expect(page.getByTestId('confirm-dialog')).toBeVisible();
+  await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('snapshots-notice')).toContainText('e2e-moc');
   await expect(page.getByTestId('snapshots-state')).toContainText(`${String(simAtSnapshot)} ms`);
 

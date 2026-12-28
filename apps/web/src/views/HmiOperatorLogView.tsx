@@ -14,6 +14,7 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
 import { Button } from '../ui/Button.js';
+import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { inputClassName } from '../ui/Field.js';
 
 const KINDS = [
@@ -84,10 +85,11 @@ export default function HmiOperatorLogView(props: RouteViewProps) {
     }
   };
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const doDelete = async (): Promise<void> => {
     const mark = Number(beforeId);
     if (!Number.isInteger(mark) || mark <= 0 || reason.trim() === '') return;
-    if (!window.confirm(t(lang, 'hmi.op.deleteConfirm'))) return;
+    setConfirmDelete(false);
     setError(null);
     setNotice(null);
     try {
@@ -232,13 +234,26 @@ export default function HmiOperatorLogView(props: RouteViewProps) {
               lang={lang}
               data-testid="hmi-op-delete"
               disabled={!canDelete || beforeId.trim() === '' || reason.trim() === ''}
-              onClick={() => { void doDelete(); }}
+              onClick={() => { if (Number.isInteger(Number(beforeId)) && Number(beforeId) > 0 && reason.trim() !== '') setConfirmDelete(true); }}
             >
               {t(lang, 'hmi.op.delete')}
             </Button>
           </div>
         </>
       )}
+      <ConfirmDialog
+        open={confirmDelete}
+        lang={lang}
+        danger
+        title={t(lang, 'hmi.op.delete')}
+        body={t(lang, 'hmi.op.deleteConfirm')}
+        confirmLabel={t(lang, 'hmi.op.delete')}
+        onCancel={() => {
+          setConfirmDelete(false);
+          setNotice(t(lang, 'ui.confirm.cancelled'));
+        }}
+        onConfirm={() => { void doDelete(); }}
+      />
     </section>
   );
 }

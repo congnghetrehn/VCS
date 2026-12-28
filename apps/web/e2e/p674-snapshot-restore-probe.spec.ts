@@ -1,13 +1,8 @@
-// Regression probe P6.7.4 (tutorial chương 8–9 máy anh Tiến): nút
-// Snapshot "Khôi phục" truoc-khoi-dong bấm nhiều lần từ PAUSED bước
-// >0 không thấy thay đổi; Đặt lại về 0 rồi Khôi phục mới thấy 0/IDLE.
-// Gốc: RunSnapshotsView dùng window.confirm gốc — phiên trình duyệt
-// điều khiển từ xa không hiện/nuốt hộp thoại thì confirm trả false và
-// handler return im lặng (không notice/error). Spec này khóa hành vi
-// hiện hành: dismiss = không đổi + không thông báo; accept = khôi
-// phục về mốc. Sửa thật (ConfirmDialog trong app) thuộc màn
-// Chạy/Snapshot, ngoài đợt 1 P6.7.4 — OQ-708, phase sau sửa thì cập
-// nhật spec này theo hộp thoại trong app.
+// Regression OQ-708 (P6.7.4 đợt 2): Snapshot "Khôi phục" dùng
+// ConfirmDialog trong app thay window.confirm gốc (hộp thoại trình
+// duyệt bị nuốt ở phiên từ xa thì handler return im lặng). Spec khóa:
+// hủy xác nhận = notice rõ + trạng thái không đổi; xác nhận = khôi
+// phục về mốc 0 ms. Kèm xóa snapshot qua cùng dialog (hủy = còn mục).
 import { spawn, type ChildProcess } from 'node:child_process';
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -52,7 +47,7 @@ test.afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-test('khôi phục snapshot từ PAUSED: confirm dismiss im lặng, accept về 0 ms', async ({
+test('khôi phục snapshot từ PAUSED: ConfirmDialog hủy có notice, xác nhận về 0 ms, xóa qua dialog', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -72,24 +67,35 @@ test('khôi phục snapshot từ PAUSED: confirm dismiss im lặng, accept về 
   const pausedMs = Number(/(\d+) ms/.exec(pausedText)?.[1] ?? '0');
   expect(pausedMs).toBeGreaterThan(0);
 
-  // Lần 1: hộp xác nhận bị dismiss (mô phỏng phiên từ xa nuốt dialog)
-  // → trạng thái không đổi, không notice/error (im lặng — OQ-708).
-  let dialogSeen = '';
-  page.once('dialog', (dialog) => {
-    dialogSeen = dialog.message();
-    void dialog.dismiss();
-  });
+  // Lần 1: mở ConfirmDialog trong app rồi HỦY → notice rõ (không im
+  // lặng như window.confirm bị dismiss), trạng thái không đổi.
   await page.locator('[data-testid^="snapshot-restore-"]').first().click();
-  await page.waitForTimeout(600);
-  expect(dialogSeen).toContain('truoc-khoi-dong');
+  const dialog = page.getByTestId('confirm-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('truoc-khoi-dong');
+  await expect(page.getByTestId('confirm-cancel')).toBeFocused();
+  await page.getByTestId('confirm-cancel').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('snapshots-notice')).toContainText('Đã hủy xác nhận');
   await expect(page.getByTestId('snapshots-state')).toContainText(`${String(pausedMs)} ms`);
   await expect(page.getByTestId('snapshots-state')).toContainText('PAUSED');
 
-  // Lần 2: accept hộp xác nhận → khôi phục về 0 ms.
-  page.once('dialog', (dialog) => {
-    void dialog.accept();
-  });
+  // Lần 2: xác nhận trong dialog → khôi phục về 0 ms.
   await page.locator('[data-testid^="snapshot-restore-"]').first().click();
+  await expect(page.getByTestId('confirm-dialog')).toBeVisible();
+  await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('snapshots-notice')).toContainText('truoc-khoi-dong');
   await expect(page.getByTestId('snapshots-state')).toContainText('0 ms');
+
+  // Xóa: hủy dialog thì mục còn; xác nhận (danger, chờ armed) thì mất.
+  await page.locator('[data-testid^="snapshot-delete-"]').first().click();
+  await expect(page.getByTestId('confirm-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('confirm-dialog')).toHaveCount(0);
+  await expect(page.getByTestId('snapshots-notice')).toContainText('Đã hủy xác nhận');
+  await expect(page.getByTestId('snapshots-table')).toContainText('truoc-khoi-dong');
+  await page.locator('[data-testid^="snapshot-delete-"]').first().click();
+  await expect(page.getByTestId('confirm-ok')).toBeEnabled();
+  await page.getByTestId('confirm-ok').click();
+  await expect(page.getByTestId('snapshots-table')).toHaveCount(0);
 });

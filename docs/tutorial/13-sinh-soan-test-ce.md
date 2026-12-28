@@ -127,7 +127,7 @@ trên mở Help theo ngữ cảnh của màn đang xem.
    `set regression: 28 template khớp`, `set fat: 32 template khớp`,
    `set sat: 14 template khớp`, exit 0.
 
-   ![Màn Thư viện kịch bản crusher: bộ lọc Danh mục Tag Mức Nguồn, bảng tên mẫu loại mức nguồn version/hash áp dụng được, dòng alarm chưa khả dụng (ảnh chụp trước P6.7.2, nhãn phase trong ảnh còn ghi P6.4.2), Problems 0 error 30 warning](assets/ch13/verify-library.png)
+   ![Màn Thư viện kịch bản crusher: bộ lọc Danh mục Tag Mức Nguồn, bảng tên mẫu loại mức nguồn version/hash áp dụng được, dòng alarm chưa khả dụng mở ở sau M6 chưa xếp phase, Problems 0 error 30 warning](assets/ch13/verify-library.png)
 
    *Hình 13.1 — (2) Thư viện kịch bản: bộ lọc Danh mục/Tag/Mức/
    Nguồn ở trên, cột Áp dụng được cho biết mẫu expand được cho bao
@@ -538,12 +538,11 @@ trên mở Help theo ngữ cảnh của màn đang xem.
     lý do/hạn, học ở chương 14/16, không dùng để làm xanh gate học
     tập.
 
-    ![Màn Dashboard kiểm chứng crusher sau Run gate: Cổng hồi quy pass mode warn, Pass-rate 100.0% (ảnh chụp trước hotfix P6.7.5 còn hiện 10000.0%), Baseline chưa có, Coverage chứng minh ioDigital 35.1% ce 100% equipmentFault 48.1%, Test flaky 0](assets/ch13/verify-dashboard.png)
+    ![Màn Dashboard kiểm chứng crusher sau Run gate: Cổng hồi quy pass mode warn, Pass-rate 100.0%, Baseline chưa có, Coverage chứng minh ioDigital 35.1% ce 100% equipmentFault 48.1%, Test flaky 0](assets/ch13/verify-dashboard.png)
 
     *Hình 13.6 — (14) Dashboard sau Run gate mặc định: verdict
     pass mode warn, coverage chứng minh khớp bước 13; pass-rate
-    đúng là 100,0% (114/114 ở màn Runs) — ảnh chụp trước hotfix
-    P6.7.5 còn hiện 10000,0%, chờ chụp lại khi đóng kit.*
+    đúng là 100,0% (114/114 ở màn Runs).*
 
 ## Kết quả phải thấy
 

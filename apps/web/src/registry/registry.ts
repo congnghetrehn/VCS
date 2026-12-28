@@ -136,6 +136,8 @@ export interface RouteEntry {
   next?: I18nText;
   /** Màn hình legacy tương ứng để dùng tạm, vd `/legacy/tags`. */
   legacyPath?: string;
+  /** Từ khóa Ctrl+K ngoài moduleId/path (OQ-704: route legacy phân biệt). */
+  keywords?: readonly string[];
   requires?: Requires;
   /** Component nạp lười; vắng mặt = placeholder theo phase. */
   load?: LazyLoader<{ default: ComponentType<RouteViewProps> }>;

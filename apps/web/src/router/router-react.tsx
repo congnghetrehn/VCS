@@ -36,10 +36,40 @@ export function useRoute<R extends RouteDefCore>(router: Router<R>): RouteSnapsh
   return { location: router.location, match: router.match, key };
 }
 
-/** Đưa focus tới tiêu đề route sau mỗi lần pathname đổi (không chạy lần đầu). */
+/**
+ * Đưa focus tới tiêu đề route sau mỗi lần pathname đổi.
+ * OQ-709 (P6.7.4 đợt 2): màn nạp lười (vd HMI từ nav legacy phím End)
+ * chưa có tiêu đề `[data-route-focus]` ngay khi pathname đổi, thử một
+ * lần thì trượt và focus rơi BODY. Chưa thấy tiêu đề thì chờ DOM tối
+ * đa 3 s, nhưng chỉ focus khi focus đang rơi BODY — không cướp focus
+ * khỏi tab/nút đang giữ focus khi chuyển view trong cùng khung.
+ */
 export function useRouteFocus(pathname: string): void {
   useEffect(() => {
-    focusRouteHeading(document);
+    if (focusRouteHeading(document)) return undefined;
+    let done = false;
+    const tryFocus = (): boolean => {
+      if (done) return true;
+      const active = document.activeElement;
+      if (active !== null && active !== document.body) return true;
+      return focusRouteHeading(document);
+    };
+    const observer = new MutationObserver(() => {
+      if (tryFocus()) {
+        done = true;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const timer = setTimeout(() => {
+      done = true;
+      observer.disconnect();
+    }, 3000);
+    return () => {
+      done = true;
+      observer.disconnect();
+      clearTimeout(timer);
+    };
   }, [pathname]);
 }
 

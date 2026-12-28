@@ -34,6 +34,23 @@ import {
   parseParamValue,
 } from '../plant-designer.js';
 import { Button } from '../ui/Button.js';
+import {
+  inputClassName,
+  labelClassName,
+  pageTitleClassName,
+  rowButtonClassName,
+  rowButtonSelectedClassName,
+  sectionTitleClassName,
+  selectClassName,
+  toolbarClassName,
+} from '../ui/Field.js';
+import {
+  legacyRowClass,
+  legacyTableClass,
+  legacyTableWrapClass,
+  legacyTdClass,
+  legacyThClass,
+} from '../ui/InfoChip.js';
 
 type Tab = 'suggestions' | 'equipment' | 'unassigned' | 'params';
 
@@ -248,17 +265,17 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
   const selectedSug = suggestions.find((s) => s.equipmentId === selectedSuggestion) ?? null;
 
   return (
-    <section aria-label={t(lang, 'designer.title')}>
-      <h2>{t(lang, 'designer.title')}</h2>
+    <section aria-label={t(lang, 'designer.title')} className="flex flex-col gap-3 p-4">
+      <h2 className={pageTitleClassName}>{t(lang, 'designer.title')}</h2>
       {stats !== undefined && (
-        <p data-testid="designer-stats">
+        <p data-testid="designer-stats" className="text-sm text-muted">
           {String(stats.totalTags)} {t(lang, 'designer.tags')} · {String(stats.assignedTags)}{' '}
           {t(lang, 'designer.assigned')} · {String(stats.confident)}{' '}
           {t(lang, 'designer.confident')} · {String(stats.review)} {t(lang, 'designer.review')} ·{' '}
           {String(stats.unmatched)} {t(lang, 'designer.unmatched')}
         </p>
       )}
-      <div role="tablist" aria-label={t(lang, 'designer.title')}>
+      <div role="tablist" aria-label={t(lang, 'designer.title')} className="flex w-fit flex-wrap items-center gap-1 rounded-xl border border-line bg-surface-2 p-1">
         <Button variant={tab === 'suggestions' ? 'secondary' : 'ghost'} role="tab" aria-selected={tab === 'suggestions'} data-testid="designer-tab-suggestions" onClick={() => { setTab('suggestions'); }}>
           {t(lang, 'designer.tab.suggestions')}
         </Button>{' '}
@@ -274,10 +291,12 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
       </div>
 
       {tab === 'suggestions' && (
-        <div>
-          <label>
+        <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
+          <div className={toolbarClassName}>
+          <label className={labelClassName} htmlFor="designer-filter-status">
             {t(lang, 'designer.filterStatus')}:{' '}
-            <select
+            <select className={selectClassName}
+              id="designer-filter-status"
               data-testid="designer-filter-status"
               value={statusFilter}
               onChange={(e) => {
@@ -299,6 +318,7 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
           >
             {t(lang, 'designer.acceptConfident')}
           </Button>
+          </div>
           {applyResult !== null && (
             <p data-testid="designer-apply-result">
               {t(lang, 'designer.applyResult')}: {String(applyResult.applied.length)} ·{' '}
@@ -335,9 +355,9 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
             </div>
           )}
           {visible.length === 0 ? (
-            <p>{t(lang, 'designer.noSuggestions')}</p>
+            <p className="mt-2 text-muted">{t(lang, 'designer.noSuggestions')}</p>
           ) : (
-            <ul>
+            <ul className="mt-2 flex flex-col gap-1">
               {visible.map((s) => (
                 <li key={s.equipmentId}>
                   <button
@@ -346,6 +366,8 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                       setSelectedSuggestion(s.equipmentId);
                     }}
                     type="button"
+                    aria-pressed={selectedSuggestion === s.equipmentId}
+                    className={`${rowButtonClassName} ${selectedSuggestion === s.equipmentId ? rowButtonSelectedClassName : ''}`}
                   >
                     {s.equipmentId} — {s.model} — {s.status} —{' '}
                     {String(Math.round(s.confidence * 100))}% — {String(s.signals.length)}{' '}
@@ -356,8 +378,8 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
             </ul>
           )}
           {selectedSug !== null && (
-            <div data-testid="suggestion-detail">
-              <h3>
+            <div data-testid="suggestion-detail" className="mt-3 rounded-lg border border-line bg-surface-2 p-3">
+              <h3 className={sectionTitleClassName}>
                 {selectedSug.equipmentId} — {selectedSug.model}
               </h3>
               <p>
@@ -383,34 +405,36 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                   {t(lang, 'designer.unusedRoles')}: {selectedSug.unusedOptionalRoles.join(', ')}
                 </p>
               )}
-              <table>
+              <div className={`${legacyTableWrapClass} mt-2`} tabIndex={0} role="region" aria-label={t(lang, 'designer.signals')}>
+              <table className={legacyTableClass}>
                 <thead>
                   <tr>
-                    <th>{t(lang, 'designer.tag')}</th>
-                    <th>{t(lang, 'designer.role')}</th>
-                    <th>{t(lang, 'designer.confidence')}</th>
-                    <th>{t(lang, 'designer.reasons')}</th>
+                    <th className={legacyThClass}>{t(lang, 'designer.tag')}</th>
+                    <th className={legacyThClass}>{t(lang, 'designer.role')}</th>
+                    <th className={legacyThClass}>{t(lang, 'designer.confidence')}</th>
+                    <th className={legacyThClass}>{t(lang, 'designer.reasons')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {selectedSug.signals.map((sig) => (
-                    <tr key={sig.tag}>
-                      <td>{sig.tag}</td>
-                      <td>{sig.role}</td>
-                      <td>{String(Math.round(sig.confidence * 100))}%</td>
-                      <td>{sig.reasons.join('; ')}</td>
+                    <tr key={sig.tag} className={legacyRowClass}>
+                      <td className={legacyTdClass}>{sig.tag}</td>
+                      <td className={legacyTdClass}>{sig.role}</td>
+                      <td className={legacyTdClass}>{String(Math.round(sig.confidence * 100))}%</td>
+                      <td className={legacyTdClass}>{sig.reasons.join('; ')}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>
       )}
 
       {tab === 'equipment' && (
-        <div>
-          <ul>
+        <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
+          <ul className="flex flex-col gap-1">
             {equipment.map((inst) => (
               <li key={inst.id}>
                 <button
@@ -419,26 +443,33 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                     selectEquipmentInstance(inst);
                   }}
                   type="button"
-                  className={selectedEquipment === inst.id ? 'font-bold underline' : undefined}
+                  aria-pressed={selectedEquipment === inst.id}
+                  className={`${rowButtonClassName} ${selectedEquipment === inst.id ? rowButtonSelectedClassName : ''}`}
                 >
                   {inst.id} — {inst.model}
                 </button>
               </li>
             ))}
           </ul>
-          <div>
-            <input
+          <div className={`${toolbarClassName} mt-3 border-t border-line pt-3`}>
+            <label className={labelClassName} htmlFor="equipment-add-id">
+              {t(lang, 'designer.newId')}
+            </label>
+            <input className={inputClassName}
+              id="equipment-add-id"
               data-testid="equipment-add-id"
-              aria-label={t(lang, 'designer.newId')}
               placeholder={t(lang, 'designer.newId')}
               value={newId}
               onChange={(e) => {
                 setNewId(e.target.value);
               }}
             />{' '}
-            <select
+            <label className={labelClassName} htmlFor="equipment-add-model">
+              {t(lang, 'designer.selectModel')}
+            </label>
+            <select className={selectClassName}
+              id="equipment-add-model"
               data-testid="equipment-add-model"
-              aria-label={t(lang, 'designer.selectModel')}
               value={newModel}
               onChange={(e) => {
                 setNewModel(e.target.value);
@@ -461,20 +492,20 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
             </Button>
           </div>
           {selectedInstance !== null && selectedModel !== undefined && (
-            <div data-testid="equipment-params">
-              <h3>
+            <div data-testid="equipment-params" className="mt-3 rounded-lg border border-line bg-surface-2 p-3">
+              <h3 className={sectionTitleClassName}>
                 {selectedInstance.id} — {selectedInstance.model}
               </h3>
-              <h4>{t(lang, 'designer.params')}</h4>
+              <h4 className={sectionTitleClassName}>{t(lang, 'designer.params')}</h4>
               {selectedModel.params.map((field: ParamField) => (
                 <div key={field.name}>
-                  <label>
+                  <label className={labelClassName}>
                     {field.name}
                     {field.description !== undefined ? ` — ${field.description}` : ''}
                     {': '}
                     {isScalarParam(field) ? (
                       field.enum !== undefined ? (
-                        <select
+                        <select className={selectClassName}
                           data-testid={`param-${field.name}`}
                           value={paramDraft[field.name] ?? formatParamValue(field.default)}
                           onChange={(e) => {
@@ -488,7 +519,7 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                           ))}
                         </select>
                       ) : field.type === 'boolean' ? (
-                        <select
+                        <select className={selectClassName}
                           data-testid={`param-${field.name}`}
                           value={paramDraft[field.name] ?? formatParamValue(field.default)}
                           onChange={(e) => {
@@ -499,7 +530,7 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                           <option value="false">false</option>
                         </select>
                       ) : (
-                        <input
+                        <input className={inputClassName}
                           data-testid={`param-${field.name}`}
                           value={paramDraft[field.name] ?? formatParamValue(field.default)}
                           onChange={(e) => {
@@ -522,12 +553,12 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                   )}
                 </div>
               ))}
-              <h4>{t(lang, 'designer.signals')}</h4>
+              <h4 className={sectionTitleClassName}>{t(lang, 'designer.signals')}</h4>
               {selectedModel.roles.map((role) => (
                 <div key={role.role}>
-                  <label>
+                  <label className={labelClassName}>
                     {role.role}:{' '}
-                    <input
+                    <input className={inputClassName}
                       data-testid={`signal-${role.role}`}
                       list="designer-tag-list"
                       value={signalDraft[role.role] ?? ''}
@@ -570,7 +601,7 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
       )}
 
       {tab === 'unassigned' && (
-        <div>
+        <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
           {assignMessage !== null && <p data-testid="assign-done">{assignMessage}</p>}
           {(suggestData?.unassignedTags ?? []).length === 0 ? (
             <p>{t(lang, 'designer.noUnassigned')}</p>
@@ -582,13 +613,13 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                 const roles = model === undefined ? [] : (modelsById.get(model)?.roles ?? []);
                 const role = assignRole[u.tag] ?? '';
                 return (
-                  <li key={u.tag} data-testid={`unassigned-${u.tag}`}>
+                  <li key={u.tag} data-testid={`unassigned-${u.tag}`} className="flex flex-wrap items-center gap-2 border-b border-line py-2">
                     <span>
                       {u.tag} — {u.reasons.join('; ')}
                     </span>{' '}
-                    <select
+                    <select className={selectClassName}
                       data-testid={`assign-equipment-${u.tag}`}
-                      aria-label={t(lang, 'designer.chooseEquipment')}
+                      aria-label={`${t(lang, 'designer.chooseEquipment')} ${u.tag}`}
                       value={eqId}
                       onChange={(e) => {
                         setAssignEquipment({ ...assignEquipment, [u.tag]: e.target.value });
@@ -602,9 +633,9 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                         </option>
                       ))}
                     </select>{' '}
-                    <select
+                    <select className={selectClassName}
                       data-testid={`assign-role-${u.tag}`}
-                      aria-label={t(lang, 'designer.chooseRole')}
+                      aria-label={`${t(lang, 'designer.chooseRole')} ${u.tag}`}
                       value={role}
                       disabled={roles.length === 0}
                       onChange={(e) => {
@@ -633,7 +664,7 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
             </ul>
           )}
           {learnDialog !== null && (
-            <div data-testid="learn-dialog" role="dialog">
+            <div data-testid="learn-dialog" role="dialog" aria-label={t(lang, 'designer.learnTitle')} className="mt-3 rounded-xl border border-line bg-surface p-4 shadow-sm">
               <p>
                 {t(lang, 'designer.learnTitle')} Token `{lastToken(learnDialog.tag)}` → role `
                 {learnDialog.role}`

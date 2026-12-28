@@ -227,11 +227,24 @@ describe('focusRouteHeading', () => {
     el.focus = () => {
       el.focused = true;
     };
-    const doc = { querySelector: () => el } as unknown as Document;
+    el.closest = () => null;
+    const doc = { querySelectorAll: () => [el] } as unknown as Document;
     expect(focusRouteHeading(doc)).toBe(true);
     expect(el.focused).toBe(true);
     expect(el.attrs.get('tabindex')).toBe('-1');
-    const empty = { querySelector: () => null } as unknown as Document;
+    const empty = { querySelectorAll: () => [] } as unknown as Document;
     expect(focusRouteHeading(empty)).toBe(false);
+    // OQ-709: tiêu đề skeleton aria-busy không nhận focus.
+    const busy = {
+      attrs: new Map<string, string>(),
+      focused: false,
+      hasAttribute: (n: string) => busy.attrs.has(n),
+      setAttribute: (n: string, v: string) => { busy.attrs.set(n, v); },
+      focus: () => { busy.focused = true; },
+      closest: () => ({}) as Element,
+    };
+    const busyDoc = { querySelectorAll: () => [busy] } as unknown as Document;
+    expect(focusRouteHeading(busyDoc)).toBe(false);
+    expect(busy.focused).toBe(false);
   });
 });

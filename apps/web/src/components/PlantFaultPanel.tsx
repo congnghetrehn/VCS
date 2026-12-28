@@ -10,6 +10,10 @@ import type { FaultRequest, FaultTiming } from '@vcs/schemas';
 import { t, type Lang } from '../i18n/index.js';
 import { useSimSnapshot } from '../store.js';
 import { Button } from '../ui/Button.js';
+import {
+  sectionTitleClassName,
+  selectClassName,
+} from '../ui/Field.js';
 
 export interface PlantFaultPanelProps {
   lang: Lang;
@@ -115,10 +119,10 @@ export function PlantFaultPanel({
     return (
       <section
         aria-label={t(lang, 'plant.title')}
-        className="border-t border-line px-4 py-2"
+        className="rounded-xl border border-line bg-surface p-4 shadow-sm"
         data-testid="plant-fault-panel"
       >
-        <h2>{t(lang, 'plant.title')}</h2>
+        <h2 className={sectionTitleClassName}>{t(lang, 'plant.title')}</h2>
         {err !== null ? <p>{err}</p> : null}
       </section>
     );
@@ -127,10 +131,10 @@ export function PlantFaultPanel({
     return (
       <section
         aria-label={t(lang, 'plant.title')}
-        className="border-t border-line px-4 py-2"
+        className="rounded-xl border border-line bg-surface p-4 shadow-sm"
         data-testid="plant-fault-panel"
       >
-        <h2>{t(lang, 'plant.title')}</h2>
+        <h2 className={sectionTitleClassName}>{t(lang, 'plant.title')}</h2>
         <p>{t(lang, 'plant.noPlant')}</p>
       </section>
     );
@@ -139,17 +143,17 @@ export function PlantFaultPanel({
   return (
     <section
       aria-label={t(lang, 'plant.title')}
-      className="border-t border-line px-4 py-2"
+      className="rounded-xl border border-line bg-surface p-4 shadow-sm"
       data-testid="plant-fault-panel"
     >
-      <h2>{t(lang, 'plant.title')}</h2>
+      <h2 className={sectionTitleClassName}>{t(lang, 'plant.title')}</h2>
       {plant.equipment.map((eq) => {
         const activeFaults = eq.faults.filter((f) => f.state !== 'cleared');
         const faultId = faultSel[eq.id] ?? eq.faultDefs[0]?.id ?? '';
         const presetName = presetSel[eq.id] ?? eq.presets[0]?.name ?? '';
         return (
-          <div key={eq.id} data-testid={`plant-equipment-${eq.id}`}>
-            <h3>
+          <div key={eq.id} data-testid={`plant-equipment-${eq.id}`} className="mt-3 rounded-lg border border-line bg-surface-2 p-3">
+            <h3 className={sectionTitleClassName}>
               {eq.id} — {eq.model}
               {eq.controller !== undefined ? ` (${eq.controller})` : ''}
             </h3>
@@ -164,8 +168,8 @@ export function PlantFaultPanel({
             ) : null}
             {eq.faultDefs.length > 0 ? (
               <div>
-                <select
-                  aria-label={t(lang, 'plant.inject')}
+                <select className={selectClassName}
+                  aria-label={`${t(lang, 'plant.inject')} ${eq.id}`}
                   data-testid={`plant-fault-select-${eq.id}`}
                   onChange={(e) => {
                     setFaultSel((m) => ({ ...m, [eq.id]: e.target.value }));
@@ -195,8 +199,8 @@ export function PlantFaultPanel({
             ) : null}
             {eq.presets.length > 0 ? (
               <div>
-                <select
-                  aria-label={t(lang, 'plant.preset')}
+                <select className={selectClassName}
+                  aria-label={`${t(lang, 'plant.preset')} ${eq.id}`}
                   data-testid={`plant-fault-preset-select-${eq.id}`}
                   onChange={(e) => {
                     setPresetSel((m) => ({ ...m, [eq.id]: e.target.value }));

@@ -246,11 +246,11 @@ quan sát, đừng tìm cách xác nhận thay.
    mỗi vai tự ký vai mình, ký thừa sau `signed` cũng bị
    `FAT-E026` chặn như trên giao diện.
 
-   ![Màn F2 Thực hiện phiên FAT ở trạng thái signed: FAT-CRUSHER-TRAINING v1 signed, tiến độ 6/6 bước · bắt buộc 5/5, 6 pass 0 fail 0 notrun (ảnh chụp trước hotfix P6.7.5 còn hiện 5/5), cây quy trình các bước pass, bước 1.1 Cần chứng kiến, Ngữ cảnh hiện Witness 1.1 confirmed current](assets/ch17/fat-session-signed.png)
+   ![Màn F2 Thực hiện phiên FAT ở trạng thái signed: FAT-CRUSHER-TRAINING v1 signed, tiến độ 6/6 bước · bắt buộc 5/5, 6 pass 0 fail 0 notrun, cây quy trình các bước pass, bước 1.1 Cần chứng kiến, Ngữ cảnh hiện Witness 1.1 confirmed current](assets/ch17/fat-session-signed.png)
 
    *Hình 17.2 — (8) Màn **F2 — Thực hiện phiên FAT** sau khi ký
    đủ hai vai: tiêu đề phiên `FAT-CRUSHER-TRAINING v1 · signed`,
-   **Tiến độ: 6/6 bước · bắt buộc 5/5 · 6 pass / 0 fail / 0 notrun** (ảnh trước hotfix còn hiện 5/5, chờ chụp lại khi đóng kit), link **Màn
+   **Tiến độ: 6/6 bước · bắt buộc 5/5 · 6 pass / 0 fail / 0 notrun**, link **Màn
    witness F3**, cây quy trình bước 1.1–1.3 `pass`, bước 1.1 ghi
    **Cần chứng kiến**, Ngữ cảnh **Witness** hiện `1.1: confirmed
    · current`. Dòng phụ đề nhắc snapshot bất biến, dirty chặn

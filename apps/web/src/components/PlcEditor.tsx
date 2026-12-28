@@ -83,6 +83,7 @@ export function PlcEditor({ value, theme, onChange }: PlcEditorProps) {
         editor = monaco.editor.create(containerRef.current, {
           model,
           theme: theme === 'dark' ? 'vs-dark' : 'vs',
+          ariaLabel: t(lang, 'plc.title'),
           minimap: { enabled: false },
           automaticLayout: true,
           fontSize: 13,
@@ -130,5 +131,5 @@ export function PlcEditor({ value, theme, onChange }: PlcEditorProps) {
       </div>
     );
   }
-  return <div ref={containerRef} className="min-h-[320px] flex-1 border border-line" data-testid="plc-editor" />;
+  return <div ref={containerRef} className="min-h-[320px] flex-1 overflow-hidden rounded-lg border border-line" data-testid="plc-editor" />;
 }

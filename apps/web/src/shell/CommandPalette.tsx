@@ -35,6 +35,16 @@ export function filterPaletteItems(
   return matched.slice(0, limit);
 }
 
+/** Chuỗi từ khóa palette cho một route (OQ-704): module + path + keywords
+ * đăng ký + tiêu đề đã dịch, để "C&E" ra ma trận legacy lẫn design review
+ * với nhãn phân biệt. */
+export function routePaletteKeywords(
+  route: Pick<RouteEntry, 'moduleId' | 'path' | 'keywords'>,
+  title: string,
+): string {
+  return `${route.moduleId} ${route.path} ${(route.keywords ?? []).join(' ')} ${title}`;
+}
+
 export interface CommandPaletteProps {
   router: Router<RouteEntry>;
   registry: ModuleRegistry;
@@ -92,7 +102,7 @@ export function CommandPalette({ router, registry, lang, projectId }: CommandPal
         id: `route:${route.path}`,
         title: `${t(lang, route.title.key)} — ${url}`,
         ...(route.phase !== undefined ? { detail: route.phase } : {}),
-        keywords: `${route.moduleId} ${route.path}`,
+        keywords: routePaletteKeywords(route, t(lang, route.title.key)),
         run: () => {
           void router.navigate(url);
         },

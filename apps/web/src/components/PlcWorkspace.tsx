@@ -14,6 +14,23 @@ import { buildTagMetaMap, type TagMetaMap } from '../tag-manager.js';
 import { PlcEditor } from './PlcEditor.js';
 import { PlantFaultPanel } from './PlantFaultPanel.js';
 import { Button } from '../ui/Button.js';
+import { DensityToggle, densityCellClass, type TableDensity } from '../ui/DensityToggle.js';
+import {
+  inputClassName,
+  labelClassName,
+  pageTitleClassName,
+  rowButtonClassName,
+  rowButtonSelectedClassName,
+  sectionTitleClassName,
+  selectClassName,
+  toolbarClassName,
+} from '../ui/Field.js';
+import {
+  legacyRowClass,
+  legacyTableClass,
+  legacyTableWrapClass,
+  legacyThClass,
+} from '../ui/InfoChip.js';
 
 export interface PlcWorkspaceProps {
   lang: Lang;
@@ -77,6 +94,9 @@ export function PlcWorkspace({
   // Watch hiểu tag plant (OQ-385/395): equipment/role join từ GET /api/v1/tags.
   const [tagMeta, setTagMeta] = useState<TagMetaMap>(new Map());
   const [watchEquipmentFilter, setWatchEquipmentFilter] = useState('all');
+  const [watchDensity, setWatchDensity] = useState<TableDensity>('comfortable');
+  const watchCellPad = densityCellClass(watchDensity);
+  const watchTdClass = `border-b border-line align-middle ${watchCellPad}`;
 
   // Mở workspace → nạp danh sách file (Build cũng là compile-check).
   useEffect(() => {
@@ -208,8 +228,8 @@ export function PlcWorkspace({
 
   return (
     <div className="flex flex-1 flex-col gap-3 overflow-auto p-4" data-testid="plc-workspace">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-bold">{t(lang, 'plc.title')}</h2>
+      <div className={toolbarClassName}>
+        <h2 className={pageTitleClassName}>{t(lang, 'plc.title')}</h2>
         <Button data-testid="plc-build" disabled={busy} onClick={() => void doBuild()}>
           {t(lang, 'plc.build')}
         </Button>
@@ -221,7 +241,7 @@ export function PlcWorkspace({
           {t(lang, 'plc.save')}
           {s.plcDirty ? ` (${t(lang, 'plc.unsaved')})` : ''}
         </Button>
-        <span data-testid="plc-build-status">
+        <span data-testid="plc-build-status" className="font-semibold text-muted" role="status">
           {s.plcFiles.length === 0
             ? ''
             : buildFailed
@@ -231,25 +251,29 @@ export function PlcWorkspace({
       </div>
 
       <div className="flex flex-1 gap-3">
-        <section aria-label={t(lang, 'plc.files')} className="w-56 shrink-0">
-          <h3 className="font-bold">{t(lang, 'plc.files')}</h3>
-          <ul>
+        <section aria-label={t(lang, 'plc.files')} className="w-64 shrink-0 rounded-xl border border-line bg-surface p-3 shadow-sm">
+          <h3 className={sectionTitleClassName}>{t(lang, 'plc.files')}</h3>
+          <ul className="mt-2 flex flex-col gap-1">
             {s.plcFiles.map((f) => (
               <li key={f}>
                 <button
                   data-testid={`plc-file-${f}`}
                   onClick={() => void openFile(f)}
                   type="button"
-                  className={f === s.plcCurrentPath ? 'font-bold underline' : undefined}
+                  aria-current={f === s.plcCurrentPath ? 'true' : undefined}
+                  className={`${rowButtonClassName} font-mono text-sm ${f === s.plcCurrentPath ? rowButtonSelectedClassName : ''}`}
                 >
                   {f}
                 </button>
               </li>
             ))}
           </ul>
-          <div className="mt-2 flex gap-1">
-            <input
-              aria-label={t(lang, 'plc.newFile')}
+          <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+            <label className={labelClassName} htmlFor="plc-newfile-input">
+              {t(lang, 'plc.newFile')}
+            </label>
+            <input className={`${inputClassName} w-full`}
+              id="plc-newfile-input"
               data-testid="plc-newfile-input"
               onChange={(e) => {
                 setNewFileName(e.target.value);
@@ -257,18 +281,18 @@ export function PlcWorkspace({
               placeholder="VD: FB_New.scl"
               value={newFileName}
             />
-            <Button variant="ghost" data-testid="plc-newfile" disabled={busy} onClick={() => void createFile()}>
+            <Button data-testid="plc-newfile" disabled={busy} onClick={() => void createFile()}>
               {t(lang, 'plc.newFile')}
             </Button>
           </div>
         </section>
 
-        <section aria-label={t(lang, 'plc.title')} className="flex min-w-0 flex-1 flex-col">
+        <section aria-label={t(lang, 'plc.title')} className="flex min-w-0 flex-1 flex-col rounded-xl border border-line bg-surface p-3 shadow-sm">
           {s.plcCurrentPath === null ? (
-            <p>{t(lang, 'plc.noFile')}</p>
+            <p className="text-muted">{t(lang, 'plc.noFile')}</p>
           ) : (
             <>
-              <p data-testid="plc-current-file">
+              <p data-testid="plc-current-file" className="mb-2 font-mono font-semibold">
                 {s.plcCurrentPath}
                 {s.plcDirty ? ` (${t(lang, 'plc.unsaved')})` : ''}
               </p>
@@ -282,7 +306,7 @@ export function PlcWorkspace({
             </>
           )}
           {s.plcDiagnostics.length > 0 && (
-            <ul data-testid="plc-diagnostics" className="mt-2">
+            <ul data-testid="plc-diagnostics" className="mt-2 flex flex-col gap-1 rounded-lg border border-notice-error-border bg-notice-error-bg p-3 text-sm text-notice-error-fg" role="alert">
               {s.plcDiagnostics.map((d, i) => (
                 <li key={`${d.code}-${String(i)}`}>
                   {d.code}: {d.message}
@@ -294,11 +318,14 @@ export function PlcWorkspace({
         </section>
       </div>
 
-      <section aria-label={t(lang, 'plc.watch')} className="border-t border-line pt-2">
-        <h3 className="font-bold">{t(lang, 'plc.watch')}</h3>
-        <div className="flex gap-1">
-          <input
-            aria-label={t(lang, 'plc.watch')}
+      <section aria-label={t(lang, 'plc.watch')} className="rounded-xl border border-line bg-surface p-4 shadow-sm">
+        <h3 className={sectionTitleClassName}>{t(lang, 'plc.watch')}</h3>
+        <div className={`${toolbarClassName} mt-2`}>
+          <label className={labelClassName} htmlFor="plc-watch-input">
+            {t(lang, 'plc.watch')}
+          </label>
+          <input className={inputClassName}
+            id="plc-watch-input"
             data-testid="plc-watch-input"
             onChange={(e) => {
               setNewRef(e.target.value);
@@ -314,13 +341,14 @@ export function PlcWorkspace({
           </Button>
         </div>
         {s.plcWatchRefs.length === 0 ? (
-          <p>{t(lang, 'plc.noWatch')}</p>
+          <p className="mt-2 text-muted">{t(lang, 'plc.noWatch')}</p>
         ) : (
           <>
-            <div className="mb-1 flex flex-wrap items-center gap-2">
-              <label>
+            <div className="mt-3 mb-2 flex flex-wrap items-center gap-2">
+              <label className={labelClassName} htmlFor="plc-watch-filter-equipment">
                 {t(lang, 'plc.watchFilterEquipment')}{' '}
-                <select
+                <select className={selectClassName}
+                  id="plc-watch-filter-equipment"
                   data-testid="plc-watch-filter-equipment"
                   value={watchEquipmentFilter}
                   onChange={(e) => {
@@ -336,17 +364,21 @@ export function PlcWorkspace({
                   ))}
                 </select>
               </label>
+              <span className="ml-auto">
+                <DensityToggle lang={lang} value={watchDensity} onChange={setWatchDensity} testIdPrefix="plc-watch" />
+              </span>
             </div>
-            <table>
+            <div className={legacyTableWrapClass} tabIndex={0} role="region" aria-label={t(lang, 'plc.watch')}>
+            <table className={legacyTableClass}>
               <thead>
                 <tr>
-                  <th className="px-2 py-1 text-left">{t(lang, 'plc.col.ref')}</th>
-                  <th className="px-2 py-1 text-left">{t(lang, 'plc.col.value')}</th>
-                  <th className="whitespace-nowrap px-2 py-1 text-left">{t(lang, 'tags.col.equipment')}</th>
-                  <th className="whitespace-nowrap px-2 py-1 text-left">{t(lang, 'tags.col.role')}</th>
-                  <th className="whitespace-nowrap px-2 py-1 text-left">{t(lang, 'plc.write')}</th>
-                  <th className="whitespace-nowrap px-2 py-1 text-left">{t(lang, 'plc.force')}</th>
-                  <th className="whitespace-nowrap px-2 py-1 text-left">{t(lang, 'plc.remove')}</th>
+                  <th className={legacyThClass}>{t(lang, 'plc.col.ref')}</th>
+                  <th className={legacyThClass}>{t(lang, 'plc.col.value')}</th>
+                  <th className={legacyThClass}>{t(lang, 'tags.col.equipment')}</th>
+                  <th className={legacyThClass}>{t(lang, 'tags.col.role')}</th>
+                  <th className={legacyThClass}>{t(lang, 'plc.write')}</th>
+                  <th className={legacyThClass}>{t(lang, 'plc.force')}</th>
+                  <th className={legacyThClass}>{t(lang, 'plc.remove')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -356,23 +388,23 @@ export function PlcWorkspace({
                   const forced = s.plcForced.has(ref);
                   const meta = tagMeta.get(ref);
                   return (
-                    <tr key={ref}>
-                      <td className="px-2 py-1" data-testid={`plc-watch-ref-${ref}`}>
+                    <tr key={ref} className={legacyRowClass}>
+                      <td className={watchTdClass} data-testid={`plc-watch-ref-${ref}`}>
                         {ref}
                         {forced ? ` (${t(lang, 'plc.forced')})` : ''}
                       </td>
-                      <td className="px-2 py-1" data-testid={`plc-watch-value-${ref}`}>{v === undefined ? '—' : String(v)}</td>
-                      <td className="whitespace-nowrap px-2 py-1" data-testid={`plc-watch-equipment-${ref}`}>
+                      <td className={watchTdClass} data-testid={`plc-watch-value-${ref}`}>{v === undefined ? '—' : String(v)}</td>
+                      <td className={watchTdClass} data-testid={`plc-watch-equipment-${ref}`}>
                         {meta?.equipment ?? '—'}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1" data-testid={`plc-watch-role-${ref}`}>
+                      <td className={watchTdClass} data-testid={`plc-watch-role-${ref}`}>
                         {meta?.role ?? '—'}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1">
+                      <td className={watchTdClass}>
                         <span className="inline-flex items-center gap-1">
                           <input
                             aria-label={`${t(lang, 'plc.write')} ${ref}`}
-                            className="w-20"
+                            className={`${inputClassName} w-20`}
                             data-testid={`plc-watch-write-input-${ref}`}
                             onChange={(e) => {
                               setWriteInputs((prev) => ({ ...prev, [ref]: e.target.value }));
@@ -397,7 +429,7 @@ export function PlcWorkspace({
                           </Button>
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1">
+                      <td className={watchTdClass}>
                         {forced ? (
                           <Button variant="ghost"
                             data-testid={`plc-watch-unforce-${ref}`}
@@ -422,7 +454,7 @@ export function PlcWorkspace({
                           </Button>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1">
+                      <td className={watchTdClass}>
                         <Button variant="danger-outline"
                           data-testid={`plc-watch-remove-${ref}`}
                           onClick={() => {
@@ -437,6 +469,7 @@ export function PlcWorkspace({
                 })}
               </tbody>
             </table>
+            </div>
           </>
         )}
       </section>

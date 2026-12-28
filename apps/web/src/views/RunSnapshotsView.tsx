@@ -17,6 +17,7 @@ import { useShellStore } from '../shell/shell-store.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
+import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 
 export default function RunSnapshotsView({ lang, projectId, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -28,6 +29,11 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
+  // OQ-708: xác nhận trong app thay window.confirm (hộp thoại trình
+  // duyệt bị nuốt ở phiên từ xa thì im lặng); hủy hiện notice rõ.
+  const [pending, setPending] = useState<
+    { kind: 'restore' | 'delete'; id: string; name: string; simTimeMs: number; stepCount: number } | null
+  >(null);
 
   const reload = useCallback(async () => {
     try {
@@ -72,7 +78,7 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
           {error}
         </Alert>
       )}
-      {notice !== null && <p className="mt-3 text-sm" data-testid="snapshots-notice">{notice}</p>}
+      {notice !== null && <p className="mt-3 text-sm" role="status" data-testid="snapshots-notice">{notice}</p>}
       {view === null && error === null && <p className="mt-4">{t(lang, 'run.snapshots.loading')}</p>}
       {view !== null && (
         <>
@@ -150,26 +156,14 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
                           <Button  data-testid={`snapshot-restore-${item.id}`}
                             disabled={!canControl || busy || blocked || running}
                             onClick={() => {
-                              const ok = window.confirm(
-                                `${t(lang, 'run.snapshots.restoreConfirm')}\n${item.name}: ${String(item.simTimeMs)} ms, step ${String(item.stepCount)}`,
-                              );
-                              if (!ok) return;
-                              void runAction(async () => {
-                                const r = await restoreSnapshot(item.id);
-                                const warn = r.diagnostics.map((d) => `${d.code}: ${d.message}`).join(' ');
-                                return `${t(lang, 'run.snapshots.restore')}: ${item.name} @ ${String(item.simTimeMs)} ms ${warn}`.trim();
-                              });
+                              setPending({ kind: 'restore', id: item.id, name: item.name, simTimeMs: item.simTimeMs, stepCount: item.stepCount });
                             }}>
                             {t(lang, 'run.snapshots.restore')}
                           </Button>
-                          <Button  data-testid={`snapshot-delete-${item.id}`}
+                          <Button variant="danger-outline" data-testid={`snapshot-delete-${item.id}`}
                             disabled={!canDelete || busy}
                             onClick={() => {
-                              if (!window.confirm(t(lang, 'run.snapshots.deleteConfirm'))) return;
-                              void runAction(async () => {
-                                await deleteSnapshot(item.id);
-                                return `${t(lang, 'run.snapshots.delete')}: ${item.name}`;
-                              });
+                              setPending({ kind: 'delete', id: item.id, name: item.name, simTimeMs: item.simTimeMs, stepCount: item.stepCount });
                             }}>
                             {t(lang, 'run.snapshots.delete')}
                           </Button>
@@ -183,6 +177,34 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
           )}
         </>
       )}
+      <ConfirmDialog
+        open={pending !== null}
+        lang={lang}
+        danger={pending?.kind === 'delete'}
+        title={pending?.kind === 'delete' ? t(lang, 'run.snapshots.delete') : t(lang, 'run.snapshots.restore')}
+        body={pending === null ? '' : pending.kind === 'delete'
+          ? `${t(lang, 'run.snapshots.deleteConfirm')} ${pending.name}`
+          : `${t(lang, 'run.snapshots.restoreConfirm')} ${pending.name}: ${String(pending.simTimeMs)} ms, step ${String(pending.stepCount)}`}
+        confirmLabel={pending?.kind === 'delete' ? t(lang, 'run.snapshots.delete') : t(lang, 'run.snapshots.restore')}
+        onCancel={() => {
+          setPending(null);
+          setNotice(t(lang, 'ui.confirm.cancelled'));
+        }}
+        onConfirm={() => {
+          if (pending === null) return;
+          const target = pending;
+          setPending(null);
+          void runAction(async () => {
+            if (target.kind === 'delete') {
+              await deleteSnapshot(target.id);
+              return `${t(lang, 'run.snapshots.delete')}: ${target.name}`;
+            }
+            const r = await restoreSnapshot(target.id);
+            const warn = r.diagnostics.map((d) => `${d.code}: ${d.message}`).join(' ');
+            return `${t(lang, 'run.snapshots.restore')}: ${target.name} @ ${String(target.simTimeMs)} ms ${warn}`.trim();
+          });
+        }}
+      />
     </section>
   );
 }
