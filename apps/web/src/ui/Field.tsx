@@ -93,6 +93,6 @@ export const toolbarClassName = 'flex flex-wrap items-center gap-2';
 /** Hàng chọn trong danh sách (raw button ngoại lệ đã khai): vùng bấm
  * ≥44px, hover rõ, trạng thái chọn nền + chữ đậm (không chỉ màu). */
 export const rowButtonClassName =
-  'flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left hover:bg-row-hover';
+  'flex min-h-11 w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left shadow-sm hover:bg-row-hover';
 export const rowButtonSelectedClassName =
   'bg-row-selected font-bold text-accent ring-1 ring-line';
