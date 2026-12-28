@@ -364,8 +364,12 @@ export class Router<R extends RouteDefCore> {
  * phím/screen reader biết đã sang màn hình mới). Trả true nếu tìm thấy.
  */
 export function focusRouteHeading(doc: Document): boolean {
-  const el = doc.querySelector<HTMLElement>('[data-route-focus]');
-  if (el === null) return false;
+  // Bỏ qua tiêu đề skeleton aria-busy (màn nạp lười): focus vào đó rồi
+  // skeleton gỡ ra là focus rơi BODY (OQ-709) — chờ tiêu đề thật.
+  const el = [...doc.querySelectorAll<HTMLElement>('[data-route-focus]')].find(
+    (candidate) => candidate.closest('[aria-busy="true"]') === null,
+  );
+  if (el === undefined) return false;
   if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
   el.focus({ preventScroll: true });
   return true;

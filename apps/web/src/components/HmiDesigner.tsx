@@ -760,7 +760,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
 
   return (
     <div data-testid="hmi-designer" className="flex flex-col gap-3">
-      <div className={`${toolbarClassName} rounded-xl border border-line bg-surface p-3 shadow-sm`} role="toolbar" aria-label={t(lang, 'hmi.designer.publish')}>
+      <div className={`${toolbarClassName} rounded-xl border border-line bg-surface p-3 shadow-sm`} role="toolbar" aria-label={t(lang, 'hmi.title')}>
         <Button variant="ghost" data-testid="hmi-designer-exit" onClick={props.onExit}>
           {t(lang, 'hmi.designer.back')}
         </Button>
@@ -911,6 +911,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
               ref={canvasRef}
               data-testid="hmi-canvas"
               tabIndex={0}
+              role="region"
               aria-label={t(lang, 'hmi.designer.canvasLabel')}
               style={{
                 position: 'relative',
