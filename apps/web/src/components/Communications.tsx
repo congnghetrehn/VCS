@@ -22,6 +22,14 @@ import {
   type AgentState,
 } from '../adapter-cards.js';
 import { Button } from '../ui/Button.js';
+import {
+  inputClassName,
+  labelClassName,
+  pageTitleClassName,
+  sectionTitleClassName,
+  selectClassName,
+  toolbarClassName,
+} from '../ui/Field.js';
 
 const STATE_DOT: Record<string, string> = {
   running: '●',
@@ -225,15 +233,15 @@ export function Communications({ lang }: { lang: Lang }) {
   }
 
   return (
-    <section aria-label={t(lang, 'comms.title')}>
-      <h2>{t(lang, 'comms.title')}</h2>
+    <section aria-label={t(lang, 'comms.title')} className="flex flex-col gap-3 p-4">
+      <h2 className={pageTitleClassName}>{t(lang, 'comms.title')}</h2>
       {error !== null && (
         <p data-testid="comms-error" role="alert" className="mb-1 text-err">
           {error}
         </p>
       )}
       {s.commsGateways.length === 0 && s.commsAdapters.length === 0 && (
-        <p data-testid="comms-empty">{t(lang, 'comms.empty')}</p>
+        <p data-testid="comms-empty" className="text-muted">{t(lang, 'comms.empty')}</p>
       )}
       <>
           <div className="flex flex-wrap gap-2" data-testid="comms-gateways">
@@ -241,14 +249,15 @@ export function Communications({ lang }: { lang: Lang }) {
               <article
                 key={gw.id}
                 data-testid={`comms-gateway-${gw.id}`}
-                className={`border p-2 ${selected?.id === gw.id ? 'border-accent bg-row-selected' : 'border-line'}`}
+                className={`rounded-xl border bg-surface p-4 shadow-sm ${selected?.id === gw.id ? 'border-accent bg-row-selected ring-1 ring-line' : 'border-line'}`}
               >
                 <button
                   onClick={() => {
                     setSelectedId(gw.id);
                   }}
                   type="button"
-                  className="text-left"
+                  aria-pressed={selected?.id === gw.id}
+                  className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-left font-semibold hover:bg-row-hover"
                 >
                   <span data-testid={`comms-state-${gw.id}`} title={gw.state}>
                     {STATE_DOT[gw.state] ?? '?'} {gw.id}
@@ -293,8 +302,8 @@ export function Communications({ lang }: { lang: Lang }) {
               </article>
             ))}
           </div>
-          <div className="mt-2" data-testid="comms-adapters">
-            <h3>{t(lang, 'comms.adapters')}</h3>
+          <div className="rounded-xl border border-line bg-surface p-4 shadow-sm" data-testid="comms-adapters">
+            <h3 className={sectionTitleClassName}>{t(lang, 'comms.adapters')}</h3>
             <div className="flex flex-wrap gap-2">
               {(s.commsAdapters.filter((a) => a.kind === 'plcsim-adapter').length > 0
                 ? s.commsAdapters.filter((a) => a.kind === 'plcsim-adapter')
@@ -374,15 +383,15 @@ export function Communications({ lang }: { lang: Lang }) {
               ))}
           </div>
           {selected !== undefined && (
-            <div className="mt-2">
-              <div className="flex gap-2 border-b border-line" role="tablist">
+            <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
+              <div className="flex w-fit flex-wrap items-center gap-1 rounded-xl border border-line bg-surface-2 p-1" role="tablist" aria-label={t(lang, 'comms.title')}>
                 {(['mapping', 'log', 'security'] as const).map((name) => (
                   <button
                     key={name}
                     data-testid={`comms-tab-${name}`}
                     role="tab"
                     aria-selected={tab === name}
-                    className={tab === name ? 'font-bold underline' : undefined}
+                    className={`min-h-11 rounded-lg px-4 font-semibold ${tab === name ? 'bg-surface font-bold text-accent shadow-sm ring-1 ring-line' : 'text-muted hover:bg-row-hover hover:text-ink'}`}
                     onClick={() => {
                       setTab(name);
                     }}
@@ -394,8 +403,12 @@ export function Communications({ lang }: { lang: Lang }) {
               </div>
               {tab === 'mapping' && (
                 <div>
-                  <div className="my-1 flex flex-wrap items-center gap-2">
-                    <input
+                  <div className={`${toolbarClassName} my-2`}>
+                    <label className={labelClassName} htmlFor="comms-mapping-filter">
+                      {t(lang, 'comms.mapping.filter')}
+                    </label>
+                    <input className={inputClassName}
+                      id="comms-mapping-filter"
                       data-testid="comms-mapping-filter"
                       value={mappingFilter}
                       onChange={(e) => {
@@ -411,8 +424,12 @@ export function Communications({ lang }: { lang: Lang }) {
                       {filteredMapping.length} / {mapping?.length ?? 0}
                     </span>
                   </div>
-                  <div className="my-1 flex flex-wrap items-center gap-2 border border-line p-2">
-                    <select
+                  <div className="my-2 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2 p-3">
+                    <label className={labelClassName} htmlFor="comms-edit-tag">
+                      {t(lang, 'comms.edit.pickTag')}
+                    </label>
+                    <select className={selectClassName}
+                      id="comms-edit-tag"
                       data-testid="comms-edit-tag"
                       value={editTag}
                       onChange={(e) => {
@@ -428,8 +445,8 @@ export function Communications({ lang }: { lang: Lang }) {
                     </select>
                     {selected.kind === 'modbus-server' ? (
                       <>
-                        <select
-                          data-testid="comms-edit-table"
+                        <select className={selectClassName}
+                          id="comms-edit-table" aria-label={t(lang, 'comms.edit.table')} data-testid="comms-edit-table"
                           value={editTable}
                           onChange={(e) => {
                             setEditTable(e.target.value as typeof editTable);
@@ -441,8 +458,8 @@ export function Communications({ lang }: { lang: Lang }) {
                             </option>
                           ))}
                         </select>
-                        <input
-                          data-testid="comms-edit-address"
+                        <input className={inputClassName}
+                          aria-label={t(lang, 'comms.edit.address')} data-testid="comms-edit-address"
                           value={editAddress}
                           onChange={(e) => {
                             setEditAddress(e.target.value);
@@ -453,8 +470,8 @@ export function Communications({ lang }: { lang: Lang }) {
                         />
                       </>
                     ) : (
-                      <input
-                        data-testid="comms-edit-nodeid"
+                      <input className={inputClassName}
+                        aria-label={t(lang, 'comms.edit.nodeId')} data-testid="comms-edit-nodeid"
                         value={editNodeId}
                         onChange={(e) => {
                           setEditNodeId(e.target.value);
@@ -478,7 +495,7 @@ export function Communications({ lang }: { lang: Lang }) {
                     <p>{t(lang, 'comms.loading')}</p>
                   ) : (
                     <div
-                      className="min-h-0 flex-1 overflow-auto"
+                      className="min-h-0 flex-1 overflow-auto rounded-lg border border-line bg-table-bg"
                       data-testid="comms-mapping-body"
                       ref={parentRef}
                       style={{ height: '400px' }}
@@ -491,7 +508,7 @@ export function Communications({ lang }: { lang: Lang }) {
                             <div
                               key={`${row.tag}-${String(vi.index)}`}
                               data-testid={`comms-mapping-row-${row.tag}`}
-                              className="grid border-b border-line px-2"
+                              className="grid items-center border-b border-line px-3 hover:bg-row-hover"
                               style={{
                                 gridTemplateColumns: selected.kind === 'modbus-server' ? '1fr 1fr 1fr 2fr' : '2fr 2fr 1fr',
                                 height: '36px',
@@ -536,8 +553,8 @@ export function Communications({ lang }: { lang: Lang }) {
               {tab === 'log' && (
                 <div>
                   <div className="my-1 flex flex-wrap items-center gap-2">
-                    <select
-                      data-testid="comms-log-gateway"
+                    <select className={selectClassName}
+                      aria-label={t(lang, 'comms.log.allGateways')} data-testid="comms-log-gateway"
                       value={logFilter.gateway}
                       onChange={(e) => {
                         setLogFilter({ ...logFilter, gateway: e.target.value });
@@ -550,8 +567,8 @@ export function Communications({ lang }: { lang: Lang }) {
                         </option>
                       ))}
                     </select>
-                    <select
-                      data-testid="comms-log-level"
+                    <select className={selectClassName}
+                      aria-label={t(lang, 'comms.log.level')} data-testid="comms-log-level"
                       value={logFilter.level}
                       onChange={(e) => {
                         setLogFilter({ ...logFilter, level: e.target.value });
@@ -563,8 +580,8 @@ export function Communications({ lang }: { lang: Lang }) {
                         </option>
                       ))}
                     </select>
-                    <select
-                      data-testid="comms-log-kind"
+                    <select className={selectClassName}
+                      aria-label={t(lang, 'comms.log.kind')} data-testid="comms-log-kind"
                       value={logFilter.kind}
                       onChange={(e) => {
                         setLogFilter({ ...logFilter, kind: e.target.value });
@@ -592,7 +609,7 @@ export function Communications({ lang }: { lang: Lang }) {
                   <div className="my-1 flex flex-wrap gap-2">
                     {s.commsGateways.map((g) => (
                       <label key={g.id} className="inline-flex items-center gap-1">
-                        <input
+                        <input className="h-5 w-5 shrink-0"
                           data-testid={`comms-verbose-${g.id}`}
                           checked={verbose[g.id] ?? false}
                           onChange={(e) => {
@@ -645,13 +662,13 @@ export function Communications({ lang }: { lang: Lang }) {
                         </p>
                       )}
                       <p className="text-sm text-muted">{t(lang, 'comms.security.policyNote')}</p>
-                      <h3>{t(lang, 'comms.security.trusted')}</h3>
+                      <h3 className={sectionTitleClassName}>{t(lang, 'comms.security.trusted')}</h3>
                       {pki.trusted.length === 0 ? (
                         <p>{t(lang, 'comms.security.empty')}</p>
                       ) : (
                         <ul>
                           {pki.trusted.map((c) => (
-                            <li key={c.file} data-testid={`comms-cert-trusted-${c.thumbprint}`}>
+                            <li key={c.file} data-testid={`comms-cert-trusted-${c.thumbprint}`} className="flex flex-wrap items-center gap-2 border-b border-line py-2">
                               {c.subject} ({c.thumbprint.slice(0, 16)}…)
                               <Button variant="danger-outline"
                                 onClick={() => {
@@ -671,13 +688,13 @@ export function Communications({ lang }: { lang: Lang }) {
                           ))}
                         </ul>
                       )}
-                      <h3>{t(lang, 'comms.security.rejected')}</h3>
+                      <h3 className={sectionTitleClassName}>{t(lang, 'comms.security.rejected')}</h3>
                       {pki.rejected.length === 0 ? (
                         <p>{t(lang, 'comms.security.empty')}</p>
                       ) : (
                         <ul>
                           {pki.rejected.map((c) => (
-                            <li key={c.file} data-testid={`comms-cert-rejected-${c.thumbprint}`}>
+                            <li key={c.file} data-testid={`comms-cert-rejected-${c.thumbprint}`} className="flex flex-wrap items-center gap-2 border-b border-line py-2">
                               {c.subject} ({c.thumbprint.slice(0, 16)}…)
                               <Button
                                 onClick={() => {
@@ -733,9 +750,9 @@ function PlcsimCard({ lang, adapter, busy, onCpu, onUpdateTags, onReconnect }: A
   return (
     <article
       data-testid={`comms-plcsim-card-${id}`}
-      className="border border-line p-2"
+      className="rounded-xl border border-line bg-surface-2 p-4"
     >
-      <h3>
+      <h3 className={sectionTitleClassName}>
         {t(lang, 'comms.plcsim.title')}
         {adapter !== undefined ? ` — ${adapter.id}` : ''}
       </h3>
@@ -833,9 +850,9 @@ function S7Card({ lang, adapter, busy, onReconnect }: AdapterCardProps) {
   return (
     <article
       data-testid={`comms-s7-card-${id}`}
-      className="border border-line p-2"
+      className="rounded-xl border border-line bg-surface-2 p-4"
     >
-      <h3>
+      <h3 className={sectionTitleClassName}>
         {t(lang, 'comms.s7.title')}
         {adapter !== undefined ? ` — ${adapter.id}` : ''}
       </h3>
