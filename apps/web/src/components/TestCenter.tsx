@@ -25,6 +25,22 @@ import {
   statusTone,
 } from '../test-center.js';
 import { Button } from '../ui/Button.js';
+import {
+  inputClassName,
+  labelClassName,
+  pageTitleClassName,
+  sectionTitleClassName,
+  selectClassName,
+  textareaClassName,
+  toolbarClassName,
+} from '../ui/Field.js';
+import { DensityToggle, densityCellClass, type TableDensity } from '../ui/DensityToggle.js';
+import {
+  legacyRowClass,
+  legacyTableClass,
+  legacyTableWrapClass,
+  legacyThClass,
+} from '../ui/InfoChip.js';
 
 /** Suite demo mặc định (M3 §12.2: 26 C&E + 7 file motor + 1 manual). */
 const DEMO_FILES = [
@@ -60,6 +76,9 @@ export function TestCenter({
   const testProgress = snap.testProgress;
   const kiosk = snap.kiosk;
   const [filesText, setFilesText] = useState(DEMO_FILES);
+  const [density, setDensity] = useState<TableDensity>('comfortable');
+  const cellPad = densityCellClass(density);
+  const tdClass = `border-b border-line align-middle ${cellPad}`;
   const [grep, setGrep] = useState(initialGrep ?? '');
   const notifiedRef = useRef(false);
   const [tag, setTag] = useState('');
@@ -164,48 +183,50 @@ export function TestCenter({
 
   return (
     <div className="flex flex-1 flex-col gap-3 overflow-auto p-4" data-testid="test-center">
-      <h2 className="text-lg font-bold">{t(lang, 'test.title')}</h2>
-      <label className="flex flex-col gap-1">
+      <h2 className={pageTitleClassName}>{t(lang, 'test.title')}</h2>
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm">
+      <label className="flex flex-col gap-1 font-semibold" htmlFor="test-files">
         <span>{t(lang, 'test.files')}</span>
         <textarea
+          id="test-files"
           data-testid="test-files"
           value={filesText}
           onChange={(e) => { setFilesText(e.target.value); }}
           rows={5}
-          className="border border-line p-1 font-mono text-sm bg-surface"
+          className={`${textareaClassName} font-mono text-sm`}
         />
         <span className="text-sm text-muted">{t(lang, 'test.filesHint')}</span>
       </label>
-      <div className="flex flex-wrap gap-3">
-        <label>
+      <div className={toolbarClassName}>
+        <label className={labelClassName} htmlFor="test-grep">
           {t(lang, 'test.grep')}:{' '}
           <input
-            data-testid="test-grep"
+            id="test-grep" data-testid="test-grep"
             value={grep}
             onChange={(e) => { setGrep(e.target.value); }}
-            className="border border-line p-1 bg-surface"
+            className={inputClassName}
           />
         </label>
-        <label>
+        <label className={labelClassName} htmlFor="test-tag">
           {t(lang, 'test.tag')}:{' '}
           <input
-            data-testid="test-tag"
+            id="test-tag" data-testid="test-tag"
             value={tag}
             onChange={(e) => { setTag(e.target.value); }}
-            className="border border-line p-1 bg-surface"
+            className={inputClassName}
           />
         </label>
-        <label>
+        <label className={labelClassName} htmlFor="test-seed">
           {t(lang, 'test.seed')}:{' '}
           <input
-            data-testid="test-seed"
+            id="test-seed" data-testid="test-seed"
             value={seed}
             onChange={(e) => { setSeed(e.target.value); }}
-            className="w-20 border border-line p-1 bg-surface"
+            className={`${inputClassName} w-20`}
           />
         </label>
-        <label>
-          <input
+        <label className={labelClassName}>
+          <input className="h-5 w-5 shrink-0"
             data-testid="test-failfast"
             type="checkbox"
             checked={failFast}
@@ -222,8 +243,9 @@ export function TestCenter({
           {running ? t(lang, 'test.running') : t(lang, 'test.run')}
         </Button>
       </div>
+      </div>
       {error !== null && (
-        <p data-testid="test-error" className="text-err">
+        <p data-testid="test-error" className="rounded-lg border border-notice-error-border bg-notice-error-bg p-3 font-semibold text-notice-error-fg" role="alert">
           {error}
         </p>
       )}
@@ -245,18 +267,22 @@ export function TestCenter({
       )}
       {results !== null && (
         <>
-          <p data-testid="test-summary">
+          <p data-testid="test-summary" className="font-semibold" role="status">
             {t(lang, 'test.summary')}: {String(results.summary.total)} test — PASS{' '}
             {String(results.summary.pass)} · FAIL {String(results.summary.fail)} · ERROR{' '}
             {String(results.summary.error)} · SKIP {String(results.summary.skip)} · UNBOUND{' '}
             {String(results.summary.unbound)} · NOT_RUN {String(results.summary.notRun)}
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className={toolbarClassName}>
+            <label className={labelClassName} htmlFor="test-status-filter">
+              {t(lang, 'test.status.all')}
+            </label>
             <select
+              id="test-status-filter"
               data-testid="test-status-filter"
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value as TestStatus | 'all'); }}
-              className="border border-line p-1 bg-surface"
+              className={selectClassName}
             >
               <option value="all">{t(lang, 'test.status.all')}</option>
               {(['PASS', 'FAIL', 'ERROR', 'SKIP', 'UNBOUND', 'NOT_RUN'] as const).map((s) => (
@@ -265,12 +291,16 @@ export function TestCenter({
                 </option>
               ))}
             </select>
+            <label className={labelClassName} htmlFor="test-filter">
+              {t(lang, 'test.filter.placeholder')}
+            </label>
             <input
+              id="test-filter"
               data-testid="test-filter"
               value={query}
               onChange={(e) => { setQuery(e.target.value); }}
               placeholder={t(lang, 'test.filter.placeholder')}
-              className="border border-line p-1 bg-surface"
+              className={inputClassName}
             />
             <Button
               data-testid="test-report"
@@ -285,12 +315,16 @@ export function TestCenter({
               </a>
             )}
           </div>
-          <table className="w-full border-collapse text-sm">
+          <div className="flex justify-end">
+            <DensityToggle lang={lang} value={density} onChange={setDensity} testIdPrefix="test" />
+          </div>
+          <div className={legacyTableWrapClass} tabIndex={0} role="region" aria-label={t(lang, 'test.title')}>
+          <table className={legacyTableClass}>
             <thead>
               <tr>
-                <th className="border-b text-left">ID</th>
-                <th className="border-b text-left">Title</th>
-                <th className="border-b text-left">Status</th>
+                <th className={legacyThClass}>ID</th>
+                <th className={legacyThClass}>Title</th>
+                <th className={legacyThClass}>Status</th>
               </tr>
             </thead>
             <tbody>
@@ -299,15 +333,16 @@ export function TestCenter({
                   key={test.id}
                   data-testid={`test-row-${test.id}`}
                   onClick={() => { setSelectedId(test.id); }}
-                  className={`cursor-pointer ${selectedId === test.id ? 'bg-surface-2' : ''}`}
+                  className={`${legacyRowClass} cursor-pointer ${selectedId === test.id ? 'bg-row-selected font-semibold' : ''}`}
                 >
-                  <td className="font-mono">{test.id}</td>
-                  <td>{test.title}</td>
-                  <td className={statusTone(test.status)}>{test.status}</td>
+                  <td className={tdClass}>{test.id}</td>
+                  <td className={tdClass}>{test.title}</td>
+                  <td className={`${tdClass} ${statusTone(test.status)}`}>{test.status}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           {selected !== null && jobId !== null && (
             <TestDetail test={selected} jobId={jobId} lang={lang} />
           )}
@@ -317,7 +352,7 @@ export function TestCenter({
         <p className="text-muted">{t(lang, 'test.noResults')}</p>
       )}
       {!kiosk && (
-        <div className="border-t pt-2">
+        <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
           <Button variant="ghost"
             data-testid="test-yaml-toggle"
             onClick={() => {
@@ -344,8 +379,8 @@ export function TestCenter({
 /** Chi tiết một test: kỳ vọng + biểu đồ bằng chứng từng kỳ vọng. */
 function TestDetail({ test, jobId, lang }: { test: TestResultWire; jobId: string; lang: Lang }) {
   return (
-    <div data-testid="test-detail" className="border-t pt-2">
-      <h3 className="font-bold">
+    <div data-testid="test-detail" className="rounded-xl border border-line bg-surface p-4 shadow-sm">
+      <h3 className={sectionTitleClassName}>
         {t(lang, 'test.detail')}: {test.id} — {test.title}
       </h3>
       {test.error !== undefined && (
