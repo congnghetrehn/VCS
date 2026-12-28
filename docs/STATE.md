@@ -10381,7 +10381,7 @@ crusher 0/30/ngữ nghĩa FAT-baseline-audit, không sửa dữ liệu học
 kit bản mới (kit m6-signed cũ hơn 5 điểm trên), e2e journey 5 lỗi
 trên trình duyệt thật.
 
-## 101. P6.7.4 UX legacy đợt 2 — PLC/Plant/Comms/Test/HMI + OQ-704/708/709 (2026-12-28, implementer xong local, chờ gate độc lập)
+## 101. P6.7.4 UX legacy đợt 2 — PLC/Plant/Comms/Test/HMI + OQ-704/708/709 (2026-12-28, gate độc lập FULL PASS, chờ CI/PR/merge/kit)
 
 Anh Tiến chốt A hết Q1–Q3 2026-12-28 15:21 +07 (nguyên văn
 docs/plans/P6.7.4.md/mục 8): trọn 5 cụm legacy + OQ-704/708/709
@@ -10400,7 +10400,7 @@ trang/mục + toolbar + row-button (viền/nền/shadow, vùng bấm
 DensityToggle thêm cho Watch PLC + Test Center. Kiểm kê sau:
 PLC 1 select/3 input/1 table, Plant 6/3/1, Comms 5/4/0,
 Test 1/5/1 + 1 textarea, HmiDesigner 3/9/0, HmiView 1/1/0 —
-toàn bộ về hệ Field (77 lượt dùng class Field ở 6 file chính);
+toàn bộ về hệ Field;
 inline style còn lại đều dữ liệu runtime (Comms virtualizer 3,
 Test progress 1, HmiDesigner canvas transform/tọa độ ISA-101
 8, có comment Q2 tại canvas). Raw button ngân sách giữ 23.
@@ -10416,7 +10416,7 @@ keywords RouteEntry, palette khớp C&E/ma tran/cause effect ra
 modules/index vi/en + e2e Ctrl+K. OQ-708 đóng: snapshot
 restore/delete + HMI Symbols/Trends/OperatorLog delete dùng
 ConfirmDialog, hủy/Esc hiện notice role=status không im
-lặng; window.confirm còn 9 chỗ giữ có lý do (đồng bộ
+lặng; window.confirm còn 10 call trong 9 file giữ có lý do (đồng bộ
 confirmLeave/PWA + ngoài phạm vi), danh sách
 docs/plans/P6.7.4.md/mục 10. OQ-709 đóng: End giữ ARIA, gốc
 kép heading nạp lười + skeleton aria-busy nhận focus rồi bị
@@ -10443,8 +10443,16 @@ check:tutorial xanh (281 dòng, 57 ảnh).
 **ĐÃ CHẠY (implementer):** lint/typecheck/depcheck/unit liên
 quan trước mỗi commit exit 0; e2e journey 3 passed, probe
 snapshot 1 passed; check:tutorial exit 0; build web exit 0.
-**CHƯA CHẠY:** gate độc lập FULL bản sao sạch, CI, Windows
-dispatch 8/8, đóng kit training (coordinator); full unit/
-integration/bench/baseline hash/Problems golden chính thức
-thuộc gate — Problems crusher trong ảnh/journey vẫn
-0 error/30 warning.
+**ĐÃ CHẠY (gate độc lập bản sao sạch exact tip, 1 vòng):**
+lint/typecheck/depcheck/build/review:cheats/check:tutorial/
+contrast 462 cặp AA/i18n/parity exit 0; unit 7573 passed/
+2 skipped (478 file), integration 55/2; baseline hash 3 mẫu
+khớp ghim m6-baseline-hashes; Problems golden 0/30; e2e
+journey 3/3 + snapshot probe 1/1 + liên quan 22/22; probe
+Ctrl+K/bàn phím/ConfirmDialog/mật độ/diff audit đạt. Gate
+bắt 1 phát hiện ngoài diff: dirty PLC mất nội dung chưa lưu
+im lặng khi chuyển tab (có sẵn ở base, DirtyGuards chưa
+view nào register) — mở docs/open-questions.md/OQ-712,
+không chặn merge đợt 2. **CHƯA CHẠY:** CI exact head +
+Windows dispatch 8/8, đóng kit training, e2e full suite
+(CI chạy trọn), bench.
