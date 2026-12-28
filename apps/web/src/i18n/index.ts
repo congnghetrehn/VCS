@@ -603,6 +603,7 @@ export const I18N_KEYS = [
   'ui.badge.idle',
   'ui.confirm.cancel',
   'ui.confirm.confirm',
+  'ui.confirm.cancelled',
   'ui.diag.filter',
   'ui.diag.all',
   'ui.diag.empty',

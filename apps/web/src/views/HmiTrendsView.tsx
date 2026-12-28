@@ -27,6 +27,7 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
 import { Button } from '../ui/Button.js';
+import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { inputClassName } from '../ui/Field.js';
 import { cursorValues, liveWindow } from './trend-core.js';
 
@@ -310,9 +311,10 @@ export default function HmiTrendsView(props: RouteViewProps) {
     }, 'image/png');
   };
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const doDelete = async (): Promise<void> => {
     if (deleteReason.trim() === '') return;
-    if (!window.confirm(t(lang, 'hmi.trend.deleteConfirm'))) return;
+    setConfirmDelete(false);
     setError(null);
     setNotice(null);
     try {
@@ -660,7 +662,7 @@ export default function HmiTrendsView(props: RouteViewProps) {
               <Button
                 lang={lang} variant="danger" data-testid="trend-delete-button"
                 disabled={deleteReason.trim() === '' || (!deleteByRetention && deleteBeforeMs === '')}
-                onClick={() => { void doDelete(); }}
+                onClick={() => { if (deleteReason.trim() !== '') setConfirmDelete(true); }}
               >
                 {t(lang, 'hmi.trend.delete')}
               </Button>
@@ -668,6 +670,19 @@ export default function HmiTrendsView(props: RouteViewProps) {
           )}
         </>
       )}
+      <ConfirmDialog
+        open={confirmDelete}
+        lang={lang}
+        danger
+        title={t(lang, 'hmi.trend.delete')}
+        body={t(lang, 'hmi.trend.deleteConfirm')}
+        confirmLabel={t(lang, 'hmi.trend.delete')}
+        onCancel={() => {
+          setConfirmDelete(false);
+          setNotice(t(lang, 'ui.confirm.cancelled'));
+        }}
+        onConfirm={() => { void doDelete(); }}
+      />
     </section>
   );
 }

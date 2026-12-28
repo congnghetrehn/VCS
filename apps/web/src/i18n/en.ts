@@ -600,6 +600,7 @@ export const en: Dict = {
   'ui.badge.idle': 'Idle',
   'ui.confirm.cancel': 'Cancel',
   'ui.confirm.confirm': 'Confirm',
+  'ui.confirm.cancelled': 'Confirmation cancelled — nothing was changed.',
   'ui.diag.filter': 'Filter by severity',
   'ui.diag.all': 'All',
   'ui.diag.empty': 'No diagnostics.',

@@ -16,6 +16,7 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
 import { Button } from '../ui/Button.js';
+import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { inputClassName } from '../ui/Field.js';
 import { SymbolPreview } from './hmi-shared.js';
 
@@ -107,9 +108,10 @@ export default function HmiSymbolsView(props: RouteViewProps) {
     }
   };
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const doDelete = async (): Promise<void> => {
     if (selected === undefined) return;
-    if (!window.confirm(t(lang, 'hmi.sym.deleteConfirm'))) return;
+    setConfirmDelete(false);
     setError(null);
     setNotice(null);
     try {
@@ -225,7 +227,7 @@ export default function HmiSymbolsView(props: RouteViewProps) {
                 {t(lang, 'hmi.sym.save')}
               </Button>
               <Button variant="danger" lang={lang} data-testid="hmi-sym-delete" disabled={!canEdit}
-                onClick={() => { void doDelete(); }}>
+                onClick={() => { setConfirmDelete(true); }}>
                 {t(lang, 'hmi.sym.delete')}
               </Button>
             </div>
@@ -305,6 +307,19 @@ export default function HmiSymbolsView(props: RouteViewProps) {
           </Button>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmDelete}
+        lang={lang}
+        danger
+        title={t(lang, 'hmi.sym.delete')}
+        body={t(lang, 'hmi.sym.deleteConfirm')}
+        confirmLabel={t(lang, 'hmi.sym.delete')}
+        onCancel={() => {
+          setConfirmDelete(false);
+          setNotice(t(lang, 'ui.confirm.cancelled'));
+        }}
+        onConfirm={() => { void doDelete(); }}
+      />
     </section>
   );
 }

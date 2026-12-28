@@ -600,6 +600,7 @@ export const vi: Dict = {
   'ui.badge.idle': 'Chờ',
   'ui.confirm.cancel': 'Hủy',
   'ui.confirm.confirm': 'Xác nhận',
+  'ui.confirm.cancelled': 'Đã hủy xác nhận — không có thay đổi nào.',
   'ui.diag.filter': 'Lọc theo mức',
   'ui.diag.all': 'Tất cả',
   'ui.diag.empty': 'Không có diagnostic nào.',
