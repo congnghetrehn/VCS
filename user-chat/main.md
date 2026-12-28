@@ -6333,3 +6333,36 @@ Log tới thời điểm 2026-12-21 09:24 +07.
 ---
 Log tới thời điểm 2026-12-23 19:43 +07.
 ---
+
+---
+
+## 2026-12-28 15:19 +07 — Anh chốt hướng P6.7.4 đợt 2 UX legacy
+
+**Anh Tiến:** Chốt triển khai P6.7.4 đợt 2 UX legacy, em trình plan + 3 câu tầng C
+
+**Em Charmy:** Trình plan đợt 2 gồm PLC/Plant/Comms/Test/HMI legacy + OQ-704/708/709, giữ logic/route/testid/API, dùng component đợt 1, journey e2e + axe/contrast + Help/tutorial screenshot, gate độc lập FULL + PR + merge develop khi CI xanh, không chạm main. Ba câu tầng C đề xuất A hết: Q1 trọn 5 cụm một phase (B tách HMI), Q2 HMI chỉ chrome/panel/toolbar/dialog giữ canvas + màu ISA-101 runtime, Q3 phê duyệt gộp + đóng kit training mới sau merge + chụp lại screenshot tutorial chương 13/17 trong cùng PR. Chờ anh chốt.
+
+---
+Log tới thời điểm 2026-12-28 15:19 +07.
+
+---
+
+## 2026-12-28 15:21 +07 — Anh chốt A hết Q1–Q3, khởi động P6.7.4 đợt 2
+
+**Anh Tiến:** Chốt A hết Q1–Q3, em triển khai P6.7.4 đợt 2 luôn
+
+**Em Charmy:** Đã khởi động coordinator triển khai trọn phase theo phê duyệt gộp: kiểm kê + plan docs/plans/P6.7.4.md mục đợt 2, implement PLC/Plant/Comms/Test/HMI + OQ-704/708/709, journey e2e/axe/contrast/bàn phím, screenshot Help/tutorial gồm chương 13/17, gate độc lập FULL bản sao sạch, PR + CI + Windows dispatch 8/8, merge develop, đóng kit training mới windowsVerified:false. Báo tiến độ khoảng 25 phút/lần, lỗi báo ngay. Main không chạm.
+
+---
+Log tới thời điểm 2026-12-28 15:21 +07.
+
+---
+
+## 2026-12-28 15:23 +07 — Anh xác nhận lại branch/tip P6.7.4 đợt 2
+
+**Anh Tiến:** Xác nhận: branch m6/p6.7.4-ux-legacy-2 tip 3d6d81f34c92, triển khai + gate FULL + PR + merge develop khi CI xanh + đóng kit
+
+**Em Charmy:** Đã tiếp tục coordinator từ worktree ~/.cache/wt-p674-2 đúng branch/tip đã xác nhận, trọn phạm vi A hết Q1–Q3, báo tiến độ khoảng 25 phút/lần.
+
+---
+Log tới thời điểm 2026-12-28 15:23 +07.
