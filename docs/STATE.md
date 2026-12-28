@@ -10380,3 +10380,71 @@ crusher 0/30/ngữ nghĩa FAT-baseline-audit, không sửa dữ liệu học
 (coordinator), chụp lại screenshot tutorial chương 13/17 + đóng
 kit bản mới (kit m6-signed cũ hơn 5 điểm trên), e2e journey 5 lỗi
 trên trình duyệt thật.
+
+## 101. P6.7.4 UX legacy đợt 2 — PLC/Plant/Comms/Test/HMI + OQ-704/708/709 (2026-12-28, implementer xong local, chờ gate độc lập)
+
+Anh Tiến chốt A hết Q1–Q3 2026-12-28 15:21 +07 (nguyên văn
+docs/plans/P6.7.4.md/mục 8): trọn 5 cụm legacy + OQ-704/708/709
+một phase; HMI chỉ chrome/panel/toolbar/dialog giữ
+canvas/kéo-thả/màu ISA-101; gate độc lập FULL + PR + merge khi
+CI xanh/Windows 8/8 + đóng kit training mới
+windowsVerified:false + chụp lại screenshot tutorial chương
+13/17 trong PR này (coordinator giữ gate/PR/merge/kit).
+
+Chỉ lớp trình bày, giữ logic/route/data-testid/API/ngữ nghĩa;
+không schema/quyền vai/FAT/hash baseline. Hệ dùng chung
+ui/Field.tsx bổ sung input/select/textarea/label + tiêu đề
+trang/mục + toolbar + row-button (viền/nền/shadow, vùng bấm
+≥44 px, trạng thái chọn nền/chữ đậm/aria); bảng tái dùng hệ
+đợt 1 (header dính, kẻ hàng, hover, wrap cuộn focus được),
+DensityToggle thêm cho Watch PLC + Test Center. Kiểm kê sau:
+PLC 1 select/3 input/1 table, Plant 6/3/1, Comms 5/4/0,
+Test 1/5/1 + 1 textarea, HmiDesigner 3/9/0, HmiView 1/1/0 —
+toàn bộ về hệ Field (77 lượt dùng class Field ở 6 file chính);
+inline style còn lại đều dữ liệu runtime (Comms virtualizer 3,
+Test progress 1, HmiDesigner canvas transform/tọa độ ISA-101
+8, có comment Q2 tại canvas). Raw button ngân sách giữ 23.
+Một primary mỗi vùng hành động chính (PLC Lưu, Test chạy
+suite, HMI Publish/Create, Plant theo tab); danger-outline
+tách vùng cho xóa. Ảnh trước/sau 1440×900 server thật crusher:
+~/workspace/p674-2-before/ và ~/workspace/p674-2-after/
+(ngoài repo).
+
+OQ-704 đóng: 8 route legacy titleKey riêng legacy.route.* +
+keywords RouteEntry, palette khớp C&E/ma tran/cause effect ra
+"Ma trận C&E (legacy)" phân biệt Design review; unit
+modules/index vi/en + e2e Ctrl+K. OQ-708 đóng: snapshot
+restore/delete + HMI Symbols/Trends/OperatorLog delete dùng
+ConfirmDialog, hủy/Esc hiện notice role=status không im
+lặng; window.confirm còn 9 chỗ giữ có lý do (đồng bộ
+confirmLeave/PWA + ngoài phạm vi), danh sách
+docs/plans/P6.7.4.md/mục 10. OQ-709 đóng: End giữ ARIA, gốc
+kép heading nạp lười + skeleton aria-busy nhận focus rồi bị
+gỡ; useRouteFocus chờ heading thật (MutationObserver ≤3 s,
+chỉ khi focus BODY), focusRouteHeading bỏ skeleton; e2e
+End/Home/Arrow activeElement là H1 route, không BODY.
+
+Journey e2e mới p674-legacy2-journey.spec.ts (cổng 4223, bản
+sao crusher): 3 test đi thật PLC→Plant→Comms→Test (chạy suite
+PASS thật)→HMI designer (tạo màn thật), Ctrl+K C&E, End/Home/
+Arrow; axe 0 serious/critical 5 màn; mọi control hiện có
+nhãn. Journey bắt 3 lỗi thật đã sửa: Monaco chưa aria-label,
+skeleton focus OQ-709, canvas HMI aria-label không role
+(axe aria-prohibited-attr serious → role=region). Probe
+snapshot OQ-708 e2e PASS. Screenshot tutorial chụp lại
+1440×900: ch04 model-equipment, ch06 controller-code/
+adapters, ch11 hmi-screens/designer, ch13 verify-library
+(nhãn phase sau M6) + verify-dashboard (Pass-rate 100.0% sau
+Run gate thật), ch17 fat-session-signed (phiên
+FAT-CRUSHER-TRAINING signed thật 6/6 bước · bắt buộc 5/5);
+caption bỏ ghi chú ảnh cũ, changelog phụ lục G,
+check:tutorial xanh (281 dòng, 57 ảnh).
+
+**ĐÃ CHẠY (implementer):** lint/typecheck/depcheck/unit liên
+quan trước mỗi commit exit 0; e2e journey 3 passed, probe
+snapshot 1 passed; check:tutorial exit 0; build web exit 0.
+**CHƯA CHẠY:** gate độc lập FULL bản sao sạch, CI, Windows
+dispatch 8/8, đóng kit training (coordinator); full unit/
+integration/bench/baseline hash/Problems golden chính thức
+thuộc gate — Problems crusher trong ảnh/journey vẫn
+0 error/30 warning.
