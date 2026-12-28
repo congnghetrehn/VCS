@@ -45,8 +45,8 @@ function ph(
 // WS v1 không remount khi chuyển view (P6.0.5).
 const legacyLoader = new LazyLoader(() => import('../views/LegacyRouteView.js'));
 
-function legacyRoute(path: string, titleKey: string) {
-  return { path, title: i18nText(titleKey), load: legacyLoader };
+function legacyRoute(path: string, titleKey: string, keywords: readonly string[]) {
+  return { path, title: i18nText(titleKey), keywords, load: legacyLoader };
 }
 
 const VIEW_DATA: readonly Role[] = ['engineer', 'witness', 'instructor'];
@@ -116,15 +116,15 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('intake.title'),
         load: new LazyLoader(() => import('../views/DataIntakeView.js')),
       },
-      legacyRoute('/p/:p/data/io', 'module.data'),
-      legacyRoute('/p/:p/data/import', 'module.data'),
+      legacyRoute('/p/:p/data/io', 'legacy.route.tags', ['tags', 'io list', 'danh sach tag', 'legacy']),
+      legacyRoute('/p/:p/data/import', 'legacy.route.import', ['import', 'io list', 'nhap du lieu', 'legacy']),
       ph('/p/:p/data/equipment', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/plant'),
       {
         path: '/p/:p/data/topology',
         title: i18nText('topology.title'),
         load: new LazyLoader(() => import('../views/DataTopologyView.js')),
       },
-      legacyRoute('/p/:p/data/ce', 'module.data'),
+      legacyRoute('/p/:p/data/ce', 'legacy.route.ce', ['c&e', 'ma tran', 'cause', 'effect', 'cause effect', 'legacy']),
       ph('/p/:p/data/requirements', 'module.data', 'P6.1.2', 'shell.next.data'),
       {
         path: '/p/:p/data/consistency',
@@ -163,7 +163,7 @@ export const MODULES: readonly WorkspaceModule[] = [
       },
     ],
     routes: [
-      legacyRoute('/p/:p/model/equipment', 'module.model'),
+      legacyRoute('/p/:p/model/equipment', 'legacy.route.plant', ['plant', 'equipment', 'thiet bi', 'mo hinh', 'legacy']),
       {
         path: '/p/:p/model/process',
         title: i18nText('process.title'),
@@ -184,7 +184,7 @@ export const MODULES: readonly WorkspaceModule[] = [
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('controller/code'),
     routes: [
-      legacyRoute('/p/:p/controller/code', 'module.controller'),
+      legacyRoute('/p/:p/controller/code', 'legacy.route.plc', ['plc', 'scl', 'code', 'chuong trinh', 'legacy']),
       ph(
         '/p/:p/controller/viewer',
         'module.controller',
@@ -192,8 +192,8 @@ export const MODULES: readonly WorkspaceModule[] = [
         'shell.next.controller',
         '/legacy/plc',
       ),
-      legacyRoute('/p/:p/controller/import', 'module.controller'),
-      legacyRoute('/p/:p/controller/adapters', 'module.controller'),
+      legacyRoute('/p/:p/controller/import', 'legacy.route.tia', ['tia', 'import', 'simaticml', 'legacy']),
+      legacyRoute('/p/:p/controller/adapters', 'legacy.route.comms', ['comms', 'gateway', 'opc ua', 'modbus', 's7', 'adapter', 'legacy']),
       ph('/p/:p/controller/capabilities', 'module.controller', 'P6.5.7', 'shell.next.controller'),
       ph('/p/:p/controller/*', 'module.controller', 'M6.5', 'shell.next.controller', '/legacy/plc'),
     ],
@@ -378,6 +378,7 @@ export const MODULES: readonly WorkspaceModule[] = [
       {
         path: '/p/:p/hmi/screens',
         title: i18nText('hmi.ws.title'),
+        keywords: ['hmi', 'legacy', 'man hinh', 'screen', 'designer'],
         load: new LazyLoader(() => import('../views/HmiWorkspaceView.js')),
       },
       {
@@ -538,7 +539,7 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('verify.builder.title'),
         load: new LazyLoader(() => import('../views/VerifyBuilderView.js')),
       },
-      legacyRoute('/p/:p/verify/test-center', 'module.verify'),
+      legacyRoute('/p/:p/verify/test-center', 'legacy.route.test', ['test center', 'test', 'suite', 'legacy']),
       {
         path: '/p/:p/verify/tests',
         title: i18nText('verify.tests.title'),
