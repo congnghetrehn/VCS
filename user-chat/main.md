@@ -6411,3 +6411,12 @@ Tiến độ OQ-712 (~72 phút): gate bản sao sạch đã qua tới check-bund
 
 ## 2026-12-30 11:02 +07 — Charmy_03
 Tiến độ OQ-712 (~97 phút): gate unit 7.574 passed/2 skipped, integration 55/2, e2e probe+journey 10/10; đang e2e full, có 3 lỗi đỏ chưa triage: E7.3 offline, E7.4 /api cache, HMI workspace/symbol/operator log P6.4.3. Coordinator sẽ phân loại flake/lỗi thật, chạy lại riêng hoặc sửa. Chưa push/PR/CI, develop vẫn 54bcc1fa.
+
+## 2026-12-30 11:28 +07 — Charmy_03
+Tiến độ OQ-712 (~123 phút): e2e full đang ở test ~110, thêm lỗi đỏ thứ 4: full-flow §12.4 #9 import→bindings→generate→run→matrix→report (2.0m), ngoài 3 lỗi E7.3/E7.4/HMI đã báo. Chưa verdict gate, chưa rõ flake/đỏ thật; gate xong sẽ rerun riêng phân biệt. Chưa PR/CI, develop vẫn 54bcc1fa.
+
+## 2026-12-30 11:54 +07 — Charmy_03
+Tiến độ OQ-712 (~2 giờ 29 phút): gate vòng 1 verdict FAIL 2 lỗi thật (CI e2e sẽ đỏ) trên tip ba1d9f28; đã sửa commit 55ad8750 (savedYaml sau Apply bindings, e2e symbols import lần 2). Đang chờ gate vòng 2 trên tip mới. Chưa PR/CI, develop vẫn 54bcc1fa.
+
+## 2026-12-30 12:18 +07 — Charmy_03
+Tiến độ OQ-712 (~2 giờ 53 phút): sau commit sửa 55ad8750 lúc 11:40, ~37 phút chưa thấy gate vòng 2 chạy, coordinator im lặng. Em đã nhắc coordinator tiếp tục ngay gate vòng 2 → push → PR → CI → merge, hoặc báo rõ đang bị chặn ở đâu. Chưa PR/CI, develop vẫn 54bcc1fa.
