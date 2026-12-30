@@ -6441,3 +6441,9 @@ Chốt phương án lai của em: phase thường gate delta + CI full trước 
 
 ## 2026-12-30 13:39 +07 — Charmy_03
 Dạ, em ghi nhận rồi ạ. Chính sách gate lai hiệu lực ngay sau khi OQ-712 merge develop: phase thường gate delta + CI full trước merge; gate FULL local ở Gx.x/cuối phase lớn/chạm lõi/đóng kit. Em đã ghi vào quy định vận hành của em, và sau khi P6.7.6 merge sẽ đưa vào docs repo để thành quy định dự án chính thức — không thêm commit vào phase đang gate kẻo invalid tip.
+
+## 2026-12-30 13:57 +07 — Charmy_03
+Tiến độ OQ-712 (~4 giờ 32 phút): e2e vòng 2 tới 103/116, đỏ 4: E7.2/E7.3/E7.4 e7.spec + shell chuyển route cached median ≤300ms. Chưa phân loại flake/đỏ thật. Chưa push/PR/CI, develop vẫn 54bcc1fa.
+
+## 2026-12-30 14:23 +07 — Charmy_03
+Tiến độ OQ-712 (~4 giờ 58 phút): gate vòng 2 xong (đỏ flake rerun xanh, probe lượt 4 xanh 14:15), PR #231 mở 14:16 head 55ad8750, CI check + integration ubuntu pass, test/e2e ubuntu pending, chưa job đỏ. Chờ CI xanh + Windows dispatch → merge develop.
