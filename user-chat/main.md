@@ -6453,3 +6453,9 @@ P6.7.6 sửa OQ-712 XONG, PR #231 merge develop d642fa92, CI exact head xanh + W
 
 ## 2026-12-30 15:04 +07 — Charmy_03
 Chính sách gate lai đã ghi vào AGENTS.md repo, PR #232 merge develop f1b3082e, CI xanh (Windows skipped docs-only). Gate delta docs exit 0.
+
+## 2026-12-30 19:53 +07 — Charmy_03
+Tracker cập nhật snapshot 30/12 (develop f1b3082e, OQ-712 đóng, OQ-713 mở, gate lai, chờ anh kiểm kit ux-legacy-2). Phát hiện tracker còn ghi sai _incoming/ chờ merge/main bb349a76 — em tự sửa luôn theo quy tắc tracker, không re-share link public.
+
+## 2026-12-30 19:55 +07 — Charmy_03
+Tracker đã sửa xong: _incoming/ ĐÃ XONG PR #230, main 28203aee mọi chỗ, bỏ khỏi chờ anh. Link public vẫn bản cũ (không re-share).
