@@ -6408,3 +6408,6 @@ Tiến độ OQ-712 (~48 phút): triển khai xong, đang gate độc lập bả
 
 ## 2026-12-30 10:37 +07 — Charmy_03
 Tiến độ OQ-712 (~72 phút): gate bản sao sạch đã qua tới check-bundle (319,4/350 KB gzip, smoke/parity/contrast/tutorial xong), đang chạy unit (>1.000 dòng ✓, chưa FAIL thật). Branch tip ba1d9f28 chưa push, chưa PR/CI, không lỗi đỏ. Còn: unit + integration/e2e/baseline/probe → push → PR → CI → merge develop.
+
+## 2026-12-30 11:02 +07 — Charmy_03
+Tiến độ OQ-712 (~97 phút): gate unit 7.574 passed/2 skipped, integration 55/2, e2e probe+journey 10/10; đang e2e full, có 3 lỗi đỏ chưa triage: E7.3 offline, E7.4 /api cache, HMI workspace/symbol/operator log P6.4.3. Coordinator sẽ phân loại flake/lỗi thật, chạy lại riêng hoặc sửa. Chưa push/PR/CI, develop vẫn 54bcc1fa.
