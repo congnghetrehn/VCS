@@ -254,6 +254,8 @@
 - [98. P6.7.4 UX legacy đợt 1 — nav Tabs + Import 5 bước + Tags + C&E (2026-12-27, implementer xong local, chờ gate độc lập)](#98-p674-ux-legacy-đợt-1--nav-tabs--import-5-bước--tags--ce-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 - [99. Hotfix AF01 speed scale — twin đọc raw như % (2026-12-27, implementer xong local, chờ gate độc lập)](#99-hotfix-af01-speed-scale--twin-đọc-raw-như--2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 - [100. Hotfix P6.7.5 — 5 lỗi tutorial kit m6-signed (2026-12-27, implementer xong local, chờ gate độc lập)](#100-hotfix-p675--5-lỗi-tutorial-kit-m6-signed-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
+- [101. P6.7.4 UX legacy đợt 2 — PLC/Plant/Comms/Test/HMI + OQ-704/708/709 (2026-12-28, gate độc lập FULL PASS, chờ CI/PR/merge/kit)](#101-p674-ux-legacy-đợt-2--plcplantcommstesthmi--oq-704708709-2026-12-28-gate-độc-lập-full-pass-chờ-ciprmergekit)
+- [102. P6.7.6 dirty guard OQ-712 — không mất nội dung chưa lưu im lặng (2026-12-30, implementer xong local, chờ gate độc lập FULL + PR/merge, chưa đóng kit)](#102-p676-dirty-guard-oq-712--không-mất-nội-dung-chưa-lưu-im-lặng-2026-12-30-implementer-xong-local-chờ-gate-độc-lập-full--prmerge-chưa-đóng-kit)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -10456,3 +10458,53 @@ view nào register) — mở docs/open-questions.md/OQ-712,
 không chặn merge đợt 2. **CHƯA CHẠY:** CI exact head +
 Windows dispatch 8/8, đóng kit training, e2e full suite
 (CI chạy trọn), bench.
+
+## 102. P6.7.6 dirty guard OQ-712 — không mất nội dung chưa lưu im lặng (2026-12-30, implementer xong local, chờ gate độc lập FULL + PR/merge, chưa đóng kit)
+
+Anh Tiến chốt A hết Q1–Q3 2026-12-30 09:25 +07 (nguyên văn
+docs/plans/P6.7.6.md/mục 1): sửa trọn mọi view chưa lưu kiểm kê
+tìm thấy; chuyển màn lúc dirty hỏi ConfirmDialog "Ở lại" mặc
+định an toàn/"Bỏ thay đổi" tường minh, không tự lưu nháp lặng;
+gate FULL + PR + merge develop khi CI xanh + Windows 8/8, chưa
+đóng kit mới. Base head PR #229 `af882041`, branch
+`m6/p6.7.6-dirty-guard`.
+
+Nguyên nhân gốc OQ-712: DirtyGuards + Router.navigate hỏi
+confirmLeave (window.confirm đồng bộ) đã có từ P6.0.4 nhưng
+không view nào register. Sửa: confirmLeave bất đồng bộ qua
+ConfirmDialog ở App (focus "Ở lại", Esc = ở lại, điều hướng thứ
+hai lúc hộp thoại mở bị từ chối), hook `useDirtyGuard` dùng
+chung, `beforeunload` khi dirty (phủ đóng/refresh +
+window.location.assign còn lại). Nối 19 editor/wizard: PLC,
+Plant + params bulk, Comms, bindings C&E, Import I/O, Source
+import, Topology, Process Studio, Verify Builder, Alarm
+config, Verify Sequences, FAT Procedures, Twin
+mapping/behavior/yaml, HMI Trends, HMI Symbols, Run layout,
+wizard tạo dự án, Recording→Test. Không nối có lý do: HMI
+designer (autosave nháp localStorage khôi phục), Tags inline
+blur-commit, form tạo mới một bước, lọc/tìm kiếm/điều khiển
+chạy (kiểm kê docs/plans/P6.7.6.md/mục 3). Chuyển nội bộ cũng
+hỏi: PLC mở file khác, Plant chọn thiết bị, Sequences chọn
+sequence, Trends chọn trend. Bỏ thay đổi ở PLC reset store về
+bản đã lưu, không hỏi lại oan. Giữ logic/route/testid/API;
+không schema/quyền vai/FAT/hash/baseline. Back/forward
+(popstate) không chặn được — mở OQ-713.
+
+**ĐÃ CHẠY (implementer):** tái hiện trước sửa e2e
+p676-dirty-guard 3 failed đúng lỗi (dirty PLC bấm nav Plant
+không hộp thoại, mất im lặng); sau sửa 4 passed (PLC
+Ở lại/Esc/Bỏ thay đổi + không dirty đi thẳng, Ctrl+K, Plant
+signal, Topology Ctrl+K); e2e liên quan p674-legacy2-journey
++ p676 7 passed, data-topology + shell 10 passed/1 failed
+(perf chuyển route median 301–311 ms > ngưỡng 300 ms dưới tải
+VM load 4,13 — chạy lại riêng vẫn đỏ, chưa kết luận do diff,
+gate kiểm lại); unit router-core/store/legacy-routes/pwa
+53 passed; lint chunk apps/web sạch error sau khi gỡ
+returnValue deprecated (warning còn lại có sẵn), eslint file
+đã sửa exit 0, typecheck/depcheck exit 0, check:i18n 2925
+khóa khớp, check:tutorial 281 dòng khớp, build web exit 0.
+Tutorial chương 6 + changelog phụ lục G cập nhật, không chụp
+lại screenshot. **CHƯA CHẠY:** gate độc lập FULL bản sao sạch,
+CI exact head, Windows dispatch 8/8, e2e full suite, bench,
+baseline hash/Problems golden (gate chạy), đóng kit (Q3 chưa
+đóng). OQ-712 đóng, OQ-713 mở.

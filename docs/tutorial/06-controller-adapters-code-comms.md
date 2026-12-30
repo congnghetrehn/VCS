@@ -110,7 +110,13 @@ Crusher đang mở, server `--no-comms`, Problems 0/30.
    overload-ok hoặc mất feedback quá 3 s; reset chỉ xóa fault khi
    overload-ok đã trở lại. Hai file này giải thích mọi số đo chương
    8/10 — đọc chúng trước khi chạy là cách học đúng thứ tự. **Không
-   sửa, không bấm Lưu** trên mẫu.
+   sửa, không bấm Lưu** trên mẫu. Nếu bạn lỡ gõ sửa (nhãn file hiện
+   **(Chưa lưu)**) rồi chuyển tab/màn khác, VCS hỏi hộp thoại
+   **Thay đổi chưa lưu**: **Ở lại** (mặc định, Esc cũng vậy) giữ
+   nguyên nội dung đang sửa, **Bỏ thay đổi** mới rời màn và mất phần
+   chưa lưu — không còn mất im lặng (P6.7.6/OQ-712). Luật này áp cho
+   mọi editor có trạng thái chưa lưu (Plant, Comms, Topology,
+   Builder…), kể cả đóng/tải lại trang.
 
 3. Sang tab **TIA Import** (route
    `/p/crusher-sequence/controller/import`). Màn **TIA Import
