@@ -127,6 +127,8 @@ export interface SimStoreState {
   openPlcFile(path: string, content: string): void;
   setPlcContent(content: string): void;
   markPlcSaved(): void;
+  /** Bỏ sửa chưa lưu (dirty guard OQ-712): nội dung về bản đã lưu. */
+  discardPlcEdits(): void;
   setPlcDiagnostics(items: WsDiagnostic[]): void;
   setPlcWatch(refs: string[]): void;
   applyPlcValues(msg: PlcValuesMessage): void;
@@ -300,6 +302,12 @@ export const useSimStore = create<SimStoreState>()((set) => ({
   markPlcSaved() {
     const s = useSimStore.getState();
     set({ plcSavedContent: s.plcCurrentContent, plcDirty: false });
+    scheduleRender();
+  },
+
+  discardPlcEdits() {
+    const s = useSimStore.getState();
+    set({ plcCurrentContent: s.plcSavedContent, plcDirty: false });
     scheduleRender();
   },
 

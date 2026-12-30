@@ -9,6 +9,7 @@ import { useSimSnapshot } from '../store.js';
 import { t, type Lang } from '../i18n/index.js';
 import { YamlEditor } from './YamlEditor.js';
 import { Button } from '../ui/Button.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 const ceClient = createCeClient();
 
@@ -24,6 +25,9 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
   // Chưa nạp xong bindings.yaml thì cấm validate/lưu: yaml rỗng gửi đi
   // bị server từ chối 'body không hợp lệ' (race gate P6.3.3, e2e B72).
   const [loaded, setLoaded] = useState(false);
+  // Bản bindings.yaml đã nạp/lưu gần nhất — dirty guard (OQ-712) so
+  // nội dung đang sửa với bản này.
+  const [savedYaml, setSavedYaml] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +36,7 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
         const res = await ceClient.getBindings();
         if (!cancelled) {
           setYaml(res.yaml);
+          setSavedYaml(res.yaml);
           setLoaded(true);
         }
       } catch {
@@ -46,6 +51,8 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
       cancelled = true;
     };
   }, []);
+
+  useDirtyGuard('ce-bindings', loaded && yaml !== savedYaml);
 
   async function validate() {
     setBusy(true);
@@ -71,6 +78,7 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
     setMessage(null);
     try {
       await ceClient.saveBindings(yaml);
+      setSavedYaml(yaml);
       setMessage(t(lang, 'ce.bindingsSaved'));
     } catch (err) {
       setError(

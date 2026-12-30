@@ -16,6 +16,7 @@ import {
 import { t, type Lang } from '../i18n/index.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 interface DraftExpectation {
   key: string;
@@ -77,6 +78,15 @@ export function RecordingToTestWizard({
   const [savedRef, setSavedRef] = useState<{ path: string; testId: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
+  // Dirty guard (OQ-712): đã preview/sửa expectation mà chưa lưu
+  // test → rời màn phải hỏi.
+  useDirtyGuard(
+    'recording-to-test',
+    saved === '' &&
+      (result !== null ||
+        title !== '' ||
+        Object.values(faultMap).some((v) => v.trim() !== '')),
+  );
 
   useEffect(() => {
     void fetchRecordingEvents(recordingId, { kind: 'tag.write', limit: 200 })

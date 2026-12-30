@@ -61,6 +61,7 @@ import {
   type TwinRotateSpeedSample,
 } from './twin-core.js';
 import type { TwinSceneHandle } from './twin-scene.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 const TEMPLATE_YAML = [
   'kind: twinScene',
@@ -415,6 +416,18 @@ export default function TwinView(props: RouteViewProps) {
     setMappingDiagnostics([]);
     setMappingNotice(null);
   }, [selectedId]);
+
+  // Dirty guard (OQ-712): nháp mapping/behavior/yaml chưa ghi →
+  // rời màn phải hỏi, không mất im lặng.
+  useDirtyGuard(
+    'twin',
+    behaviorDraft.key !== '' ||
+      yamlDraft !== (dto?.yaml ?? '') ||
+      mappingDraft.equipment !== (selectedNodeForDraft?.equipment ?? '') ||
+      mappingDraft.tag !== (selectedNodeForDraft?.tag ?? '') ||
+      mappingDraft.alarmId !== (selectedNodeForDraft?.alarmId ?? '') ||
+      mappingDraft.unit !== (selectedNodeForDraft?.unit ?? ''),
+  );
 
   // Mount renderer: chỉ khi có scene + WebGL + không fallback.
   const sceneDto =

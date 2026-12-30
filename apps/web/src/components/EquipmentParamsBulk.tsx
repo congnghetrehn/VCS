@@ -21,6 +21,7 @@ import type { EquipmentInstance, ModelInfo, ParamField } from '../api/import.js'
 import { t, type Lang } from '../i18n/index.js';
 import { formatParamValue, parseParamValue } from '../plant-designer.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { useDirtyGuard } from '../router/router-react.js';
 import { DataTable } from '../ui/DataTable.js';
 import type { DataColumn } from '../ui/data-table-core.js';
 import { Button, IconButton } from '../ui/Button.js';
@@ -118,6 +119,8 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
     [equipment, edits, defaultsByModel],
   );
   const hasCellError = Object.values(draft).some((c) => c.error !== undefined);
+  // Dirty guard (OQ-712): còn ô draft chưa lưu → rời màn phải hỏi.
+  useDirtyGuard('plant-params-bulk', Object.keys(draft).length > 0);
 
   const setCell = (equipmentId: string, field: ParamField, raw: string): void => {
     const parsed = parseParamValue(field, raw);

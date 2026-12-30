@@ -5,12 +5,14 @@
 
 import {
   useEffect,
+  useRef,
   useSyncExternalStore,
   type AnchorHTMLAttributes,
   type ComponentType,
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { dirtyGuards } from './dirty-guard.js';
 import {
   focusRouteHeading,
   type LazyLoader,
@@ -135,4 +137,36 @@ export function LazyView<P extends object>({
     );
   }
   return <>{fallback}</>;
+}
+
+/**
+ * Đăng ký trạng thái chưa lưu của view/editor vào dirty guard dùng
+ * chung (OQ-712/P6.7.6): điều hướng rời màn khi `isDirty` sẽ hỏi
+ * ConfirmDialog "Ở lại"/"Bỏ thay đổi". Đọc qua ref nên closure luôn
+ * mới nhất; hủy đăng ký khi unmount. `onDiscard` chỉ cho trạng thái
+ * sống ngoài component (store) cần dọn khi bỏ thay đổi.
+ */
+export function useDirtyGuard(
+  id: string,
+  isDirty: boolean | (() => boolean),
+  onDiscard?: () => void,
+): void {
+  const dirtyRef = useRef(isDirty);
+  dirtyRef.current = isDirty;
+  const discardRef = useRef(onDiscard);
+  discardRef.current = onDiscard;
+  useEffect(
+    () =>
+      dirtyGuards.register(
+        id,
+        () => {
+          const current = dirtyRef.current;
+          return typeof current === 'function' ? current() : current;
+        },
+        () => {
+          discardRef.current?.();
+        },
+      ),
+    [id],
+  );
 }

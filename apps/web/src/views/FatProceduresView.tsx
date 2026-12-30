@@ -21,6 +21,7 @@ import { useShellStore } from '../shell/shell-store.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 interface StepDraft {
   id: string;
@@ -123,6 +124,21 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
     { id: '1', title: '', steps: [emptyStep('1.1')] },
   ]);
   const [diagnostics, setDiagnostics] = useState<Array<{ code: string; message: string }>>([]);
+  // Snapshot form đã nạp/lưu — dirty guard (OQ-712) so form hiện tại
+  // với snapshot này; khởi tạo là form trống ban đầu.
+  const [savedSnapshot, setSavedSnapshot] = useState<string>(() =>
+    JSON.stringify({
+      procId: '',
+      kind: 'fat',
+      version: '1',
+      title: '',
+      sections: [{ id: '1', title: '', steps: [emptyStep('1.1')] }],
+    }),
+  );
+  useDirtyGuard(
+    'fat-procedures',
+    JSON.stringify({ procId, kind, version, title, sections }) !== savedSnapshot,
+  );
   // Import wizard
   const [importId, setImportId] = useState('');
   const [importTitle, setImportTitle] = useState('');
@@ -153,12 +169,20 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
       setTitle(str(proc['title'], ''));
       setEtag(detail.etag);
       const secs = (proc['sections'] as Array<Record<string, unknown>> | undefined) ?? [];
-      setSections(
-        secs.map((sec) => ({
-          id: str(sec['id'], ''),
-          title: str(sec['title'], ''),
-          steps: ((sec['steps'] as Array<Record<string, unknown>> | undefined) ?? []).map(stepToDraft),
-        })),
+      const loadedSections = secs.map((sec) => ({
+        id: str(sec['id'], ''),
+        title: str(sec['title'], ''),
+        steps: ((sec['steps'] as Array<Record<string, unknown>> | undefined) ?? []).map(stepToDraft),
+      }));
+      setSections(loadedSections);
+      setSavedSnapshot(
+        JSON.stringify({
+          procId: str(proc['id'], id),
+          kind: str(proc['kind'], 'fat'),
+          version: str(proc['version'], '1'),
+          title: str(proc['title'], ''),
+          sections: loadedSections,
+        }),
       );
       setDiagnostics(detail.diagnostics);
       setError(null);
@@ -210,6 +234,9 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
       const saved = await saveFatProcedure(buildProcedure(), etag);
       setEtag(saved.etag);
       setVersion(String(saved.version));
+      setSavedSnapshot(
+        JSON.stringify({ procId, kind, version: String(saved.version), title, sections }),
+      );
       setDiagnostics(saved.diagnostics);
       setNotice(`${t(lang, 'fat.procedures.saved')} ${saved.id} v${String(saved.version)}`);
       setError(null);

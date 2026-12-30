@@ -17,6 +17,7 @@ import { t, type Lang } from '../i18n/index.js';
 import { Alert } from '../ui/Alert.js';
 import { Button, buttonClassName } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
+import { useDirtyGuard } from '../router/router-react.js';
 import {
   addBlock,
   addDeclaredInput,
@@ -98,6 +99,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
 
   const def = history.present;
   const dirty = JSON.stringify(def) !== JSON.stringify(initialDef);
+  useDirtyGuard('process-studio', dirty);
   const positions = useMemo(() => studioPositions(def, catalog), [def, catalog]);
   const outputUnits = useMemo<OutputUnits>(() => {
     const units: Record<string, Record<string, string>> = {};

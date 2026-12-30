@@ -15,6 +15,7 @@ import {
 } from '../api/comms.js';
 import { t, type Lang } from '../i18n/index.js';
 import { useSimStore, useSimSnapshot } from '../store.js';
+import { useDirtyGuard } from '../router/router-react.js';
 import {
   displayNum,
   plcsimCardState,
@@ -58,6 +59,9 @@ export function Communications({ lang }: { lang: Lang }) {
   const [editTable, setEditTable] = useState<'coil' | 'discrete' | 'holding' | 'input'>('coil');
   const [editAddress, setEditAddress] = useState('0');
   const [editNodeId, setEditNodeId] = useState('');
+  // Dirty guard (OQ-712): form sửa mapping đang dở (đã chọn tag,
+  // chưa bấm Lưu) → rời màn phải hỏi.
+  useDirtyGuard('legacy-comms', editTag !== '');
   const parentRef = useRef<HTMLDivElement | null>(null);
 
   const selected = s.commsGateways.find((g) => g.id === selectedId) ?? s.commsGateways[0];
@@ -176,13 +180,15 @@ export function Communications({ lang }: { lang: Lang }) {
     });
   }, [s.commsLog, logFilter]);
 
-  async function runAction(key: string, fn: () => Promise<void>): Promise<void> {
+  async function runAction(key: string, fn: () => Promise<void>): Promise<boolean> {
     setBusy(key);
     setError(null);
     try {
       await fn();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      return false;
     } finally {
       setBusy(null);
     }
@@ -199,7 +205,7 @@ export function Communications({ lang }: { lang: Lang }) {
 
   async function saveMappingEdit(): Promise<void> {
     if (selected === undefined || editTag === '') return;
-    await runAction('edit', async () => {
+    const ok = await runAction('edit', async () => {
       if (selected.kind === 'modbus-server') {
         const address = Number(editAddress);
         if (!Number.isInteger(address) || address < 0) throw new Error(t(lang, 'comms.edit.invalidAddress'));
@@ -211,6 +217,8 @@ export function Communications({ lang }: { lang: Lang }) {
         setMapping(out.rows);
       }
     });
+    // Lưu xong xóa form: dirty guard (OQ-712) không hỏi oan khi rời màn.
+    if (ok) setEditTag('');
   }
 
   async function removeMappingRow(tag: string): Promise<void> {

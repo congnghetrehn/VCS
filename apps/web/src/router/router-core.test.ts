@@ -174,17 +174,46 @@ describe('Router navigate/back/forward', () => {
 });
 
 describe('DirtyGuards', () => {
-  it('hủy đăng ký thì hết dirty; confirm chỉ hỏi khi dirty', () => {
+  it('hủy đăng ký thì hết dirty; confirm chỉ hỏi khi dirty', async () => {
     const dirty = new DirtyGuards();
     const off = dirty.register('a', () => true);
     const confirm = vi.fn(() => true);
     expect(dirty.anyDirty).toBe(true);
-    expect(dirty.canLeave(confirm)).toBe(true);
+    expect(await dirty.canLeave(confirm)).toBe(true);
     expect(confirm).toHaveBeenCalledTimes(1);
     off();
     expect(dirty.anyDirty).toBe(false);
-    expect(dirty.canLeave(confirm)).toBe(true);
+    expect(await dirty.canLeave(confirm)).toBe(true);
     expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirm bất đồng bộ (ConfirmDialog): từ chối → ở lại; đồng ý → discardDirty gọi onDiscard đúng guard dirty', async () => {
+    const dirty = new DirtyGuards();
+    let plcDirty = true;
+    const onDiscard = vi.fn(() => {
+      plcDirty = false;
+    });
+    dirty.register('plc', () => plcDirty, onDiscard);
+    const cleanDiscard = vi.fn();
+    dirty.register('clean', () => false, cleanDiscard);
+    const history = new FakeHistory('/');
+    let answer = false;
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: () => Promise.resolve(answer),
+    });
+    expect(await router.navigate('/env')).toBe(false);
+    expect(router.location.pathname).toBe('/');
+    expect(onDiscard).not.toHaveBeenCalled();
+    expect(plcDirty).toBe(true);
+    answer = true;
+    expect(await router.navigate('/env')).toBe(true);
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(cleanDiscard).not.toHaveBeenCalled();
+    expect(plcDirty).toBe(false);
+    router.dispose();
   });
 });
 

@@ -12,6 +12,7 @@ import {
 import { t } from '../i18n/index.js';
 import { ArrowLeftRight, Check, CircleCheck, GitCompareArrows } from 'lucide-react';
 import { Button } from '../ui/Button.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 export interface SourceImportWizardProps {
   lang: 'vi' | 'en';
@@ -32,6 +33,14 @@ export function SourceImportWizard({
   const [overwrite, setOverwrite] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  // Dirty guard (OQ-712): mapping sửa khác gợi ý server hoặc đã tích
+  // ghi đè mà chưa commit → rời màn phải hỏi.
+  useDirtyGuard(
+    'source-import',
+    !done &&
+      preview !== null &&
+      (overwrite.size > 0 || JSON.stringify(mapping) !== JSON.stringify(preview.mapping)),
+  );
 
   const load = useCallback(
     async (nextMapping?: Record<string, string>, nextOverwrite?: Set<string>) => {

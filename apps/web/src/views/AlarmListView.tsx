@@ -35,6 +35,7 @@ import { Alert } from '../ui/Alert.js';
 import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import { canAckSingleAlarm, configToPutForm, filterAlarms } from './alarm-list-core.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 const STATE_ICON: Record<string, string> = {
   normal: '○',
@@ -89,6 +90,11 @@ export default function AlarmListView({ lang }: RouteViewProps) {
   const [draft, setDraft] = useState<AlarmsFile | null>(null);
   const [suggest, setSuggest] = useState<AlarmSuggestView | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  // Dirty guard (OQ-712): draft cấu hình alarm khác bản đã lưu.
+  useDirtyGuard(
+    'alarm-config',
+    draft !== null && config !== null && JSON.stringify(draft) !== JSON.stringify(config.file),
+  );
 
   const reload = useCallback(async () => {
     try {

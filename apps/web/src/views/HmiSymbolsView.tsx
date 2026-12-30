@@ -19,6 +19,7 @@ import { Button } from '../ui/Button.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { inputClassName } from '../ui/Field.js';
 import { SymbolPreview } from './hmi-shared.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 export default function HmiSymbolsView(props: RouteViewProps) {
   const lang = props.lang;
@@ -61,6 +62,11 @@ export default function HmiSymbolsView(props: RouteViewProps) {
   const selected: HmiSymbolUsageWire | undefined = (data?.symbols ?? []).find(
     (s) => s.id === selectedId,
   );
+  // Dirty guard (OQ-712): form sửa metadata/import đang gõ chưa lưu.
+  useDirtyGuard(
+    'hmi-symbols',
+    editTitle !== '' || editCategory !== '' || importId !== '' || importSvg !== '',
+  );
 
   const doImport = async (overwrite: boolean): Promise<void> => {
     setError(null);
@@ -80,6 +86,10 @@ export default function HmiSymbolsView(props: RouteViewProps) {
           (result.overridesStandard ? ` (${t(lang, 'hmi.sym.overrides')})` : ''),
       );
       setOverwriteEtag(null);
+      setImportId('');
+      setImportTitle('');
+      setImportCategory('');
+      setImportSvg('');
       await load();
     } catch (err) {
       if (err instanceof HmiWorkspaceApiError && err.status === 409 && err.etag !== undefined) {
@@ -102,6 +112,8 @@ export default function HmiSymbolsView(props: RouteViewProps) {
         expectedEtag: selected.etag,
       });
       setNotice(`${t(lang, 'hmi.sym.saved')}: ${selected.id}`);
+      setEditTitle('');
+      setEditCategory('');
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

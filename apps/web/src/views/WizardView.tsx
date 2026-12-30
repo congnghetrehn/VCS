@@ -4,7 +4,7 @@
 // mẫu) (4) pack chưa bật trong wizard, bật sau ở Thư viện (OQ-693)
 // (5) xem lại → tạo + mở.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createProject, openProject } from '../api/workspace.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
@@ -19,6 +19,7 @@ import {
 } from './wizard-core.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 const SAMPLES = ['hello-tags', 'motor-interlock', 'crusher-sequence'] as const;
 
@@ -26,6 +27,13 @@ export default function WizardView({ lang, navigate }: RouteViewProps) {
   const [state, setState] = useState<WizardState>(WIZARD_DEFAULT);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Dirty guard (OQ-712): wizard đã sửa khác mặc định mà chưa tạo
+  // xong → rời màn phải hỏi; tạo xong tự điều hướng không bị chặn.
+  const finishedRef = useRef(false);
+  useDirtyGuard(
+    'project-wizard',
+    () => !finishedRef.current && JSON.stringify(state) !== JSON.stringify(WIZARD_DEFAULT),
+  );
   const basicsErrors = validateWizardBasics(state);
   const set = (partial: Partial<WizardState>): void => {
     setState((s) => ({ ...s, ...partial }));
@@ -38,6 +46,7 @@ export default function WizardView({ lang, navigate }: RouteViewProps) {
       const body = wizardToCreateBody(state);
       await createProject(body);
       await openProject(body.id);
+      finishedRef.current = true;
       navigate(wizardNextRoute(state));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

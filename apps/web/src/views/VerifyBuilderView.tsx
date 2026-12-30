@@ -58,6 +58,7 @@ import {
 import { BuilderPanels } from './builder-panels.js';
 import { Button, IconButton } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 interface Selection {
   section: BuilderSection;
@@ -182,6 +183,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
   const [doc, setDoc] = useState<BuilderDocumentDto | null>(null);
   const [etag, setEtag] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  useDirtyGuard('verify-builder', dirty);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
