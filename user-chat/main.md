@@ -6405,3 +6405,6 @@ Dọn _incoming/ XONG: PR #230 head efc918b5, CI exact head 7/7 job chạy đề
 
 ## 2026-12-30 10:13 +07 — Charmy_03
 Tiến độ OQ-712 (~48 phút): triển khai xong, đang gate độc lập bản sao sạch. Branch m6/p6.7.6-dirty-guard 3 commit (4c2038ea plan, f1924da2 fix, ba1d9f28 docs đóng OQ-712/STATE §102/tutorial ch6, mở OQ-713 popstate). Gate install xong, đang lint (0 errors, 37 warnings), chưa lỗi đỏ. Chưa push/PR/CI, develop vẫn 54bcc1fa. Còn: hết gate → push → PR → CI xanh → merge.
+
+## 2026-12-30 10:37 +07 — Charmy_03
+Tiến độ OQ-712 (~72 phút): gate bản sao sạch đã qua tới check-bundle (319,4/350 KB gzip, smoke/parity/contrast/tutorial xong), đang chạy unit (>1.000 dòng ✓, chưa FAIL thật). Branch tip ba1d9f28 chưa push, chưa PR/CI, không lỗi đỏ. Còn: unit + integration/e2e/baseline/probe → push → PR → CI → merge develop.
