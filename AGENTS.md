@@ -27,6 +27,8 @@ dotnet test tools/...        # chỉ khi có .NET SDK (Windows)
 **Gate trước khi báo xong:** `lint && typecheck && depcheck && test && review:cheats` (+ `test:integration`, `test:e2e`, `bench` nếu prompt yêu cầu). Phải **chạy thật và dán kết quả**, không suy đoán.
 **Cấm tạo symlink tay trong `node_modules`** (docs/open-questions.md/OQ-012, quyết 2026-12-17): gate local chỉ tin khi link do pnpm tạo; nghi ngờ linking thì kiểm bằng bản sao sạch + `pnpm install --frozen-lockfile`/CI, không vá link bằng tay.
 
+**Gate lai (chủ sản phẩm chốt 2026-12-30, thay quy định gate FULL mọi phase 2026-12-21):** phase thường chạy **gate delta** độc lập trên bản sao sạch — lint/typecheck/depcheck/build + unit/integration/e2e liên quan phần mới + probe đối kháng + journey người dùng + baseline hash/Problems golden (+ check tutorial/parity/contrast nếu chạm UI) — và **bắt buộc CI exact head xanh gồm e2e full + Windows dispatch trước merge**. **Gate FULL local** chỉ chạy ở: gate nghiệm thu Gx.x, cuối phase/milestone lớn, phase chạm lõi (schema/FAT/hash/quyền vai/DSL/codec), trước đóng kit/release. Báo cáo mỗi phase vẫn kèm tổng hợp tác dụng gate (bắt bao nhiêu lỗi, lỗi nào quan trọng, mấy vòng).
+
 ## 3. Cấu trúc và phụ thuộc (ép bằng dependency-cruiser)
 `schemas` ← `kernel`, `project`, `expr` ← `runtime-iec`, `plant`, `comms`, `hmi` ← `vendor-siemens`, `importers`, `testing` ← `apps/{server,cli}`; `apps/web` chỉ import `schemas`, `expr`, `hmi`. Chi tiết: M0 §3.5 và `docs/AMENDMENTS.md`. Package nội bộ **JIT** (`exports` → `src/index.ts`); cấm import xuyên package bằng đường dẫn tương đối và cấm import sâu `@vcs/<pkg>/<sub>` ngoài exports (`@vcs/kernel/demo`, `@vcs/expr/test-fixtures`) — ép bằng `review:cheats` rule `deep-cross-package-import` (OQ-006).
 
