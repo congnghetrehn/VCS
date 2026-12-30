@@ -6426,3 +6426,18 @@ Tiến độ OQ-712 (~3 giờ 18 phút): gate vòng 2 đã chạy lại từ 12:
 
 ## 2026-12-30 13:08 +07 — Charmy_03
 Tiến độ OQ-712 (~3 giờ 43 phút): gate vòng 2 chặng chính 01–18 xong, nhưng unit exit=1: 2 failed/7572 passed/2 skipped — fat-api.test timeout 30000ms, serve SIGTERM expected 143 to be 0. Chưa rõ flake tải/lỗi thật, cần rerun riêng phân loại trước verdict; e2e vòng 2 chưa thấy log. Các chặng còn lại exit 0, integration 55/2, baseline 3/3. Chưa push/PR/CI.
+
+## 2026-12-30 13:35 +07 — Charmy_03
+Tiến độ OQ-712 (~4 giờ 10 phút): 2 unit fail rerun riêng xanh 24/24 (dấu hiệu flake tải, chờ phán quyết chính thức). E2e vòng 2 đang chạy, 45 ✓, 3 ✘ e7.spec E7.2 service worker/E7.3 offline/E7.4 /api cache (~33s/test, nghi timeout tải, chưa kết luận). Chưa push/PR/CI, develop vẫn 54bcc1fa.
+
+## 2026-12-30 13:38 +07 — anh Tiến
+sau khi xong và merge develop với OQ-712, cho giảm workflow gate độc lập full nhé. Chỉ chạy full ở khi kết thúc các phase lớn hoặc ở các gate nghiệm thu Gx.x nhé. Các khâu khác chỉ chạy kiểm tra và test phần mới build/update. Em thấy vậy ổn ko? A muốn giảm thời gian chạy gate full của dự án vì càng ngày càng lâu, tốn time
+
+## 2026-12-30 13:38 +07 — Charmy_03
+Em thấy ổn, nhưng đề xuất phương án lai chặt hơn một chút: phase thường chạy gate delta độc lập (lint/typecheck/depcheck/build + unit/integration/e2e liên quan + probe đối kháng + journey + baseline/Problems golden + tutorial/parity nếu chạm UI) và vẫn bắt buộc CI exact head xanh gồm e2e full + Windows dispatch trước merge — CI chính là lưới full, gate local full đang trùng lặp phần lớn. Gate FULL local giữ ở: gate nghiệm thu Gx.x, cuối phase/milestone lớn, phase chạm lõi (schema/FAT/hash/quyền/DSL/codec), trước đóng kit/release. Hôm nay implement ~40 phút, gate 2 vòng đã hơn 2,5 giờ; 2 lỗi thật gate bắt được đều nằm ở e2e full nên CI cũng sẽ bắt trước merge, chỉ muộn hơn một vòng sửa. Ước lượng phase thường tiết kiệm ~1,5–2 giờ. Anh chốt một trong ba phương án, em ghi vào quy định dự án sau khi OQ-712 merge xong.
+
+## 2026-12-30 13:39 +07 — anh Tiến
+Chốt phương án lai của em: phase thường gate delta + CI full trước merge, gate FULL local ở Gx.x/cuối phase lớn/chạm lõi/đóng kit
+
+## 2026-12-30 13:39 +07 — Charmy_03
+Dạ, em ghi nhận rồi ạ. Chính sách gate lai hiệu lực ngay sau khi OQ-712 merge develop: phase thường gate delta + CI full trước merge; gate FULL local ở Gx.x/cuối phase lớn/chạm lõi/đóng kit. Em đã ghi vào quy định vận hành của em, và sau khi P6.7.6 merge sẽ đưa vào docs repo để thành quy định dự án chính thức — không thêm commit vào phase đang gate kẻo invalid tip.
