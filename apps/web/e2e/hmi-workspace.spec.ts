@@ -112,6 +112,10 @@ test('HMI workspace/symbol/operator log P6.4.3', async ({ page }) => {
   await expect(page.getByTestId('hmi-symbol-card-my_pump')).toBeVisible({ timeout: 10_000 });
 
   await page.getByTestId('hmi-sym-import-id').fill('evil_pump');
+  // Form import xóa sau lần import thành công (P6.7.6 dirty guard):
+  // điền lại title/category để lỗi còn lại đúng là SVG độc HMI-E005.
+  await page.getByTestId('hmi-sym-import-title').fill('Bơm độc');
+  await page.getByTestId('hmi-sym-import-category').fill('pumps');
   await page.getByTestId('hmi-sym-import-svg').fill('<g><script>alert(1)</script></g>');
   await page.getByTestId('hmi-sym-import').click();
   await expect(page.getByTestId('alert-error')).toContainText('HMI-E005', { timeout: 10_000 });

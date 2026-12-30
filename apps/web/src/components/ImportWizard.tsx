@@ -35,6 +35,7 @@ import {
   type ValidateResult,
 } from '../api/import.js';
 import { t, type Lang } from '../i18n/index.js';
+import { useDirtyGuard } from '../router/router-react.js';
 import { Button, buttonClassName } from '../ui/Button.js';
 import {
   Card,
@@ -396,6 +397,13 @@ export function ImportWizard({ lang }: { lang: Lang }) {
 
   /** Bước 3: mapping sửa chưa Áp dụng → khóa Tiếp tục kèm lý do. */
   const mappingDirty = mappingData !== null && isMappingDirty(editedMapping, mappingData.mapping);
+  // Dirty guard (OQ-712): mapping đã sửa chưa áp dụng, hoặc phiên
+  // import đang dở (đã qua bước chọn file, chưa commit) → rời màn
+  // mất phiên, phải hỏi.
+  useDirtyGuard(
+    'legacy-import',
+    mappingDirty || (sessionId !== null && commitData === null && step > 1),
+  );
 
   return (
     <section

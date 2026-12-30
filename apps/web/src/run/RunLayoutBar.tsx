@@ -6,6 +6,7 @@ import { t, type Lang } from '../i18n/index.js';
 import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import type { RunLayoutsState } from './use-run-layouts.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 export function RunLayoutBar({
   lang,
@@ -17,6 +18,8 @@ export function RunLayoutBar({
   canSave: boolean;
 }) {
   const [newName, setNewName] = useState('');
+  // Dirty guard (OQ-712): bố cục sửa chưa lưu → rời màn phải hỏi.
+  useDirtyGuard('run-layout', layouts.dirty);
   const options =
     layouts.file.layouts.length > 0
       ? layouts.file.layouts

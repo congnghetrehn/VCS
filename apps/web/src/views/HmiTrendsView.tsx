@@ -30,6 +30,8 @@ import { Button } from '../ui/Button.js';
 import { ConfirmDialog } from '../ui/ConfirmDialog.js';
 import { inputClassName } from '../ui/Field.js';
 import { cursorValues, liveWindow } from './trend-core.js';
+import { useDirtyGuard } from '../router/router-react.js';
+import { confirmDiscardLeave } from '../router/dirty-guard.js';
 
 type Mode = 'live' | 'history' | 'pinned';
 const WINDOWS = [30_000, 60_000, 300_000, 900_000, 3_600_000, 86_400_000];
@@ -173,6 +175,25 @@ export default function HmiTrendsView(props: RouteViewProps) {
     const timer = setInterval(() => { void tick(); }, 2000);
     return () => { alive = false; clearInterval(timer); };
   }, [mode, config === null, windowMs, query]);
+
+  // Dirty guard (OQ-712): form trend/retention khác cấu hình đã lưu.
+  const savedTrend = config?.file.trends.find((trend) => trend.id === trendId);
+  const trendFormDirty =
+    config !== null &&
+    (savedTrend === undefined
+      ? title !== '' || pens.length > 0
+      : title !== savedTrend.title ||
+        windowMs !== savedTrend.windowMs ||
+        JSON.stringify(pens) !== JSON.stringify(savedTrend.pens));
+  const retentionDirty =
+    config !== null &&
+    (sampleMs !== config.file.retention.sampleMs ||
+      maxAgeMs !== (config.file.retention.maxAgeMs === null ? '' : String(config.file.retention.maxAgeMs)) ||
+      maxPoints !==
+        (config.file.retention.maxPointsPerTag === null
+          ? ''
+          : String(config.file.retention.maxPointsPerTag)));
+  useDirtyGuard('hmi-trends', trendFormDirty || retentionDirty);
 
   const selectTrend = (id: string): void => {
     const found = config?.file.trends.find((trend) => trend.id === id);
@@ -363,7 +384,15 @@ export default function HmiTrendsView(props: RouteViewProps) {
               {t(lang, 'hmi.trend.select')}
               <select
                 className={inputClassName} value={trendId} data-testid="trend-select"
-                onChange={(e) => { selectTrend(e.target.value); }}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  void (async () => {
+                    if (trendFormDirty && nextId !== trendId && !(await confirmDiscardLeave())) {
+                      return;
+                    }
+                    selectTrend(nextId);
+                  })();
+                }}
               >
                 <option value="">{t(lang, 'hmi.trend.temp')}</option>
                 {config.file.trends.map((trend) => (

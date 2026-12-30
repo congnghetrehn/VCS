@@ -21,6 +21,8 @@ import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
 import { Button } from '../ui/Button.js';
+import { useDirtyGuard } from '../router/router-react.js';
+import { confirmDiscardLeave } from '../router/dirty-guard.js';
 
 type Step = SequenceDef['start'][number];
 
@@ -44,6 +46,11 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
   const [actionError, setActionError] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [newId, setNewId] = useState('');
+  // Snapshot bản sequence đã nạp/lưu — dirty guard (OQ-712).
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
+  const seqDirty =
+    draft !== null && savedSnapshot !== null && JSON.stringify(draft) !== savedSnapshot;
+  useDirtyGuard('verify-sequences', seqDirty);
 
   const select = useCallback(async (id: string, keepNote = false) => {
     setSelectedId(id);
@@ -53,6 +60,7 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
     try {
       const detail = await fetchSequence(id);
       setDraft(structuredClone(detail.sequence));
+      setSavedSnapshot(JSON.stringify(detail.sequence));
       setEtag(detail.etag);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
@@ -327,7 +335,16 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
                   variant={seq.id === selectedId ? 'secondary' : 'ghost'}
                   data-testid={`seq-item-${seq.id}`}
                   aria-pressed={seq.id === selectedId}
-                  onClick={() => void select(seq.id)}
+                  onClick={() => {
+                    void (async () => {
+                      // Chuyển sequence khi đang sửa chưa lưu: hỏi
+                      // như rời màn (OQ-712), không mất im lặng.
+                      if (seqDirty && seq.id !== selectedId && !(await confirmDiscardLeave())) {
+                        return;
+                      }
+                      await select(seq.id);
+                    })();
+                  }}
                 >
                   {seq.id} — {seq.bound
                     ? t(lang, 'verify.sequences.bound')

@@ -4,7 +4,7 @@
 // hmi}` (WS v1 + SimBar v1, song song shell WS v2 một bản — F2).
 // Kiosk (?kiosk=1) ở `/` giữ hành vi cũ: Test Center + C&E legacy.
 
-import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { fetchTrainingKiosk, type TrainingKioskWire } from './api/training.js';
 import { fetchWorkspaceInfo } from './api/workspace.js';
 import type { LegacyView } from './LegacyApp.js';
@@ -18,7 +18,13 @@ import { t } from './i18n/index.js';
 import { createModuleRegistry, createVendorRegistry } from './modules/index.js';
 import { wakeLockAvailable } from './pwa.js';
 import type { RouteEntry, RouteViewProps } from './registry/registry.js';
-import { DirtyGuards, Router, browserHistory, matchPattern } from './router/router-core.js';
+import { Router, browserHistory, matchPattern } from './router/router-core.js';
+import {
+  confirmDiscardLeave,
+  dirtyGuards,
+  setDirtyConfirmHandler,
+} from './router/dirty-guard.js';
+import { ConfirmDialog } from './ui/ConfirmDialog.js';
 import { Link, useRoute, useRouteFocus } from './router/router-react.js';
 import { CommandPalette } from './shell/CommandPalette.js';
 import { HelpPanel } from './help/HelpPanel.js';
@@ -46,7 +52,7 @@ import { effectiveLang, useSimSnapshot, useSimStore } from './store.js';
 
 export const moduleRegistry = createModuleRegistry();
 export const vendorRegistry = createVendorRegistry();
-export const dirtyGuards = new DirtyGuards();
+export { dirtyGuards };
 
 let routerSingleton: Router<RouteEntry> | null = null;
 
@@ -57,7 +63,7 @@ export function appRouter(): Router<RouteEntry> {
       routes: moduleRegistry.routes(),
       history: browserHistory(window),
       dirtyGuards,
-      confirmLeave: () => window.confirm(t('vi', 'shell.dirtyConfirm')),
+      confirmLeave: confirmDiscardLeave,
     });
   }
   return routerSingleton;
@@ -207,6 +213,57 @@ export function App() {
   const [trainingKiosk, setTrainingKiosk] = useState<(TrainingKioskWire & { projectId: string }) | null>(null);
   useRouteFocus(location.pathname);
 
+  // Dirty guard (OQ-712/P6.7.6): điều hướng lúc có thay đổi chưa lưu
+  // hỏi ConfirmDialog — "Ở lại" mặc định an toàn (focus nút hủy, Esc
+  // = ở lại), "Bỏ thay đổi" tường minh mới rời. Đang mở hộp thoại mà
+  // có điều hướng nữa thì từ chối lần sau, không xếp hai hộp thoại.
+  const [dirtyConfirmOpen, setDirtyConfirmOpen] = useState(false);
+  const dirtyResolveRef = useRef<((ok: boolean) => void) | null>(null);
+  const requestDirtyConfirm = useCallback((): Promise<boolean> => {
+    if (dirtyResolveRef.current !== null) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      dirtyResolveRef.current = resolve;
+      setDirtyConfirmOpen(true);
+    });
+  }, []);
+  const settleDirtyConfirm = useCallback((ok: boolean): void => {
+    const resolve = dirtyResolveRef.current;
+    dirtyResolveRef.current = null;
+    setDirtyConfirmOpen(false);
+    resolve?.(ok);
+  }, []);
+  useEffect(() => setDirtyConfirmHandler(requestDirtyConfirm), [requestDirtyConfirm]);
+  // Đóng/refresh trang khi dirty: trình duyệt hiện hộp thoại gốc của
+  // nó (không tùy biến được) — hết mất nội dung im lặng. Phủ cả các
+  // đường window.location.assign còn lại trong app.
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent): void => {
+      if (!dirtyGuards.anyDirty) return;
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, []);
+  const dirtyDialog = (
+    <ConfirmDialog
+      open={dirtyConfirmOpen}
+      lang={lang}
+      danger
+      title={t(lang, 'shell.dirtyTitle')}
+      body={t(lang, 'shell.dirtyConfirm')}
+      cancelLabel={t(lang, 'shell.dirtyStay')}
+      confirmLabel={t(lang, 'shell.dirtyDiscard')}
+      onCancel={() => {
+        settleDirtyConfirm(false);
+      }}
+      onConfirm={() => {
+        settleDirtyConfirm(true);
+      }}
+    />
+  );
+
   const legacyParams = matchPattern('/legacy/:view', location.pathname);
   const legacyViewRaw = legacyParams?.['view'] ?? '';
   const legacyView =
@@ -355,6 +412,7 @@ export function App() {
   if (isLegacy) {
     return (
       <Suspense fallback={<p role="status">{t(lang, 'ui.state.loading')}</p>}>
+        {dirtyDialog}
         <KioskLegacyApp
           view="test"
           onNavigate={(next) => {
@@ -433,6 +491,7 @@ export function App() {
       dock={<Dock lang={lang} onJump={(url) => { void router.navigate(url); }} />}
       overlays={
         <>
+          {dirtyDialog}
           <TokenDialog lang={lang} />
           <CommandPalette
             router={router}

@@ -55,6 +55,7 @@ import { ScreenState } from '../ui/EmptyState.js';
 import { EDGE_COLORS, currentUiTheme } from '../ui/tokens.js';
 import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
+import { useDirtyGuard } from '../router/router-react.js';
 
 const KINDS: TopologyEdgeKind[] = ['material', 'signal', 'interlock'];
 function kindColor(kind: TopologyEdgeKind): string {
@@ -155,6 +156,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
     [data],
   );
   const dirty = !draftEqual(draft, saved);
+  useDirtyGuard('data-topology', dirty);
   const issues = useMemo(
     () => validateDraft(draft, new Set(equipmentById.keys())),
     [draft, equipmentById],

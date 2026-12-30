@@ -142,31 +142,51 @@ export interface GuardContext {
 /** Guard trả false (hoặc Promise<false>) → hủy điều hướng. */
 export type RouteGuard = (ctx: GuardContext) => boolean | Promise<boolean>;
 
+export interface DirtyGuardEntry {
+  isDirty: () => boolean;
+  /**
+   * Người dùng đã chọn tường minh "Bỏ thay đổi": dọn trạng thái dirty
+   * sống ngoài component (vd store PLC) để lần điều hướng sau không
+   * hỏi lại oan. Draft cục bộ tự mất khi unmount, không cần khai.
+   */
+  onDiscard?: () => void;
+}
+
 /**
- * Sổ guard "dirty" (form/editor chưa lưu): điều hướng hỏi xác nhận qua
- * hàm confirm tiêm vào (mặc định window.confirm ở tầng React). Không
- * dirty → cho qua im lặng; dirty + từ chối → ở lại trang.
+ * Sổ guard "dirty" (form/editor chưa lưu, OQ-712/P6.7.6): điều hướng
+ * hỏi xác nhận qua hàm confirm bất đồng bộ tiêm vào (ConfirmDialog ở
+ * tầng React, "Ở lại" mặc định an toàn). Không dirty → cho qua im
+ * lặng; dirty + từ chối → ở lại trang, nội dung nguyên vẹn.
  */
 export class DirtyGuards {
-  readonly #checks = new Map<string, () => boolean>();
+  readonly #entries = new Map<string, DirtyGuardEntry>();
 
-  register(id: string, isDirty: () => boolean): () => void {
-    this.#checks.set(id, isDirty);
+  register(id: string, isDirty: () => boolean, onDiscard?: () => void): () => void {
+    const entry: DirtyGuardEntry = onDiscard === undefined ? { isDirty } : { isDirty, onDiscard };
+    this.#entries.set(id, entry);
     return () => {
-      this.#checks.delete(id);
+      if (this.#entries.get(id) === entry) this.#entries.delete(id);
     };
   }
 
   get anyDirty(): boolean {
-    for (const check of this.#checks.values()) {
-      if (check()) return true;
+    for (const entry of this.#entries.values()) {
+      if (entry.isDirty()) return true;
     }
     return false;
   }
 
   /** true = được đi tiếp. confirm chỉ gọi khi có dirty. */
-  canLeave(confirm: () => boolean): boolean {
-    return !this.anyDirty || confirm();
+  async canLeave(confirm: () => boolean | Promise<boolean>): Promise<boolean> {
+    if (!this.anyDirty) return true;
+    return confirm();
+  }
+
+  /** Gọi onDiscard của mọi guard đang dirty (sau khi đã xác nhận bỏ). */
+  discardDirty(): void {
+    for (const entry of this.#entries.values()) {
+      if (entry.isDirty()) entry.onDiscard?.();
+    }
   }
 }
 
@@ -270,8 +290,8 @@ export interface RouterOptions<R extends RouteDefCore> {
   history: HistoryAdapter;
   guards?: readonly RouteGuard[];
   dirtyGuards?: DirtyGuards;
-  /** Hỏi xác nhận khi dirty (mặc định: luôn cho đi — tầng React tiêm confirm). */
-  confirmLeave?: () => boolean;
+  /** Hỏi xác nhận khi dirty (mặc định: luôn cho đi — tầng React tiêm ConfirmDialog). */
+  confirmLeave?: () => boolean | Promise<boolean>;
 }
 
 export class Router<R extends RouteDefCore> {
@@ -279,7 +299,7 @@ export class Router<R extends RouteDefCore> {
   readonly #history: HistoryAdapter;
   readonly #guards: readonly RouteGuard[];
   readonly #dirty: DirtyGuards | undefined;
-  readonly #confirmLeave: () => boolean;
+  readonly #confirmLeave: () => boolean | Promise<boolean>;
   readonly #listeners = new Set<() => void>();
   #location: ParsedLocation;
   #match: RouteMatch<R> | null;
@@ -343,12 +363,16 @@ export class Router<R extends RouteDefCore> {
     const targetUrl = `${target.pathname}${target.search}${target.hash}`;
     const currentUrl = `${this.#location.pathname}${this.#location.search}${this.#location.hash}`;
     if (targetUrl === currentUrl) return true;
-    if (this.#dirty !== undefined && !this.#dirty.canLeave(this.#confirmLeave)) {
-      return false;
-    }
     for (const guard of this.#guards) {
       const ok = await guard({ from: this.#location.pathname, to: target.pathname });
       if (!ok) return false;
+    }
+    // Dirty guard sau route guard: chỉ hỏi + bỏ thay đổi khi chắc chắn
+    // điều hướng được phép, tránh bỏ nội dung rồi vẫn bị guard khác chặn.
+    if (this.#dirty !== undefined && this.#dirty.anyDirty) {
+      const ok = await this.#dirty.canLeave(this.#confirmLeave);
+      if (!ok) return false;
+      this.#dirty.discardDirty();
     }
     if (opts?.replace === true) this.#history.replace(targetUrl);
     else this.#history.push(targetUrl);

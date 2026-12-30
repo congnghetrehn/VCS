@@ -13,6 +13,8 @@ export interface ConfirmDialogProps {
   title: string;
   body: string;
   confirmLabel?: string;
+  /** Nhãn nút hủy (mặc định ui.confirm.cancel; dirty guard dùng "Ở lại"). */
+  cancelLabel?: string;
   danger?: boolean;
   /** Độ trễ bật nút xác nhận, ms (mặc định 300 khi danger). */
   confirmDelayMs?: number;
@@ -62,7 +64,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         </p>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <Button ref={cancelRef} data-testid="confirm-cancel" onClick={props.onCancel}>
-            {t(lang, 'ui.confirm.cancel')}
+            {props.cancelLabel ?? t(lang, 'ui.confirm.cancel')}
           </Button>
           <Button
             data-testid="confirm-ok"

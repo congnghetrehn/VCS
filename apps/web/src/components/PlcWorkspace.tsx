@@ -11,6 +11,8 @@ import { t, type Lang } from '../i18n/index.js';
 import { isValidPlcFileName, isValidWatchRef, parseWatchValue } from '../plc-helpers.js';
 import { useSimSnapshot, useSimStore, type WsDiagnostic } from '../store.js';
 import { buildTagMetaMap, type TagMetaMap } from '../tag-manager.js';
+import { confirmDiscardLeave } from '../router/dirty-guard.js';
+import { useDirtyGuard } from '../router/router-react.js';
 import { PlcEditor } from './PlcEditor.js';
 import { PlantFaultPanel } from './PlantFaultPanel.js';
 import { Button } from '../ui/Button.js';
@@ -87,6 +89,11 @@ export function PlcWorkspace({
   onPlantFaultPreset,
 }: PlcWorkspaceProps) {
   const s = useSimSnapshot();
+  // Dirty guard (OQ-712): rời màn PLC khi chưa lưu phải hỏi; bỏ thay
+  // đổi thì reset store về bản đã lưu để không hỏi lại oan.
+  useDirtyGuard('legacy-plc', s.plcDirty, () => {
+    useSimStore.getState().discardPlcEdits();
+  });
   const [newFileName, setNewFileName] = useState('');
   const [newRef, setNewRef] = useState('');
   const [writeInputs, setWriteInputs] = useState<Record<string, string>>({});
@@ -149,6 +156,13 @@ export function PlcWorkspace({
   }
 
   async function openFile(path: string): Promise<void> {
+    // Mở file khác khi đang sửa chưa lưu cũng mất nội dung im lặng
+    // như chuyển màn (OQ-712) — hỏi cùng hộp thoại dirty guard.
+    const st = useSimStore.getState();
+    if (st.plcDirty && st.plcCurrentPath !== path) {
+      if (!(await confirmDiscardLeave())) return;
+      st.discardPlcEdits();
+    }
     setBusy(true);
     try {
       const content = await plcLoad(path);

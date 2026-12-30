@@ -24,6 +24,8 @@ import {
 } from '../api/import.js';
 import type { TagMeta } from '../tag-manager.js';
 import { EquipmentParamsBulk } from './EquipmentParamsBulk.js';
+import { confirmDiscardLeave } from '../router/dirty-guard.js';
+import { useDirtyGuard } from '../router/router-react.js';
 import { t, type Lang } from '../i18n/index.js';
 import {
   blockedEquipmentIds,
@@ -93,6 +95,9 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
   const [assignRole, setAssignRole] = useState<Record<string, string>>({});
   const [learnDialog, setLearnDialog] = useState<LearnDialog | null>(null);
   const [assignMessage, setAssignMessage] = useState<string | null>(null);
+  // Thiết bị thêm tại chỗ chưa lưu lên server (addEquipment chỉ sửa
+  // state cục bộ) — rời màn là mất, tính vào dirty guard OQ-712.
+  const [unsavedNewEquipment, setUnsavedNewEquipment] = useState(false);
 
   const refreshAll = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -139,11 +144,41 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
   const selectedModel =
     selectedInstance !== null ? modelsById.get(selectedInstance.model) : undefined;
 
+  // Dirty guard (OQ-712): draft param/signal khác instance đã lưu,
+  // hoặc thiết bị mới chưa lưu → rời màn/chọn thiết bị khác phải hỏi.
+  const plantDirty =
+    unsavedNewEquipment ||
+    (selectedInstance !== null &&
+      (JSON.stringify(paramDraft) !==
+        JSON.stringify(
+          Object.fromEntries(
+            Object.entries(selectedInstance.params ?? {}).map(([k, v]) => [
+              k,
+              formatParamValue(v),
+            ]),
+          ),
+        ) ||
+        JSON.stringify(signalDraft) !== JSON.stringify(selectedInstance.signals ?? {})));
+  useDirtyGuard('legacy-plant', plantDirty);
+
   function selectEquipmentInstance(inst: EquipmentInstance): void {
     setSelectedEquipment(inst.id);
     setSaveMessage(null);
     setSaveError(null);
     setParamErrors({});
+    const params: Record<string, string> = {};
+    for (const [k, v] of Object.entries(inst.params ?? {})) params[k] = formatParamValue(v);
+    setParamDraft(params);
+    setSignalDraft({ ...(inst.signals ?? {}) });
+  }
+
+  /** Đồng bộ draft param/signal theo equipment mới nạp lại — chỉ khi
+   *  draft đang sạch, tránh dirty oan sau apply/bulk-save (mẫu lỗi
+   *  gate P6.7.6 vòng 1) mà không xóa sửa dở của người dùng. */
+  function syncDraftsIfClean(fresh: EquipmentInstance[]): void {
+    if (plantDirty || selectedEquipment === null) return;
+    const inst = fresh.find((e) => e.id === selectedEquipment);
+    if (inst === undefined) return;
     const params: Record<string, string> = {};
     for (const [k, v] of Object.entries(inst.params ?? {})) params[k] = formatParamValue(v);
     setParamDraft(params);
@@ -157,7 +192,9 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
     try {
       const res = await api.applySuggest(accepted, onlyConfident);
       setApplyResult(res);
-      setEquipment(await api.getEquipment());
+      const fresh = await api.getEquipment();
+      setEquipment(fresh);
+      syncDraftsIfClean(fresh);
     } catch (err) {
       if (err instanceof ImportApiError) setApplyError(err);
       else setError(err instanceof Error ? err.message : String(err));
@@ -207,6 +244,14 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
     try {
       const res = await api.saveEquipment(next);
       setEquipment(res.equipment);
+      setUnsavedNewEquipment(false);
+      const saved = res.equipment.find((e) => e.id === selectedInstance.id);
+      if (saved !== undefined) {
+        const params: Record<string, string> = {};
+        for (const [k, v] of Object.entries(saved.params ?? {})) params[k] = formatParamValue(v);
+        setParamDraft(params);
+        setSignalDraft({ ...(saved.signals ?? {}) });
+      }
       setSaveMessage(t(lang, 'designer.saved'));
     } catch (err) {
       if (err instanceof ImportApiError) setSaveError(err);
@@ -228,6 +273,7 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
     }
     const inst: EquipmentInstance = { id, model: newModel, params, signals: {} };
     setEquipment([...equipment, inst]);
+    setUnsavedNewEquipment(true);
     setNewId('');
     setNewModel('');
     selectEquipmentInstance(inst);
@@ -440,7 +486,13 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                 <button
                   data-testid={`equipment-${inst.id}`}
                   onClick={() => {
-                    selectEquipmentInstance(inst);
+                    void (async () => {
+                      if (plantDirty && inst.id !== selectedEquipment) {
+                        if (!(await confirmDiscardLeave())) return;
+                        setUnsavedNewEquipment(false);
+                      }
+                      selectEquipmentInstance(inst);
+                    })();
                   }}
                   type="button"
                   aria-pressed={selectedEquipment === inst.id}
@@ -696,7 +748,10 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
           models={models}
           equipment={equipment}
           onSaved={() => {
-            void api.getEquipment().then(setEquipment);
+            void api.getEquipment().then((fresh) => {
+              setEquipment(fresh);
+              syncDraftsIfClean(fresh);
+            });
           }}
         />
       )}
