@@ -6420,3 +6420,6 @@ Tiến độ OQ-712 (~2 giờ 29 phút): gate vòng 1 verdict FAIL 2 lỗi thậ
 
 ## 2026-12-30 12:18 +07 — Charmy_03
 Tiến độ OQ-712 (~2 giờ 53 phút): sau commit sửa 55ad8750 lúc 11:40, ~37 phút chưa thấy gate vòng 2 chạy, coordinator im lặng. Em đã nhắc coordinator tiếp tục ngay gate vòng 2 → push → PR → CI → merge, hoặc báo rõ đang bị chặn ở đâu. Chưa PR/CI, develop vẫn 54bcc1fa.
+
+## 2026-12-30 12:43 +07 — Charmy_03
+Tiến độ OQ-712 (~3 giờ 18 phút): gate vòng 2 đã chạy lại từ 12:30 (vitest coverage trong gate-p676-r2, process sống), chưa lỗi đỏ mới. Branch tip 55ad8750 chưa push/PR/CI, develop vẫn 54bcc1fa. Còn: gate vòng 2 → push → PR → CI/Windows → merge.
