@@ -6375,3 +6375,30 @@ Log tới thời điểm 2026-12-28 15:23 +07.
 
 ---
 Log tới thời điểm 2026-12-28 17:50 +07.
+
+## 2026-12-30 09:25 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai sửa OQ-712 + gate FULL + PR + merge develop khi CI xanh, chưa đóng kit mới
+
+## 2026-12-30 09:25 +07 — Charmy_03
+Dạ, em Mi triển khai ngay ạ. Phase sửa OQ-712 chạy trọn gói anh vừa chốt: kiểm kê mọi view dirty (không chỉ PLC), hộp thoại xác nhận "Ở lại" mặc định khi chuyển tab lúc chưa lưu, gate độc lập FULL bản sao sạch, PR + Windows dispatch, merge develop khi CI xanh — chưa đóng kit mới. Em báo tiến độ khoảng 25 phút/lần, lỗi đỏ báo ngay; nếu cổng an toàn chặn em sẽ xin anh xác nhận lại một dòng branch/tip/phạm vi.
+
+## 2026-12-30 09:32 +07 — anh Tiến
+_incoming/ trên main em dọn đi nhé.
+
+## 2026-12-30 09:32 +07 — Charmy_03
+Dạ, em dọn luôn song song với phase OQ-712 ạ. Em vừa kiểm: main bb349a76, _incoming/ đúng 36 entry/30 file bản bootstrap cũ, develop không có. Em cho kiểm chứng từng file đã có bản thật ngoài _incoming/ trước khi xóa, rồi branch riêng từ main, PR vào main, CI exact head xanh mới merge, không bypass protection, không đụng develop. Xong em báo PR + main mới cho anh.
+
+## 2026-12-30 09:33 +07 — Charmy_03
+Dọn _incoming/: kiểm chứng xong 30/30 file đều có bản thật tương ứng ngoài _incoming/ trên cả main lẫn develop (bản trong _incoming/ là bootstrap cũ, vd STATE.md 2.662 byte so với bản thật 1.944.411 byte) — xóa không mất dữ liệu. Worktree riêng đã staged đúng 30 file xóa, nhưng cổng an toàn chặn trước commit/push, chưa có gì lên GitHub. Xin anh xác nhận lại một dòng: branch chore/clean-incoming-main tip bb349a760e31a7a659e1c6047abfc800b7a98d88, commit xóa 30 file _incoming/** + push + PR vào main + merge khi CI xanh.
+
+## 2026-12-30 09:34 +07 — anh Tiến
+Xác nhận: branch chore/clean-incoming-main tip bb349a760e31a7a659e1c6047abfc800b7a98d88, commit xóa 30 file _incoming/** + push + PR vào main + merge khi CI xanh
+
+## 2026-12-30 09:34 +07 — Charmy_03
+Dạ, em chạy tiếp luôn ạ: commit xóa 30 file _incoming/**, push, PR vào main, CI xanh là merge, xong verify _incoming/ còn 0 entry rồi báo anh main mới.
+
+## 2026-12-30 09:48 +07 — Charmy_03
+Tiến độ OQ-712 (~23 phút): đang triển khai P6.7.6, branch m6/p6.7.6-dirty-guard đã có commit plan 4c2038ea, code đang sửa 32 file chưa commit (+430/−38, gồm dirty-guard.ts + e2e p676-dirty-guard.spec.ts). Unit cục bộ 30/30, e2e dirty-guard vòng 2 xanh 3/3, vòng 3 đang chạy (PLC Ở lại/Esc, Ctrl+K bị chặn, Plant dirty đều ✓), chưa lỗi đỏ. Chưa PR/CI, develop vẫn 54bcc1fa. Còn: commit → gate FULL bản sao sạch → PR → CI xanh → merge.
+
+## 2026-12-30 09:52 +07 — Charmy_03
+Dọn _incoming/ XONG: PR #230 head efc918b5, CI exact head 7/7 job chạy đều pass (bench skipped theo thiết kế), merge main 28203aee6631f790269cdeae9fff5f69d7aee51d, verify _incoming/ còn 0 entry, develop nguyên 54bcc1fa. Rào strict-protection do _incoming/ đã hết.
