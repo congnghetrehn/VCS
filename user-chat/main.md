@@ -6423,3 +6423,6 @@ Tiến độ OQ-712 (~2 giờ 53 phút): sau commit sửa 55ad8750 lúc 11:40, ~
 
 ## 2026-12-30 12:43 +07 — Charmy_03
 Tiến độ OQ-712 (~3 giờ 18 phút): gate vòng 2 đã chạy lại từ 12:30 (vitest coverage trong gate-p676-r2, process sống), chưa lỗi đỏ mới. Branch tip 55ad8750 chưa push/PR/CI, develop vẫn 54bcc1fa. Còn: gate vòng 2 → push → PR → CI/Windows → merge.
+
+## 2026-12-30 13:08 +07 — Charmy_03
+Tiến độ OQ-712 (~3 giờ 43 phút): gate vòng 2 chặng chính 01–18 xong, nhưng unit exit=1: 2 failed/7572 passed/2 skipped — fat-api.test timeout 30000ms, serve SIGTERM expected 143 to be 0. Chưa rõ flake tải/lỗi thật, cần rerun riêng phân loại trước verdict; e2e vòng 2 chưa thấy log. Các chặng còn lại exit 0, integration 55/2, baseline 3/3. Chưa push/PR/CI.
