@@ -6450,3 +6450,6 @@ Tiến độ OQ-712 (~4 giờ 58 phút): gate vòng 2 xong (đỏ flake rerun xa
 
 ## 2026-12-30 14:41 +07 — Charmy_03
 P6.7.6 sửa OQ-712 XONG, PR #231 merge develop d642fa92, CI exact head xanh + Windows dispatch 8/8. Guard 19 editor, OQ-712 đóng, OQ-713 popstate mở. Gate 2 vòng FULL bắt 2 lỗi thật vòng 1 đã sửa. Chưa đóng kit (chờ kiểm kit ux-legacy-2). Gate lai hiệu lực từ phase sau.
+
+## 2026-12-30 15:04 +07 — Charmy_03
+Chính sách gate lai đã ghi vào AGENTS.md repo, PR #232 merge develop f1b3082e, CI xanh (Windows skipped docs-only). Gate delta docs exit 0.
