@@ -10504,7 +10504,21 @@ returnValue deprecated (warning còn lại có sẵn), eslint file
 đã sửa exit 0, typecheck/depcheck exit 0, check:i18n 2925
 khóa khớp, check:tutorial 281 dòng khớp, build web exit 0.
 Tutorial chương 6 + changelog phụ lục G cập nhật, không chụp
-lại screenshot. **CHƯA CHẠY:** gate độc lập FULL bản sao sạch,
-CI exact head, Windows dispatch 8/8, e2e full suite, bench,
-baseline hash/Problems golden (gate chạy), đóng kit (Q3 chưa
-đóng). OQ-712 đóng, OQ-713 mở.
+lại screenshot. **CHƯA CHẠY:** CI exact head, Windows dispatch 8/8, đóng kit
+(Q3 chưa đóng). OQ-712 đóng, OQ-713 mở.
+
+**Gate độc lập FULL vòng 1 trên tip `ba1d9f28`: FAIL, 2 lỗi
+thật do diff** — (1) BindingsEditor Apply không cập nhật
+savedYaml nên dirty oan sau khi server đã ghi bindings.yaml
+(e2e p38 đỏ tất định); (2) HmiSymbolsView xóa form import sau
+import thành công làm hmi-workspace.spec.ts lần 2 thiếu
+title/category, HMI-E007 thay HMI-E005. Phần còn lại xanh:
+unit 7574/2, integration 55/2, lint/typecheck/depcheck/build/
+checks exit 0, baseline 3/3, Problems 0/30, probe 3/3, e2e
+full 111/4/1 (2 đỏ thật + 2 flake e7 tải), shell perf flake
+tải chạy riêng 10/10. Đã sửa cả hai + rà mẫu saved-state
+không cập nhật sau lưu ở mọi view đã nối (Plant apply/bulk
+đồng bộ draft khi sạch, Symbols xóa symbol xóa form sửa);
+e2e p38 + hmi-workspace + p676 + p674-legacy2 13 passed, unit
+liên quan 35 passed, eslint/typecheck file sửa exit 0. Chờ
+gate vòng 2 + CI/PR/merge.

@@ -112,6 +112,9 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
     try {
       const res = await ceClient.applyBindings();
       setYaml(res.yaml);
+      // Apply đã ghi tests/bindings.yaml xuống đĩa (gate P6.7.6 vòng
+      // 1): cập nhật bản đã lưu, không thì dirty guard báo oan.
+      setSavedYaml(res.yaml);
       setMessage(`${t(lang, 'ce.applied')}: ${res.accepted.join(', ') || '—'}`);
     } catch (err) {
       setError(err instanceof CeApiError ? err.message : String(err));

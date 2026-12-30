@@ -130,6 +130,8 @@ export default function HmiSymbolsView(props: RouteViewProps) {
       await deleteHmiSymbol(selected.id);
       setNotice(`${t(lang, 'hmi.sym.deleted')}: ${selected.id}`);
       setSelectedId(null);
+      setEditTitle('');
+      setEditCategory('');
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

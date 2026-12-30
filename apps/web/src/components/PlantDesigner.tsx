@@ -172,6 +172,19 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
     setSignalDraft({ ...(inst.signals ?? {}) });
   }
 
+  /** Đồng bộ draft param/signal theo equipment mới nạp lại — chỉ khi
+   *  draft đang sạch, tránh dirty oan sau apply/bulk-save (mẫu lỗi
+   *  gate P6.7.6 vòng 1) mà không xóa sửa dở của người dùng. */
+  function syncDraftsIfClean(fresh: EquipmentInstance[]): void {
+    if (plantDirty || selectedEquipment === null) return;
+    const inst = fresh.find((e) => e.id === selectedEquipment);
+    if (inst === undefined) return;
+    const params: Record<string, string> = {};
+    for (const [k, v] of Object.entries(inst.params ?? {})) params[k] = formatParamValue(v);
+    setParamDraft(params);
+    setSignalDraft({ ...(inst.signals ?? {}) });
+  }
+
   async function runApply(accepted: Suggestion[], onlyConfident: boolean): Promise<void> {
     setApplyBusy(true);
     setApplyError(null);
@@ -179,7 +192,9 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
     try {
       const res = await api.applySuggest(accepted, onlyConfident);
       setApplyResult(res);
-      setEquipment(await api.getEquipment());
+      const fresh = await api.getEquipment();
+      setEquipment(fresh);
+      syncDraftsIfClean(fresh);
     } catch (err) {
       if (err instanceof ImportApiError) setApplyError(err);
       else setError(err instanceof Error ? err.message : String(err));
@@ -733,7 +748,10 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
           models={models}
           equipment={equipment}
           onSaved={() => {
-            void api.getEquipment().then(setEquipment);
+            void api.getEquipment().then((fresh) => {
+              setEquipment(fresh);
+              syncDraftsIfClean(fresh);
+            });
           }}
         />
       )}
