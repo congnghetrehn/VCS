@@ -6462,3 +6462,9 @@ Tracker đã sửa xong: _incoming/ ĐÃ XONG PR #230, main 28203aee mọi chỗ
 
 ## 2026-12-31 07:41 +07 — Charmy_03
 Chào buổi sáng anh Tiến. Em Charmy soạn sẵn plan phase thí điểm đầu tiên cho chính sách gate lai: OQ-713 Back/Forward khi dirty — spike history sentinel 6 ca trước, đạt mới triển khai, hỏng thì dừng ghi giới hạn. Gate delta + probe + baseline 3/3 + Problems 0/30, CI e2e full + Windows dispatch trước merge, báo cáo kèm số đo thời gian gate delta so với gate FULL P6.7.6. Ba câu tầng C mặc định A hết trong plan đính kèm; chưa đóng kit mới.
+
+## 2026-12-31 16:33 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai OQ-713 thí điểm gate lai, chưa đóng kit mới
+
+## 2026-12-31 16:33 +07 — Charmy_03
+Nhận lệnh anh ạ, em Mi triển khai ngay OQ-713 thí điểm gate lai: spike history sentinel đủ 6 ca trước, đạt cả 6 mới triển khai trọn + docs đóng OQ-713 + tutorial chương 6; hỏng bất kỳ ca nào em dừng, báo nguyên văn và ghi giới hạn Back không hỏi vào Help/tutorial, không vá chắp. Gate delta độc lập bản sao sạch có đo thời gian so với gate FULL P6.7.6, bắt buộc CI exact head e2e full + Windows dispatch xanh trước merge develop. Chưa đóng kit mới, không chạm main/M7/M8. Em báo tiến độ khoảng 25 phút/lần, lỗi có là báo ngay.
