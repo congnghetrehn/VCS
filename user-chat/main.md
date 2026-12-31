@@ -6468,3 +6468,6 @@ Chốt A hết Q1–Q3, em triển khai OQ-713 thí điểm gate lai, chưa đó
 
 ## 2026-12-31 16:33 +07 — Charmy_03
 Nhận lệnh anh ạ, em Mi triển khai ngay OQ-713 thí điểm gate lai: spike history sentinel đủ 6 ca trước, đạt cả 6 mới triển khai trọn + docs đóng OQ-713 + tutorial chương 6; hỏng bất kỳ ca nào em dừng, báo nguyên văn và ghi giới hạn Back không hỏi vào Help/tutorial, không vá chắp. Gate delta độc lập bản sao sạch có đo thời gian so với gate FULL P6.7.6, bắt buộc CI exact head e2e full + Windows dispatch xanh trước merge develop. Chưa đóng kit mới, không chạm main/M7/M8. Em báo tiến độ khoảng 25 phút/lần, lỗi có là báo ngay.
+
+## 2026-12-31 18:13 +07 — Charmy_03
+P6.7.7 sửa OQ-713 đã merge develop — PR #233, develop mới 5caa35d3, main nguyên 28203aee, chưa đóng kit mới. Spike sentinel 6/6. Gate delta thí điểm: vòng 1 FAIL 14m27s probe bắt lỗi #discardTraversal còn sót làm mất draft im lặng, sửa f8281631; vòng 2 PASS ~13 phút, probe 81/81, e2e 9/9, baseline 3/3, Problems 0/30. Tổng gate delta ~27,5 phút so với FULL P6.7.6 >2,5 giờ, lỗi chỉ CI bắt: 0. CI exact head e2e full xanh + Windows dispatch 8/8. OQ-713 đóng, OQ-714 mở 2 giới hạn sentinel, STATE §103, tutorial chương 6. CHƯA CHẠY: kit mới chờ kiểm ux-legacy-2, Windows thật ngoài CI.
