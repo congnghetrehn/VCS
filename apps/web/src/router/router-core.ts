@@ -160,13 +160,35 @@ export interface DirtyGuardEntry {
  */
 export class DirtyGuards {
   readonly #entries = new Map<string, DirtyGuardEntry>();
+  readonly #listeners = new Set<() => void>();
 
   register(id: string, isDirty: () => boolean, onDiscard?: () => void): () => void {
     const entry: DirtyGuardEntry = onDiscard === undefined ? { isDirty } : { isDirty, onDiscard };
     this.#entries.set(id, entry);
+    this.notifyChanged();
     return () => {
-      if (this.#entries.get(id) === entry) this.#entries.delete(id);
+      if (this.#entries.get(id) === entry) {
+        this.#entries.delete(id);
+        this.notifyChanged();
+      }
     };
+  }
+
+  /**
+   * Nghe thay đổi có thể làm `anyDirty` đổi (register/unregister,
+   * discard, view báo boolean dirty đổi qua `notifyChanged`) — Router
+   * dùng để arm/gỡ history sentinel (OQ-713/P6.7.7). Trả hàm hủy.
+   */
+  subscribe(fn: () => void): () => void {
+    this.#listeners.add(fn);
+    return () => {
+      this.#listeners.delete(fn);
+    };
+  }
+
+  /** View báo trạng thái dirty của mình vừa đổi (hook useDirtyGuard). */
+  notifyChanged(): void {
+    for (const fn of this.#listeners) fn();
   }
 
   get anyDirty(): boolean {
@@ -187,6 +209,7 @@ export class DirtyGuards {
     for (const entry of this.#entries.values()) {
       if (entry.isDirty()) entry.onDiscard?.();
     }
+    this.notifyChanged();
   }
 }
 
@@ -257,29 +280,60 @@ export class LazyLoader<T> {
 
 // --- History adapter + Router --------------------------------------------------
 
+/**
+ * Dấu đóng trên mọi history entry router tạo (OQ-713/P6.7.7):
+ * `vcsIdx` là chỉ số đơn điệu để biết hướng popstate (Back/Forward),
+ * `vcsSentinel` đánh dấu entry đệm cùng URL được đẩy khi dirty để
+ * Back rơi về entry thật và app kịp hỏi trước khi mất nội dung.
+ */
+export interface HistoryEntryState {
+  vcsIdx: number;
+  vcsSentinel?: true;
+}
+
+function parseEntryState(state: unknown): HistoryEntryState | null {
+  if (typeof state !== 'object' || state === null) return null;
+  const idx = (state as { vcsIdx?: unknown }).vcsIdx;
+  if (typeof idx !== 'number' || !Number.isInteger(idx)) return null;
+  return (state as { vcsSentinel?: unknown }).vcsSentinel === true
+    ? { vcsIdx: idx, vcsSentinel: true }
+    : { vcsIdx: idx };
+}
+
 export interface HistoryAdapter {
   /** URL hiện tại dạng path+search+hash. */
   current(): string;
-  push(url: string): void;
-  replace(url: string): void;
-  /** Đăng ký nghe back/forward; trả hàm hủy. */
-  listen(fn: () => void): () => void;
+  /** history.state của entry hiện tại (chưa parse). */
+  state(): unknown;
+  push(url: string, state: HistoryEntryState): void;
+  replace(url: string, state: HistoryEntryState): void;
+  /** Đi tới/lui delta entry (history.go); popstate bắn bất đồng bộ. */
+  go(delta: number): void;
+  /** Đăng ký nghe back/forward kèm state entry đích; trả hàm hủy. */
+  listen(fn: (state: unknown) => void): () => void;
 }
 
 /** Adapter History API thật của trình duyệt. */
 export function browserHistory(win: Window): HistoryAdapter {
   return {
     current: () => `${win.location.pathname}${win.location.search}${win.location.hash}`,
-    push: (url) => {
-      win.history.pushState(null, '', url);
+    state: () => win.history.state as unknown,
+    push: (url, state) => {
+      win.history.pushState(state, '', url);
     },
-    replace: (url) => {
-      win.history.replaceState(null, '', url);
+    replace: (url, state) => {
+      win.history.replaceState(state, '', url);
+    },
+    go: (delta) => {
+      win.history.go(delta);
     },
     listen: (fn) => {
-      win.addEventListener('popstate', fn);
+      const handler = (e: PopStateEvent): void => {
+        fn(e.state as unknown);
+      };
+      win.addEventListener('popstate', handler);
       return () => {
-        win.removeEventListener('popstate', fn);
+        win.removeEventListener('popstate', handler);
       };
     },
   };
@@ -294,6 +348,17 @@ export interface RouterOptions<R extends RouteDefCore> {
   confirmLeave?: () => boolean | Promise<boolean>;
 }
 
+interface PopstateAsk {
+  /** Chỉ số entry đang đứng khi hộp thoại mở (entry rơi về). */
+  idx: number;
+  /** URL của màn dirty trước khi bấm Back/Forward. */
+  fromUrl: string;
+  /** URL entry rơi về (bằng fromUrl khi rơi khỏi entry đệm). */
+  landedUrl: string;
+  /** Hướng người dùng đã bấm: -1 Back, +1 Forward. */
+  dir: number;
+}
+
 export class Router<R extends RouteDefCore> {
   readonly #routes: readonly R[];
   readonly #history: HistoryAdapter;
@@ -304,6 +369,25 @@ export class Router<R extends RouteDefCore> {
   #location: ParsedLocation;
   #match: RouteMatch<R> | null;
   readonly #unlisten: () => void;
+  readonly #unsubscribeDirty: (() => void) | undefined;
+  /** Dấu của entry hiện tại; null khi entry không do router tạo. */
+  #entry: HistoryEntryState | null;
+  /** Đang hỏi xác nhận cho một popstate (hộp thoại mở). */
+  #ask: PopstateAsk | null = null;
+  /** Đang trong navigate(): chưa arm sentinel cho màn đích. */
+  #navigating = false;
+  /**
+   * Đang đi tiếp sau "Bỏ thay đổi" của một popstate: guard draft cục
+   * bộ còn đăng ký tới khi view unmount nên anyDirty vẫn true — không
+   * arm lại, không hỏi lại trên các entry trung gian cùng URL màn
+   * dirty; entry đích khác URL thì đồng bộ và xóa cờ. Chỉ traversal
+   * popstate mới đặt cờ này: navigate Bỏ thay đổi KHÔNG đặt (gate
+   * delta vòng 1: cờ sót sau navigate chặn arm màn đích dirty-on-mount
+   * và làm Back nhảy qua màn cũ, mất draft im lặng).
+   */
+  #discardTraversal: { fromUrl: string; dir: number } | null = null;
+  /** Đang quay về màn dirty sau "Ở lại" (ca arm trượt): popstate đích không hỏi lại. */
+  #stayReturnUrl: string | null = null;
 
   constructor(opts: RouterOptions<R>) {
     this.#routes = opts.routes;
@@ -313,9 +397,22 @@ export class Router<R extends RouteDefCore> {
     this.#confirmLeave = opts.confirmLeave ?? (() => true);
     this.#location = parseLocation(this.#history.current());
     this.#match = matchRoutes(this.#routes, this.#location.pathname);
-    this.#unlisten = this.#history.listen(() => {
-      this.#syncFromHistory();
+    // Deep-link/refresh: đóng dấu entry đầu bằng replaceState — không
+    // thêm entry đệm thừa (OQ-713 ca 5). Entry đệm sót sau refresh
+    // giữ nguyên dấu sentinel: Back rơi về entry thật cùng URL, sạch
+    // thì đi tiếp trong suốt một lần bấm (xem #onPopstate).
+    this.#entry = parseEntryState(this.#history.state());
+    if (this.#entry === null) {
+      this.#entry = { vcsIdx: 0 };
+      this.#history.replace(this.#history.current(), this.#entry);
+    }
+    this.#unlisten = this.#history.listen((state) => {
+      this.#onPopstate(state);
     });
+    this.#unsubscribeDirty = this.#dirty?.subscribe(() => {
+      this.#syncSentinel();
+    });
+    this.#syncSentinel();
   }
 
   get location(): ParsedLocation {
@@ -339,6 +436,7 @@ export class Router<R extends RouteDefCore> {
 
   dispose(): void {
     this.#unlisten();
+    this.#unsubscribeDirty?.();
     this.#listeners.clear();
   }
 
@@ -346,12 +444,150 @@ export class Router<R extends RouteDefCore> {
     for (const fn of this.#listeners) fn();
   }
 
+  #currentUrl(): string {
+    return `${this.#location.pathname}${this.#location.search}${this.#location.hash}`;
+  }
+
+  /**
+   * Arm history sentinel khi dirty (OQ-713/P6.7.7): đẩy entry đệm
+   * cùng URL để Back rơi về entry thật và app kịp hỏi ConfirmDialog
+   * trước khi nội dung chưa lưu mất. Hết dirty không gỡ entry đệm
+   * bằng history.back() (đua với điều hướng ngay sau Apply) — entry
+   * đệm sót được đi qua trong suốt khi sạch. Arm cắt forward stack:
+   * hệ quả History API, ghi ở docs/plans/P6.7.7.md/mục 8.
+   */
+  #syncSentinel(): void {
+    if (this.#dirty === undefined || this.#ask !== null || this.#navigating) return;
+    if (this.#discardTraversal !== null) {
+      if (!this.#dirty.anyDirty) this.#discardTraversal = null;
+      return;
+    }
+    if (!this.#dirty.anyDirty) return;
+    if (this.#entry?.vcsSentinel === true) return;
+    const idx = (this.#entry?.vcsIdx ?? 0) + 1;
+    this.#entry = { vcsIdx: idx, vcsSentinel: true };
+    this.#history.push(this.#currentUrl(), this.#entry);
+  }
+
   #syncFromHistory(): void {
-    // Back/forward: trình duyệt đã đổi URL — guard dirty không chặn được
-    // popstate (giới hạn History API), chỉ đồng bộ trạng thái + báo render.
     this.#location = parseLocation(this.#history.current());
     this.#match = matchRoutes(this.#routes, this.#location.pathname);
     this.#emit();
+  }
+
+  #onPopstate(state: unknown): void {
+    const landed = parseEntryState(state);
+    const landedUrl = this.#history.current();
+    const prevEntry = this.#entry;
+    const dir =
+      landed !== null && prevEntry !== null ? Math.sign(landed.vcsIdx - prevEntry.vcsIdx) : 0;
+    this.#entry = landed;
+
+    // Hộp thoại popstate đang mở mà bấm Back/Forward nữa: quay về
+    // đúng entry đang hỏi, không xếp hai hộp thoại, không rời màn.
+    if (this.#ask !== null) {
+      if (landed === null || landed.vcsIdx !== this.#ask.idx) {
+        const back = landed === null ? -this.#ask.dir : Math.sign(this.#ask.idx - landed.vcsIdx);
+        if (back !== 0) this.#history.go(back);
+      }
+      return;
+    }
+
+    // Quay về màn dirty sau "Ở lại": đồng bộ + arm lại, không hỏi lại.
+    if (this.#stayReturnUrl !== null) {
+      const returning = landedUrl === this.#stayReturnUrl;
+      this.#stayReturnUrl = null;
+      if (returning) {
+        this.#syncFromHistory();
+        this.#syncSentinel();
+        return;
+      }
+    }
+
+    // Đi tiếp sau "Bỏ thay đổi": entry trung gian cùng URL màn dirty
+    // thì đi tiếp cùng hướng; entry đích khác URL thì đồng bộ dù
+    // guard draft cục bộ chưa kịp unmount.
+    if (this.#discardTraversal !== null && this.#dirty?.anyDirty === true) {
+      if (landedUrl === this.#discardTraversal.fromUrl) {
+        this.#history.go(this.#discardTraversal.dir);
+        return;
+      }
+      this.#discardTraversal = null;
+      this.#syncFromHistory();
+      return;
+    }
+    this.#discardTraversal = null;
+
+    const dirty = this.#dirty !== undefined && this.#dirty.anyDirty;
+    if (dirty) {
+      // Chưa đồng bộ render: editor dirty vẫn nguyên trong lúc hỏi.
+      // Rơi khỏi entry đệm thì landedUrl == URL màn dirty; arm trượt
+      // (guard dirty không báo) thì đã rơi sang trang khác — vẫn hỏi,
+      // Ở lại quay về, Bỏ thay đổi mới đồng bộ trang đích.
+      const ask: PopstateAsk = {
+        idx: landed?.vcsIdx ?? prevEntry?.vcsIdx ?? 0,
+        fromUrl: this.#currentUrl(),
+        landedUrl,
+        dir: dir === 0 ? -1 : dir,
+      };
+      this.#ask = ask;
+      void this.#settlePopstateAsk(ask);
+      return;
+    }
+
+    // Sạch mà rời entry đệm về entry thật cùng URL (Apply/Lưu xong
+    // rồi Back, hoặc refresh trên entry đệm): đi tiếp cùng hướng
+    // trong suốt — một lần bấm tới trang đích, không hỏi oan.
+    if (prevEntry?.vcsSentinel === true && landedUrl === this.#currentUrl()) {
+      this.#history.go(dir === 0 ? -1 : dir);
+      return;
+    }
+    // Sạch mà rơi vào entry đệm sót (sau discard/navigate qua đệm):
+    // đi tiếp cùng hướng trong suốt. Entry đệm ở đỉnh stack thì go()
+    // không đi đâu, URL/vị trí vẫn đúng màn hiện tại nên không kẹt.
+    if (landed?.vcsSentinel === true) {
+      this.#history.go(dir === 0 ? -1 : dir);
+      return;
+    }
+    this.#syncFromHistory();
+    this.#syncSentinel();
+  }
+
+  async #settlePopstateAsk(ask: PopstateAsk): Promise<void> {
+    let discard = false;
+    try {
+      discard = await this.#confirmLeave();
+    } catch {
+      // Hỏi xác nhận lỗi → coi như Ở lại: thà giữ nội dung còn hơn
+      // mất im lặng (không nuốt lỗi điều hướng thành bỏ thay đổi).
+      discard = false;
+    }
+    if (this.#ask !== ask) return;
+    this.#ask = null;
+    if (!discard) {
+      // Ở lại: nội dung + URL nguyên. Đang đứng entry thật cùng URL
+      // (rơi khỏi đệm) → đẩy đệm mới, cắt đệm cũ phía forward. Đã rơi
+      // sang trang khác (arm trượt) → quay về màn dirty rồi arm lại
+      // qua popstate đồng bộ + #syncSentinel.
+      if (ask.landedUrl === ask.fromUrl) {
+        this.#syncSentinel();
+      } else {
+        this.#stayReturnUrl = ask.fromUrl;
+        this.#history.go(-ask.dir);
+      }
+      return;
+    }
+    // Bỏ thay đổi tường minh mới rời: dọn dirty sống ngoài component
+    // rồi đi tiếp đúng hướng đã bấm (rơi khỏi đệm) hoặc đồng bộ trang
+    // đã rơi tới (arm trượt).
+    this.#discardTraversal = { fromUrl: ask.fromUrl, dir: ask.dir };
+    this.#dirty?.discardDirty();
+    if (ask.landedUrl === ask.fromUrl) {
+      this.#history.go(ask.dir);
+    } else {
+      this.#discardTraversal = null;
+      this.#syncFromHistory();
+    }
   }
 
   /**
@@ -359,9 +595,10 @@ export class Router<R extends RouteDefCore> {
    * bị chặn → false, URL không đổi. Cùng URL hiện tại → true, không push.
    */
   async navigate(url: string, opts?: { replace?: boolean }): Promise<boolean> {
+    this.#discardTraversal = null;
     const target = parseLocation(url);
     const targetUrl = `${target.pathname}${target.search}${target.hash}`;
-    const currentUrl = `${this.#location.pathname}${this.#location.search}${this.#location.hash}`;
+    const currentUrl = this.#currentUrl();
     if (targetUrl === currentUrl) return true;
     for (const guard of this.#guards) {
       const ok = await guard({ from: this.#location.pathname, to: target.pathname });
@@ -369,17 +606,32 @@ export class Router<R extends RouteDefCore> {
     }
     // Dirty guard sau route guard: chỉ hỏi + bỏ thay đổi khi chắc chắn
     // điều hướng được phép, tránh bỏ nội dung rồi vẫn bị guard khác chặn.
-    if (this.#dirty !== undefined && this.#dirty.anyDirty) {
-      const ok = await this.#dirty.canLeave(this.#confirmLeave);
-      if (!ok) return false;
-      this.#dirty.discardDirty();
+    this.#navigating = true;
+    try {
+      if (this.#dirty !== undefined && this.#dirty.anyDirty) {
+        const ok = await this.#dirty.canLeave(this.#confirmLeave);
+        if (!ok) return false;
+        // Không đặt #discardTraversal ở đây (gate delta vòng 1): cờ
+        // chỉ dành cho traversal popstate đang đi tiếp. Sau navigate,
+        // màn đích dirty-on-mount phải được arm sentinel bình thường;
+        // Back ngay trước khi guard cũ unmount sẽ hỏi lại — an toàn,
+        // không nhảy qua màn cũ, không mất draft im lặng.
+        this.#dirty.discardDirty();
+      }
+      // Push/replace đóng dấu chỉ số, không sinh entry đệm; entry đệm
+      // cũ (nếu có) nằm dưới entry mới và được đi qua trong suốt.
+      const idx =
+        opts?.replace === true ? (this.#entry?.vcsIdx ?? 0) : (this.#entry?.vcsIdx ?? 0) + 1;
+      this.#entry = { vcsIdx: idx };
+      if (opts?.replace === true) this.#history.replace(targetUrl, this.#entry);
+      else this.#history.push(targetUrl, this.#entry);
+      this.#location = target;
+      this.#match = matchRoutes(this.#routes, target.pathname);
+      this.#emit();
+      return true;
+    } finally {
+      this.#navigating = false;
     }
-    if (opts?.replace === true) this.#history.replace(targetUrl);
-    else this.#history.push(targetUrl);
-    this.#location = target;
-    this.#match = matchRoutes(this.#routes, target.pathname);
-    this.#emit();
-    return true;
   }
 }
 

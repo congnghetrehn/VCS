@@ -12,6 +12,7 @@ import {
   normalizePathname,
   parseLocation,
   type HistoryAdapter,
+  type HistoryEntryState,
 } from './router-core.js';
 
 describe('matchPattern', () => {
@@ -76,37 +77,56 @@ describe('buildPath + parseLocation', () => {
 });
 
 class FakeHistory implements HistoryAdapter {
-  stack: string[];
+  stack: { url: string; state: HistoryEntryState | null }[];
   index = 0;
-  listeners = new Set<() => void>();
-  constructor(initial: string) {
-    this.stack = [initial];
+  listeners = new Set<(state: unknown) => void>();
+  constructor(initial: string, state: HistoryEntryState | null = null) {
+    this.stack = [{ url: initial, state }];
   }
   current(): string {
-    return this.stack[this.index] as string;
+    return (this.stack[this.index] as { url: string }).url;
   }
-  push(url: string): void {
+  state(): unknown {
+    return (this.stack[this.index] as { state: HistoryEntryState | null }).state;
+  }
+  urls(): string[] {
+    return this.stack.map((e) => e.url);
+  }
+  push(url: string, state: HistoryEntryState): void {
     this.stack = this.stack.slice(0, this.index + 1);
-    this.stack.push(url);
+    this.stack.push({ url, state });
     this.index += 1;
   }
-  replace(url: string): void {
-    this.stack[this.index] = url;
+  replace(url: string, state: HistoryEntryState): void {
+    this.stack[this.index] = { url, state };
   }
-  listen(fn: () => void): () => void {
+  listen(fn: (state: unknown) => void): () => void {
     this.listeners.add(fn);
     return () => {
       this.listeners.delete(fn);
     };
   }
+  go(delta: number): void {
+    const next = this.index + delta;
+    if (next < 0 || next >= this.stack.length) return;
+    this.index = next;
+    const state = this.state();
+    // popstate trình duyệt bắn bất đồng bộ sau khi URL đã đổi.
+    queueMicrotask(() => {
+      for (const fn of this.listeners) fn(state);
+    });
+  }
   back(): void {
-    if (this.index > 0) this.index -= 1;
-    for (const fn of this.listeners) fn();
+    this.go(-1);
   }
   forward(): void {
-    if (this.index < this.stack.length - 1) this.index += 1;
-    for (const fn of this.listeners) fn();
+    this.go(1);
   }
+}
+
+/** Chờ chuỗi popstate bất đồng bộ (kể cả đi qua entry đệm) lắng xuống. */
+async function tick(): Promise<void> {
+  for (let i = 0; i < 10; i += 1) await Promise.resolve();
 }
 
 const ROUTES = [{ path: '/' }, { path: '/p/:p/dashboard' }, { path: '/env' }];
@@ -120,10 +140,13 @@ describe('Router navigate/back/forward', () => {
     expect(router.match?.params).toEqual({ p: 'hello-tags' });
     await router.navigate('/env');
     history.back();
+    await tick();
     expect(router.location.pathname).toBe('/p/hello-tags/dashboard');
     history.back();
+    await tick();
     expect(router.location.pathname).toBe('/');
     history.forward();
+    await tick();
     expect(router.location.pathname).toBe('/p/hello-tags/dashboard');
     router.dispose();
   });
@@ -134,7 +157,7 @@ describe('Router navigate/back/forward', () => {
     await router.navigate('/');
     expect(history.stack).toHaveLength(1);
     await router.navigate('/env', { replace: true });
-    expect(history.stack).toEqual(['/env']);
+    expect(history.urls()).toEqual(['/env']);
     router.dispose();
   });
 
@@ -217,6 +240,316 @@ describe('DirtyGuards', () => {
   });
 });
 
+describe('Router popstate dirty guard — history sentinel (OQ-713/P6.7.7)', () => {
+  function setup(answer: { value: boolean }) {
+    const dirty = new DirtyGuards();
+    const flags = { a: false, b: false };
+    const onDiscard = vi.fn(() => {
+      flags.a = false;
+    });
+    dirty.register('editor-a', () => flags.a, onDiscard);
+    dirty.register('editor-b', () => flags.b);
+    const history = new FakeHistory('/');
+    const confirm = vi.fn(() => Promise.resolve(answer.value));
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: confirm,
+    });
+    const setDirty = (a: boolean, b = false): void => {
+      flags.a = a;
+      flags.b = b;
+      dirty.notifyChanged();
+    };
+    return { dirty, flags, onDiscard, history, confirm, router, setDirty };
+  }
+
+  it('ca 1+2: Back dirty hỏi, Ở lại giữ URL+dirty và hỏi lại, Bỏ thay đổi đi đúng trang trước', async () => {
+    const answer = { value: false };
+    const { history, confirm, router, setDirty, flags, onDiscard } = setup(answer);
+    await router.navigate('/env');
+    setDirty(true);
+    // Arm: entry đệm cùng URL.
+    expect(history.urls()).toEqual(['/', '/env', '/env']);
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    // Ở lại: vẫn /env, vẫn dirty, đệm mới đã arm lại.
+    expect(router.location.pathname).toBe('/env');
+    expect(flags.a).toBe(true);
+    expect(history.urls()).toEqual(['/', '/env', '/env']);
+    expect(history.index).toBe(2);
+    // Back lần nữa hỏi lại; Bỏ thay đổi → trang trước, onDiscard chạy.
+    answer.value = true;
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(router.location.pathname).toBe('/');
+    // Forward sau Bỏ thay đổi: về /env sạch, không kẹt ở đệm.
+    history.forward();
+    await tick();
+    expect(router.location.pathname).toBe('/env');
+    history.forward();
+    await tick();
+    expect(router.location.pathname).toBe('/env');
+    history.back();
+    await tick();
+    expect(router.location.pathname).toBe('/');
+    router.dispose();
+  });
+
+  it('ca 3+4: Back sạch không chặn; Forward sau Ở lại không kẹt', async () => {
+    const answer = { value: false };
+    const { history, confirm, router, setDirty } = setup(answer);
+    await router.navigate('/env');
+    history.back();
+    await tick();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.location.pathname).toBe('/');
+    history.forward();
+    await tick();
+    expect(router.location.pathname).toBe('/env');
+    // Dirty → Back → Ở lại → Forward không đi đâu nhưng không kẹt:
+    // Back vẫn hỏi được.
+    setDirty(true);
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    history.forward();
+    await tick();
+    expect(router.location.pathname).toBe('/env');
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(router.location.pathname).toBe('/env');
+    router.dispose();
+  });
+
+  it('ca 5: deep-link không sinh entry đệm; Apply hết dirty Back một lần bấm tới trang trước', async () => {
+    const answer = { value: false };
+    const dirty = new DirtyGuards();
+    let isDirty = false;
+    dirty.register('editor', () => isDirty);
+    const history = new FakeHistory('/env');
+    history.stack.unshift({ url: '/', state: { vcsIdx: -1 } });
+    history.index = 1;
+    const confirm = vi.fn(() => Promise.resolve(answer.value));
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: confirm,
+    });
+    // Nạp thẳng màn editor chưa dirty: không entry thừa.
+    expect(history.urls()).toEqual(['/', '/env']);
+    isDirty = true;
+    dirty.notifyChanged();
+    expect(history.urls()).toEqual(['/', '/env', '/env']);
+    // Apply/Lưu xong hết dirty: Back không hỏi oan, một lần bấm về '/'.
+    isDirty = false;
+    dirty.notifyChanged();
+    history.back();
+    await tick();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.location.pathname).toBe('/');
+    router.dispose();
+  });
+
+  it('ca 5b: refresh trên entry đệm — router mới không thêm entry, Back một lần bấm rời màn', async () => {
+    const dirty = new DirtyGuards();
+    dirty.register('editor', () => false);
+    const history = new FakeHistory('/');
+    history.push('/env', { vcsIdx: 1 });
+    history.push('/env', { vcsIdx: 2, vcsSentinel: true });
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: () => Promise.resolve(false),
+    });
+    expect(history.urls()).toEqual(['/', '/env', '/env']);
+    history.back();
+    await tick();
+    expect(router.location.pathname).toBe('/');
+    router.dispose();
+  });
+
+  it('nhiều guard: một guard sạch một guard dirty vẫn hỏi; cả hai sạch đi thẳng', async () => {
+    const answer = { value: false };
+    const { history, confirm, router, setDirty } = setup(answer);
+    await router.navigate('/env');
+    setDirty(true, true);
+    setDirty(false, true);
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(router.location.pathname).toBe('/env');
+    setDirty(false, false);
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(router.location.pathname).toBe('/');
+    router.dispose();
+  });
+
+  it('hộp thoại đang mở mà Back nữa: quay về entry đang hỏi, không rời màn', async () => {
+    const dirty = new DirtyGuards();
+    let isDirty = false;
+    dirty.register('editor', () => isDirty);
+    const history = new FakeHistory('/');
+    const pending: { resolve: ((ok: boolean) => void) | null } = { resolve: null };
+    const confirm = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          pending.resolve = resolve;
+        }),
+    );
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: confirm,
+    });
+    await router.navigate('/env');
+    isDirty = true;
+    dirty.notifyChanged();
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    // Back nữa trong lúc hộp thoại mở → bị đưa về /env, vẫn một hộp thoại.
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(history.current()).toBe('/env');
+    pending.resolve?.(false);
+    await tick();
+    expect(router.location.pathname).toBe('/env');
+    expect(history.urls()).toEqual(['/', '/env', '/env']);
+    router.dispose();
+  });
+
+  it('navigate bỏ thay đổi qua entry đệm: Back/Forward qua đệm trong suốt', async () => {
+    const answer = { value: true };
+    const { history, router, setDirty } = setup(answer);
+    await router.navigate('/env');
+    setDirty(true);
+    expect(await router.navigate('/p/x/dashboard')).toBe(true);
+    expect(history.urls()).toEqual(['/', '/env', '/env', '/p/x/dashboard']);
+    history.back();
+    await tick();
+    expect(router.location.pathname).toBe('/env');
+    history.forward();
+    await tick();
+    expect(router.location.pathname).toBe('/p/x/dashboard');
+    router.dispose();
+  });
+
+  it('arm trượt (dirty không báo): Back sang trang khác vẫn hỏi, Ở lại quay về + arm, Bỏ thì đi', async () => {
+    const answer = { value: false };
+    const { history, confirm, router, flags } = setup(answer);
+    await router.navigate('/env');
+    flags.a = true; // không notifyChanged — sentinel chưa arm
+    expect(history.urls()).toEqual(['/', '/env']);
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    // Ở lại: quay về /env, sentinel arm lại, không hỏi vòng lặp.
+    expect(router.location.pathname).toBe('/env');
+    expect(history.urls()).toEqual(['/', '/env', '/env']);
+    answer.value = true;
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(router.location.pathname).toBe('/');
+    router.dispose();
+  });
+
+  it('replace ngay trên entry đệm: entry mới không còn dấu sentinel', async () => {
+    const answer = { value: true };
+    const { history, router, setDirty } = setup(answer);
+    await router.navigate('/env');
+    setDirty(true);
+    expect(await router.navigate('/p/x/dashboard', { replace: true })).toBe(true);
+    expect(history.urls()).toEqual(['/', '/env', '/p/x/dashboard']);
+    history.back();
+    await tick();
+    expect(router.location.pathname).toBe('/env');
+    router.dispose();
+  });
+  it('regression gate delta vòng 1: màn đích dirty-on-mount sau navigate Bỏ thay đổi vẫn được arm + Back hỏi', async () => {
+    const dirty = new DirtyGuards();
+    let aDirty = false;
+    dirty.register(
+      'editor-a',
+      () => aDirty,
+      () => {
+        aDirty = false;
+      },
+    );
+    const history = new FakeHistory('/');
+    const confirm = vi.fn(() => Promise.resolve(true));
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: confirm,
+    });
+    await router.navigate('/env');
+    aDirty = true;
+    dirty.notifyChanged();
+    expect(history.urls()).toEqual(['/', '/env', '/env']);
+    // Navigate Bỏ thay đổi sang màn đích; màn đích đăng ký guard dirty
+    // ngay khi mount (draft khôi phục) — phải được arm sentinel.
+    expect(await router.navigate('/p/x/dashboard')).toBe(true);
+    const bDirty = true;
+    dirty.register('editor-b', () => bDirty);
+    expect(history.urls()).toEqual(['/', '/env', '/env', '/p/x/dashboard', '/p/x/dashboard']);
+    // Back hỏi (lần 2), Ở lại giữ draft màn đích.
+    confirm.mockResolvedValue(false);
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(router.location.pathname).toBe('/p/x/dashboard');
+    expect(bDirty).toBe(true);
+    router.dispose();
+  });
+
+  it('regression gate delta vòng 1: Back ngay sau navigate Bỏ (guard cũ chưa unmount) không nhảy qua màn cũ', async () => {
+    const dirty = new DirtyGuards();
+    // Draft cục bộ: onDiscard không dọn được, guard còn đăng ký tới unmount.
+    let aDirty = false;
+    dirty.register('editor-a', () => aDirty);
+    const history = new FakeHistory('/');
+    let answer = true;
+    const confirm = vi.fn(() => Promise.resolve(answer));
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: confirm,
+    });
+    await router.navigate('/env');
+    aDirty = true;
+    dirty.notifyChanged();
+    expect(await router.navigate('/p/x/dashboard')).toBe(true);
+    // Back ngay: hỏi lại (an toàn) thay vì nhảy qua /env về '/'.
+    answer = false;
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(router.location.pathname).toBe('/p/x/dashboard');
+    // Bỏ thay đổi ở hộp thoại này: đáp đúng /env, không overshoot '/'.
+    answer = true;
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(3);
+    expect(router.location.pathname).toBe('/env');
+    router.dispose();
+  });
+});
+
 describe('LazyLoader', () => {
   it('nạp thành công + cache (loader chạy một lần)', async () => {
     const loader = vi.fn(() => Promise.resolve({ default: 'view' }));
@@ -268,8 +601,12 @@ describe('focusRouteHeading', () => {
       attrs: new Map<string, string>(),
       focused: false,
       hasAttribute: (n: string) => busy.attrs.has(n),
-      setAttribute: (n: string, v: string) => { busy.attrs.set(n, v); },
-      focus: () => { busy.focused = true; },
+      setAttribute: (n: string, v: string) => {
+        busy.attrs.set(n, v);
+      },
+      focus: () => {
+        busy.focused = true;
+      },
       closest: () => ({}) as Element,
     };
     const busyDoc = { querySelectorAll: () => [busy] } as unknown as Document;

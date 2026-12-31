@@ -256,6 +256,7 @@
 - [100. Hotfix P6.7.5 — 5 lỗi tutorial kit m6-signed (2026-12-27, implementer xong local, chờ gate độc lập)](#100-hotfix-p675--5-lỗi-tutorial-kit-m6-signed-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 - [101. P6.7.4 UX legacy đợt 2 — PLC/Plant/Comms/Test/HMI + OQ-704/708/709 (2026-12-28, gate độc lập FULL PASS, chờ CI/PR/merge/kit)](#101-p674-ux-legacy-đợt-2--plcplantcommstesthmi--oq-704708709-2026-12-28-gate-độc-lập-full-pass-chờ-ciprmergekit)
 - [102. P6.7.6 dirty guard OQ-712 — không mất nội dung chưa lưu im lặng (2026-12-30, implementer xong local, chờ gate độc lập FULL + PR/merge, chưa đóng kit)](#102-p676-dirty-guard-oq-712--không-mất-nội-dung-chưa-lưu-im-lặng-2026-12-30-implementer-xong-local-chờ-gate-độc-lập-full--prmerge-chưa-đóng-kit)
+- [103. P6.7.7 popstate dirty guard OQ-713 — Back/Forward khi chưa lưu cũng hỏi (2026-12-31, implementer xong local, chờ gate delta thí điểm + PR/merge, chưa đóng kit)](#103-p677-popstate-dirty-guard-oq-713--backforward-khi-chưa-lưu-cũng-hỏi-2026-12-31-implementer-xong-local-chờ-gate-delta-thí-điểm--prmerge-chưa-đóng-kit)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -10522,3 +10523,69 @@ không cập nhật sau lưu ở mọi view đã nối (Plant apply/bulk
 e2e p38 + hmi-workspace + p676 + p674-legacy2 13 passed, unit
 liên quan 35 passed, eslint/typecheck file sửa exit 0. Chờ
 gate vòng 2 + CI/PR/merge.
+
+## 103. P6.7.7 popstate dirty guard OQ-713 — Back/Forward khi chưa lưu cũng hỏi (2026-12-31, implementer xong local, chờ gate delta thí điểm + PR/merge, chưa đóng kit)
+
+Anh Tiến chốt A hết Q1–Q3 2026-12-31 16:33 +07 (nguyên văn
+docs/plans/P6.7.7.md/mục 1): spike history sentinel 6 ca trước, đạt
+mới triển khai, hỏng thì dừng ghi giới hạn; phase này là thí điểm
+gate lai đầu tiên (chính sách 2026-12-30, PR #232); phê duyệt gộp
+triển khai + gate delta độc lập + PR + merge develop khi CI xanh,
+chưa đóng kit mới. Base develop `f1b3082e`, branch
+`m6/p6.7.7-popstate-guard`.
+
+Spike đạt 6/6 ca e2e journey PLC thật
+(`apps/web/e2e/p677-popstate-guard.spec.ts`, cổng 4225): (1) Back
+dirty hỏi, Ở lại/Esc giữ nội dung+URL, Back lại hỏi lại; (2) Bỏ thay
+đổi đi đúng trang trước, Forward về bản đã lưu sạch; (3) Back/Forward
+sạch không chặn; (4) Forward sau Ở lại không kẹt; (5) deep-link
+không entry đệm thừa, dirty arm đúng một đệm, Lưu xong Back một lần
+bấm rời màn không hỏi oan, refresh trên đệm Back một lần bấm về
+trang trước; (6) refresh khi dirty vẫn beforeunload, khi sạch không
+hỏi. Lần chạy đầu 4/5 test xanh, ca 5b+6 đỏ ở bước gõ sau reload
+(Monaco chưa nạp nội dung, lỗi spec không phải sentinel) — sửa spec
+chờ nội dung editor, chạy lại riêng xanh.
+
+Triển khai trọn ở lõi thuần router
+(`apps/web/src/router/router-core.ts`), không vá từng view: entry
+router tạo đóng dấu `history.state {vcsIdx, vcsSentinel?}`, deep-link
+đóng dấu bằng replaceState không thêm entry; `DirtyGuards` phát
+thông báo khi dirty đổi (register/unregister/discard +
+`useDirtyGuard` báo boolean đổi) để Router arm entry đệm cùng URL
+khi dirty; popstate khi dirty chưa đồng bộ render, hỏi ConfirmDialog
+dùng chung P6.7.6 (Ở lại mặc định/Esc, Bỏ thay đổi tường minh rồi đi
+tiếp đúng hướng), hộp thoại đang mở mà Back nữa bị đưa về entry đang
+hỏi; hết dirty (Lưu/Apply) entry đệm sót được đi qua trong suốt một
+lần bấm, không hỏi oan; navigate nội bộ không sinh đệm thừa, qua đệm
+Back/Forward trong suốt; arm trượt (dirty không báo) Back sang trang
+khác vẫn hỏi, Ở lại quay về + arm lại. 19 editor/wizard P6.7.6 hưởng
+qua cơ chế chung. Giữ logic/route/testid/API; không
+schema/quyền vai/FAT/hash/baseline. Giới hạn còn lại mở
+docs/open-questions.md/OQ-714: arm cắt forward stack; deep-link
+trang đầu Bỏ thay đổi không còn entry phía trước thì sửa tiếp + Back
+có thể không hỏi lại (nav vẫn hỏi).
+
+**ĐÃ CHẠY (implementer):** unit router-core 25 passed (9 test
+sentinel mới: 6 ca + nhiều guard + hộp thoại mở Back nữa + navigate/
+replace qua đệm + arm trượt), unit liên quan router+store 39 passed;
+e2e p677 5 test (6 ca) xanh sau sửa spec ca 5b+6, e2e p676-dirty-guard
+4 passed không hồi quy; eslint file đổi exit 0, typecheck/depcheck
+exit 0, build web exit 0, prettier file đổi sạch. Tutorial chương 6 +
+changelog phụ lục G cập nhật; Help vi/en không có nội dung mô tả
+giới hạn Back nên không sửa Help. **CHƯA CHẠY:** gate delta độc lập
+bản sao sạch (coordinator, kèm số đo thí điểm so gate FULL P6.7.6),
+CI exact head + e2e full + Windows dispatch, đóng kit (Q3 chưa
+đóng). OQ-713 đóng, OQ-714 mở.
+
+**Gate delta độc lập vòng 1: FAIL, 1 lỗi thật do diff** — probe unit
+router-core: `#discardTraversal` đặt trong navigate Bỏ thay đổi
+không xóa sau push nên sót lại; màn đích đăng ký guard dirty ngay khi
+mount không được arm sentinel, Back rời màn đích nhảy qua cả màn cũ
+không hỏi, draft màn đích mất im lặng (ngoài OQ-714). Đã sửa gốc:
+cờ `#discardTraversal` chỉ dành cho traversal popstate đang đi tiếp,
+navigate Bỏ thay đổi không đặt cờ nữa — màn đích dirty-on-mount được
+arm bình thường, Back ngay trước khi guard cũ unmount hỏi lại (an
+toàn, không nhảy qua màn cũ). Regression test đúng trình tự probe
+thêm vào router-core.test.ts: đỏ 2/27 trên code cũ (stash phần sửa),
+xanh 27/27 sau sửa. OQ-714 giữ nguyên hai giới hạn đã ghi, không
+giới hạn thứ ba. Chờ gate delta vòng 2 + CI/PR/merge.

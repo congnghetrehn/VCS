@@ -116,7 +116,9 @@ Crusher đang mở, server `--no-comms`, Problems 0/30.
    nguyên nội dung đang sửa, **Bỏ thay đổi** mới rời màn và mất phần
    chưa lưu — không còn mất im lặng (P6.7.6/OQ-712). Luật này áp cho
    mọi editor có trạng thái chưa lưu (Plant, Comms, Topology,
-   Builder…), kể cả đóng/tải lại trang.
+   Builder…), kể cả đóng/tải lại trang và bấm nút **Back/Forward**
+   của trình duyệt (P6.7.7/OQ-713): Back khi chưa lưu cũng hỏi
+   **Ở lại**/**Bỏ thay đổi** như chuyển tab, không còn mất im lặng.
 
 3. Sang tab **TIA Import** (route
    `/p/crusher-sequence/controller/import`). Màn **TIA Import
