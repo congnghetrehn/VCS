@@ -10576,3 +10576,16 @@ giới hạn Back nên không sửa Help. **CHƯA CHẠY:** gate delta độc l�
 bản sao sạch (coordinator, kèm số đo thí điểm so gate FULL P6.7.6),
 CI exact head + e2e full + Windows dispatch, đóng kit (Q3 chưa
 đóng). OQ-713 đóng, OQ-714 mở.
+
+**Gate delta độc lập vòng 1: FAIL, 1 lỗi thật do diff** — probe unit
+router-core: `#discardTraversal` đặt trong navigate Bỏ thay đổi
+không xóa sau push nên sót lại; màn đích đăng ký guard dirty ngay khi
+mount không được arm sentinel, Back rời màn đích nhảy qua cả màn cũ
+không hỏi, draft màn đích mất im lặng (ngoài OQ-714). Đã sửa gốc:
+cờ `#discardTraversal` chỉ dành cho traversal popstate đang đi tiếp,
+navigate Bỏ thay đổi không đặt cờ nữa — màn đích dirty-on-mount được
+arm bình thường, Back ngay trước khi guard cũ unmount hỏi lại (an
+toàn, không nhảy qua màn cũ). Regression test đúng trình tự probe
+thêm vào router-core.test.ts: đỏ 2/27 trên code cũ (stash phần sửa),
+xanh 27/27 sau sửa. OQ-714 giữ nguyên hai giới hạn đã ghi, không
+giới hạn thứ ba. Chờ gate delta vòng 2 + CI/PR/merge.

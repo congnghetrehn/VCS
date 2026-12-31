@@ -377,10 +377,13 @@ export class Router<R extends RouteDefCore> {
   /** Đang trong navigate(): chưa arm sentinel cho màn đích. */
   #navigating = false;
   /**
-   * Đang đi tiếp sau "Bỏ thay đổi": guard draft cục bộ còn đăng ký
-   * tới khi view unmount nên anyDirty vẫn true — không arm lại, không
-   * hỏi lại trên các entry trung gian cùng URL màn dirty; entry đích
-   * khác URL thì đồng bộ và xóa cờ.
+   * Đang đi tiếp sau "Bỏ thay đổi" của một popstate: guard draft cục
+   * bộ còn đăng ký tới khi view unmount nên anyDirty vẫn true — không
+   * arm lại, không hỏi lại trên các entry trung gian cùng URL màn
+   * dirty; entry đích khác URL thì đồng bộ và xóa cờ. Chỉ traversal
+   * popstate mới đặt cờ này: navigate Bỏ thay đổi KHÔNG đặt (gate
+   * delta vòng 1: cờ sót sau navigate chặn arm màn đích dirty-on-mount
+   * và làm Back nhảy qua màn cũ, mất draft im lặng).
    */
   #discardTraversal: { fromUrl: string; dir: number } | null = null;
   /** Đang quay về màn dirty sau "Ở lại" (ca arm trượt): popstate đích không hỏi lại. */
@@ -608,9 +611,11 @@ export class Router<R extends RouteDefCore> {
       if (this.#dirty !== undefined && this.#dirty.anyDirty) {
         const ok = await this.#dirty.canLeave(this.#confirmLeave);
         if (!ok) return false;
-        // Back ngay sau navigate (view dirty chưa unmount) đi qua
-        // entry đệm/màn cũ trong suốt thay vì hỏi lại oan.
-        this.#discardTraversal = { fromUrl: currentUrl, dir: -1 };
+        // Không đặt #discardTraversal ở đây (gate delta vòng 1): cờ
+        // chỉ dành cho traversal popstate đang đi tiếp. Sau navigate,
+        // màn đích dirty-on-mount phải được arm sentinel bình thường;
+        // Back ngay trước khi guard cũ unmount sẽ hỏi lại — an toàn,
+        // không nhảy qua màn cũ, không mất draft im lặng.
         this.#dirty.discardDirty();
       }
       // Push/replace đóng dấu chỉ số, không sinh entry đệm; entry đệm

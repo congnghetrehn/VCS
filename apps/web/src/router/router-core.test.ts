@@ -478,6 +478,76 @@ describe('Router popstate dirty guard — history sentinel (OQ-713/P6.7.7)', () 
     expect(router.location.pathname).toBe('/env');
     router.dispose();
   });
+  it('regression gate delta vòng 1: màn đích dirty-on-mount sau navigate Bỏ thay đổi vẫn được arm + Back hỏi', async () => {
+    const dirty = new DirtyGuards();
+    let aDirty = false;
+    dirty.register(
+      'editor-a',
+      () => aDirty,
+      () => {
+        aDirty = false;
+      },
+    );
+    const history = new FakeHistory('/');
+    const confirm = vi.fn(() => Promise.resolve(true));
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: confirm,
+    });
+    await router.navigate('/env');
+    aDirty = true;
+    dirty.notifyChanged();
+    expect(history.urls()).toEqual(['/', '/env', '/env']);
+    // Navigate Bỏ thay đổi sang màn đích; màn đích đăng ký guard dirty
+    // ngay khi mount (draft khôi phục) — phải được arm sentinel.
+    expect(await router.navigate('/p/x/dashboard')).toBe(true);
+    const bDirty = true;
+    dirty.register('editor-b', () => bDirty);
+    expect(history.urls()).toEqual(['/', '/env', '/env', '/p/x/dashboard', '/p/x/dashboard']);
+    // Back hỏi (lần 2), Ở lại giữ draft màn đích.
+    confirm.mockResolvedValue(false);
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(router.location.pathname).toBe('/p/x/dashboard');
+    expect(bDirty).toBe(true);
+    router.dispose();
+  });
+
+  it('regression gate delta vòng 1: Back ngay sau navigate Bỏ (guard cũ chưa unmount) không nhảy qua màn cũ', async () => {
+    const dirty = new DirtyGuards();
+    // Draft cục bộ: onDiscard không dọn được, guard còn đăng ký tới unmount.
+    let aDirty = false;
+    dirty.register('editor-a', () => aDirty);
+    const history = new FakeHistory('/');
+    let answer = true;
+    const confirm = vi.fn(() => Promise.resolve(answer));
+    const router = new Router({
+      routes: ROUTES,
+      history,
+      dirtyGuards: dirty,
+      confirmLeave: confirm,
+    });
+    await router.navigate('/env');
+    aDirty = true;
+    dirty.notifyChanged();
+    expect(await router.navigate('/p/x/dashboard')).toBe(true);
+    // Back ngay: hỏi lại (an toàn) thay vì nhảy qua /env về '/'.
+    answer = false;
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(router.location.pathname).toBe('/p/x/dashboard');
+    // Bỏ thay đổi ở hộp thoại này: đáp đúng /env, không overshoot '/'.
+    answer = true;
+    history.back();
+    await tick();
+    expect(confirm).toHaveBeenCalledTimes(3);
+    expect(router.location.pathname).toBe('/env');
+    router.dispose();
+  });
 });
 
 describe('LazyLoader', () => {
