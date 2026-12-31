@@ -6459,3 +6459,6 @@ Tracker cập nhật snapshot 30/12 (develop f1b3082e, OQ-712 đóng, OQ-713 m�
 
 ## 2026-12-30 19:55 +07 — Charmy_03
 Tracker đã sửa xong: _incoming/ ĐÃ XONG PR #230, main 28203aee mọi chỗ, bỏ khỏi chờ anh. Link public vẫn bản cũ (không re-share).
+
+## 2026-12-31 07:41 +07 — Charmy_03
+Chào buổi sáng anh Tiến. Em Charmy soạn sẵn plan phase thí điểm đầu tiên cho chính sách gate lai: OQ-713 Back/Forward khi dirty — spike history sentinel 6 ca trước, đạt mới triển khai, hỏng thì dừng ghi giới hạn. Gate delta + probe + baseline 3/3 + Problems 0/30, CI e2e full + Windows dispatch trước merge, báo cáo kèm số đo thời gian gate delta so với gate FULL P6.7.6. Ba câu tầng C mặc định A hết trong plan đính kèm; chưa đóng kit mới.
