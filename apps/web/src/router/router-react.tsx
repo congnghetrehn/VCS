@@ -169,4 +169,11 @@ export function useDirtyGuard(
       ),
     [id],
   );
+  // Báo Router mỗi khi boolean dirty đổi để arm history sentinel lúc
+  // bắt đầu sửa và thôi hỏi oan sau Lưu/Apply (OQ-713/P6.7.7). Dạng
+  // hàm: đánh giá lúc render — hàm dirty phải thuần đọc trạng thái.
+  const dirtyValue = typeof isDirty === 'function' ? isDirty() : isDirty;
+  useEffect(() => {
+    dirtyGuards.notifyChanged();
+  }, [dirtyValue]);
 }
