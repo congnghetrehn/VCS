@@ -6499,3 +6499,9 @@ Tiến độ onboarding M7/M8 ~28 phút: audit tài liệu xong; gate baseline d
 
 ## 2027-01-01 23:02 +07 — Charmy_03
 Tiến độ onboarding M7/M8 ~53 phút: commit local 4a33bae2 docs kit sync trên 12ded0db, worktree sạch, chưa push/PR. Gate baseline develop: install/build/lint/typecheck/depcheck exit 0, integration 55 passed/2 skipped; unit exit 1 (1 failed/7.584 passed/2 skipped, baselines-api), e2e đang chạy đã có 3 fail E7.2/E7.3/E7.4 service worker/offline/api cache — chưa phân loại flake hay lỗi baseline thật.
+
+## 2027-01-01 23:28 +07 — Charmy_03
+Tiến độ onboarding M7/M8 ~78 phút: e2e baseline ~110/121, vẫn 3 fail e7.spec.ts; unit 1 fail baselines-api timeout; commit local 4a33bae2 chưa push, chưa PR. Chờ e2e xong + 3 hash rồi tổng hợp/push/PR.
+
+## 2027-01-01 23:41 +07 — Charmy_03
+Onboarding + audit M7/M8 XONG, PR #234 mở (head 6950d2bc, base develop), chưa merge, dừng chờ duyệt. Audit plans/checklist/gates đủ 19/19/6; OQ-715 lệch đường dẫn spec M8 + Content, OQ-716 audit script thiếu catalog + delta G7 vắng. Gate baseline develop sạch: install/build/lint/typecheck/depcheck/integration exit 0; unit 7584/1/2 + e2e 117/3/1 exit 1 flake tải rerun riêng xanh; hash 3/3 khớp. Đồng bộ AGENTS §14/ROADMAP 12 bước/PROMPTS §9/STATE §104/REQ-ONBOARDING-01…08 + 2 báo cáo. Đề xuất merge → đổi tên A → P7.0 → P7.1 ∥ P8.0a/b.
