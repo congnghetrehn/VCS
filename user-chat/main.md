@@ -6471,3 +6471,7 @@ Nhận lệnh anh ạ, em Mi triển khai ngay OQ-713 thí điểm gate lai: spi
 
 ## 2026-12-31 18:13 +07 — Charmy_03
 P6.7.7 sửa OQ-713 đã merge develop — PR #233, develop mới 5caa35d3, main nguyên 28203aee, chưa đóng kit mới. Spike sentinel 6/6. Gate delta thí điểm: vòng 1 FAIL 14m27s probe bắt lỗi #discardTraversal còn sót làm mất draft im lặng, sửa f8281631; vòng 2 PASS ~13 phút, probe 81/81, e2e 9/9, baseline 3/3, Problems 0/30. Tổng gate delta ~27,5 phút so với FULL P6.7.6 >2,5 giờ, lỗi chỉ CI bắt: 0. CI exact head e2e full xanh + Windows dispatch 8/8. OQ-713 đóng, OQ-714 mở 2 giới hạn sentinel, STATE §103, tutorial chương 6. CHƯA CHẠY: kit mới chờ kiểm ux-legacy-2, Windows thật ngoài CI.
+
+## 2027-01-01 20:35 +07 — Charmy_03
+Chúc mừng năm mới anh Tiến ạ 🎆 Tối đầu năm, em Charmy cập nhật VCS Tracker lên snapshot 01/01/2027 rồi: develop `5caa35d3` sau PR #233, OQ-713 đã đóng và OQ-714 là mục chờ mới, main vẫn `28203aee`; em không re-share link public. Anh cứ thong thả nhé, khi nào mở tracker là thấy đúng chỗ mình đang đứng ạ.
+[VCS Tracker card]
