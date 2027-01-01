@@ -6493,3 +6493,6 @@ Em Mi tiếp tục phiên onboarding M7/M8 từ worktree sẵn có, khôi phục
 
 ## 2027-01-01 22:12 +07 — Charmy_03
 Tiến độ onboarding M7/M8: coordinator đang chạy ~3,5 phút, gate baseline develop sạch install exit 0 (49s), build exit 0 (28s), lint đang chạy, chưa lỗi; worktree đang sửa 5 file kit (AGENTS, OWNER-INBOX, PROMPTS, ROADMAP, open-questions), chưa commit/push/PR, remote vẫn tip 12ded0db/develop 5caa35d3.
+
+## 2027-01-01 22:38 +07 — Charmy_03
+Tiến độ onboarding M7/M8 ~28 phút: audit tài liệu xong; gate baseline develop sạch install/build/lint/typecheck/depcheck exit 0, unit đang chạy từ 22:17; đã thấy 1 test fail apps/server/src/baselines-api.test.ts sau 30.287 ms, chưa có nguyên nhân chi tiết nên chưa kết luận flake/lỗi thật. Worktree 5 file sửa +121/−4 chưa commit, remote vẫn 12ded0db, chưa PR.

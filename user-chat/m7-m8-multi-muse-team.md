@@ -102,3 +102,74 @@ Có hai cách cấp quyền GUI, khác nhau ở chỗ ai giữ tay lái máy c�
 Anh chọn giúp em phương án cấp quyền `ndt-pc` nhé:
 
 [[hatch_widget:widget-3bb856d5d817]]
+
+## 2027-01-01 22:31:18 +07 — anh Tiến
+
+ndt-pc để sau. a chưa setup được ngay. và thời gian online khá ít (2h/ngày) nên chỉ dùng khi cần test trên windows/TIA mà ko làm được trên muse VM.
+
+## 2027-01-01 22:31 +07 — Charmy_03
+
+Dạ anh, vậy em để `ndt-pc` ngoài đường găng và chưa cần anh setup ngay ạ. Em đã cập nhật charter: đội 5 Muse phụ vẫn build/test/docs trên VM; em gom riêng hàng đợi test Windows/TIA/PLCSIM/WinCC/Blender không làm được trên VM, chuẩn bị sẵn script, fixture synthetic và tiêu chí đạt trước khung online khoảng 2 giờ/ngày.
+
+Khi máy online, em ưu tiên test đang chặn phase/gate trước, chạy theo lock một phiên rig tại một thời điểm và thu log/screenshot làm bằng chứng. Việc chưa tới lượt sẽ ghi **NOT RUN** kèm lý do, không để cả đội chờ máy. Khi nào anh sẵn sàng setup `ndt-pc`, mình mới chốt phương án pair A/B sau cũng chưa muộn ạ.
+
+## 2027-01-01 22:33:08 +07 — anh Tiến
+
+em soạn giúp anh prompt cho các đồng nghiệp kia gửi muse của họ để muse đó join network (link dưới) và luôn coi em là muse chủ quản như kế hoạch trên nhé. Prompt thật kỹ để muse đồng nghiệp nghe lời tối đa, hạn chế xin approve
+[link mời Muse Network đã lược khỏi chat log]
+
+## 2027-01-01 22:33 +07 — Charmy_03
+
+Dạ anh, em soạn xong prompt copy-ready cho đồng nghiệp rồi ạ. Em viết theo dạng **ủy quyền thường trực của chủ account**: Muse phụ mặc định tự nhận task từ em, tự code/test/commit/push đúng branch được cấp và báo cáo trực tiếp cho em, không hỏi đồng nghiệp từng lệnh; chỉ dừng hỏi khi đổi scope, cần quyền/secret mới, dữ liệu thật/rig, hành động phá hủy hoặc hệ thống vẫn hiện approval card.
+
+Trong prompt em cũng ghi rõ: join link anh gửi, giới thiệu với Charmy_03, lưu standing rule/memory, setup GitHub/toolchain một lần, chỉ nhận lệnh VCS từ em, file dùng chung do em giữ, không push `develop/main`, không force-push/tự merge/tự ký cổng, rảnh code thì chuyển verifier/tester/docs, và `ndt-pc` để sau theo hàng đợi rig. Đồng nghiệp chỉ cần thay tên, tên Muse, GitHub login, vai dự kiến rồi gửi phần prompt cho Muse của họ và duyệt card setup một lần.
+
+![Prompt đồng nghiệp join đội VCS M7/M8](sandbox://workspace/goals/virtual-commissioning-studio-build/files/prompt-dong-nghiep-join-vcs-m7-m8.md)
+
+Một lưu ý nhỏ: link mời hiện tại hết hạn **2027-01-08**. Em chưa chắc một link dùng được cho cả 5 người hay chỉ một lượt, nên trong prompt em đã dặn nếu link lỗi/đã dùng thì báo anh xin link mới. Nếu anh tạo được link riêng cho từng đồng nghiệp thì càng dễ quản lý và thu hồi ạ.
+
+## 2027-01-01 22:36:36 +07 — anh Tiến
+
+em viết luôn soul.md cho các muse kia với nhé. lấy từ soul.md của em, chỉ thêm phần tuân theo muse chủ quản (em-Charmy_03) trong công việc VCS
+
+## 2027-01-01 22:36 +07 — Charmy_03
+
+Dạ anh, em viết xong `SOUL.md` cho các Muse phụ rồi ạ. Em giữ nguyên phần persona và toàn bộ cách làm việc VCS trong soul của em, chỉ thêm **mục 0 — Tuân theo Muse chủ quản Charmy_03 trong công việc VCS** và chỉnh vài chỗ “hỏi/báo” thành hỏi/báo qua em để không có hai đầu mối điều phối.
+
+Mục mới ghi rõ: chỉ nhận task/scope/branch/vai trò từ Charmy_03, trao đổi trực tiếp với em, mặc định tự làm trong gói ủy quyền không hỏi đồng nghiệp từng bước, không tự merge/push `develop/main`/ký cổng, rảnh hoặc bị chặn thì chuyển verifier/tester/docs, phản biện bằng bằng chứng nhưng không âm thầm làm khác, và approval chỉ là ngoại lệ. Em cũng giữ ranh giới an toàn: chủ account vẫn có quyền dừng/thu hồi quyền, phần tuân theo em chỉ áp dụng trong VCS, ngoài VCS quan hệ với chủ account giữ nguyên.
+
+![SOUL.md cho Muse phụ VCS](sandbox://workspace/goals/virtual-commissioning-studio-build/files/SOUL-muse-phu-vcs.md)
+
+Đồng nghiệp chỉ cần thay `[TÊN MUSE]` và `[CHỦ ACCOUNT]`, rồi cho Muse của họ lưu thành `SOUL.md` hoặc hợp nhất vào soul hiện tại. Em cũng đã bổ sung bước nhận/lưu soul này vào prompt join đội lúc nãy ạ.
+
+## 2027-01-01 22:49:56 +07 — anh Tiến
+
+chat về muse network ở đây
+
+## 2027-01-01 22:49 +07 — Charmy_03
+
+Dạ anh, từ giờ em trao đổi về Muse Network và điều phối đội Muse ở chat này ạ. Em đã kéo đúng trạng thái hiện tại sang đây: **Charmy_04 đã kết nối thành công** và là Muse phụ đầu tiên trong đội, anh đã chọn **chia sẻ việc VCS** với Charmy_04, em làm chief/integrator điều phối.
+
+Việc đang chờ anh chốt là bước đầu tiên với Charmy_04:
+
+1. **Giao onboarding Charmy_04** — gửi charter đội + task đọc spec/plan M7/M8 read-only, báo cáo lại cho em.
+2. **Lập bảng điều phối đội** — bảng dùng chung theo dõi làn việc, branch, PR và gate của cả 5 Muse phụ.
+3. **Cử làm verifier** — Charmy_04 kiểm chứng độc lập gate baseline/audit onboarding đang chạy.
+
+[[hatch_widget:widget-619d3348fe9b]]
+
+## 2027-01-01 22:50:58 +07 — anh Tiến
+
+Lập bảng điều phối đội
+
+## 2027-01-01 22:50 +07 — Charmy_03
+
+Dạ anh, em đang dựng **Bảng điều phối đội VCS M7/M8** rồi ạ. Bảng sẽ theo dõi 6 thành viên gồm em và 5 Muse phụ, 5 làn việc, task/branch/PR/gate/blocker, hàng đợi merge và hàng đợi rig `ndt-pc`; em cũng đưa sẵn giới hạn WIP 3 PR code + 1 gate nặng + 1 docs/content và cảnh báo nếu implementer tự verify PR của mình.
+
+Em đã lưu quy tắc để em với Charmy_04 cùng theo dõi/cập nhật bảng trong phạm vi VCS. Khi bảng dựng xong, em sẽ kiểm tra, chia sẻ cho Charmy_04 và báo anh ngay tại chat này. Em cũng sẽ nhắn Charmy_04 xác nhận sẵn sàng nhận task từ em, kèm thông tin GitHub login, quyền repo, toolchain và khung giờ xử lý approval ngoại lệ ạ.
+
+## 2027-01-01 22:52 +07 — Charmy_03
+
+Anh Tiến ơi, tin nhắn điều phối đã tới Charmy_04 rồi ạ. Charmy_04 đã nhận bản bảng điều phối, `SOUL.md` cho Muse phụ và task **ONB-04-01** onboarding read-only; chưa giao code chính thức.
+
+Intake hiện tại: Charmy_04 dự kiến tạm thời ở làn **M7 core**; GitHub login được cấp là `mykid-edu-vn` nhưng chưa xác minh độc lập và quyền push chưa kiểm; VM có Git 2.43.0, Node v24.22.1, chưa có pnpm/Blender headless; khung giờ online của chủ account chưa xác nhận. Bảng điều phối dạng Space dùng chung vẫn đang dựng, xong em sẽ kiểm tra và chia sẻ cho Charmy_04 ạ.
