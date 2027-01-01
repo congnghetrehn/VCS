@@ -104,3 +104,16 @@ LF, UTF-8 không BOM; đường dẫn dự án dùng `/` và tương đối gố
 
 ## 13. Khi mâu thuẫn hoặc bí
 Mâu thuẫn giữa các spec → xem `docs/AMENDMENTS.md`; chưa có → ghi `open-questions.md` (đề xuất mặc định) và **hỏi**. Thiếu dữ liệu thật (I/O list, C&E, mẫu SimaticML, tài liệu API Siemens) → dừng, nêu chính xác cần gì. Không "đoán cho chạy được".
+
+## 14. M7/M8 — bất biến
+
+- Twin read-only tuyệt đối: không route ghi tag/lệnh/journal từ twin, preview, gợi ý, builder.
+- Không clamp/gắn/ghi đè im lặng ở phía tiêu thụ; scaling analog tường minh qua converter dùng chung; AF01-like phải bị từ chối.
+- Một nguồn cho mỗi khái niệm: role registry, signal contract, converter, state vocabulary, overlay, governance. Không bản sao.
+- Schema đóng băng chỉ đổi additive có test + migration; cấm vá lặng. Thứ tự đóng băng: contract v1 + registry r1 (P7.0), element v1 (P7.1), template v1 (P7.2).
+- Package thuần: không Date.now/Math.random; thời gian = sim time.
+- Runtime không sinh GLB, không có Blender/AI trong runtime. Element/template là dữ liệu.
+- Dữ liệu: giai đoạn khung chỉ SYNTHETIC có nhãn. Dữ liệu company/customer không vào repo core; không đưa dữ liệu thật vào log/CI/báo cáo.
+- Lệnh PLC/controllerToPlant không bao giờ bị scene/replay/preview ghi; diễn tập là official:false, không ký FAT.
+- Không tự ký cổng, không tự đánh WAIVER, không tự chọn dự án/dữ liệu thật. Cổng do verifier độc lập kiểm, owner ký.
+- "Xong" = đã chạy lệnh có kết quả (lệnh + exit status + số test), trên bản sao sạch. Phần chưa chạy ghi NOT RUN + lý do + ai gỡ được.
