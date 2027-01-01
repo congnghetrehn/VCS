@@ -53,6 +53,15 @@
 - [5. KÝ DUYỆT MILESTONE (K)](#5-ký-duyệt-milestone-k)
 - [6. DUYỆT SAU (R) — AI đã chọn mặc định, anh có quyền veto](#6-duyệt-sau-r--ai-đã-chọn-mặc-định-anh-có-quyền-veto)
 - [7. Lịch sử (đã xử lý)](#7-lịch-sử-đã-xử-lý)
+- [8. REQ M7/M8 — onboarding 2027-01-01 (chờ anh)](#8-req-m7m8--onboarding-2027-01-01-chờ-anh)
+  - [[REQ-ONBOARDING-01] PHẦN CỨNG — Rig TIA V21 + PLCSIM Advanced V8.0 Upd1](#req-onboarding-01-phần-cứng--rig-tia-v21--plcsim-advanced-v80-upd1)
+  - [[REQ-ONBOARDING-02] PHẦN CỨNG — Blender host 4.5.14 LTS](#req-onboarding-02-phần-cứng--blender-host-4514-lts)
+  - [[REQ-ONBOARDING-03] PHẦN CỨNG — Laptop GPU tích hợp đo FPS](#req-onboarding-03-phần-cứng--laptop-gpu-tích-hợp-đo-fps)
+  - [[REQ-ONBOARDING-04] DỮ LIỆU — Header-only list thật](#req-onboarding-04-dữ-liệu--header-only-list-thật)
+  - [[REQ-ONBOARDING-05] DUYỆT — Bảng giấy phép CAD](#req-onboarding-05-duyệt--bảng-giấy-phép-cad)
+  - [[REQ-ONBOARDING-06] QUYẾT ĐỊNH — Người duyệt theo họ thiết bị](#req-onboarding-06-quyết-định--người-duyệt-theo-họ-thiết-bị)
+  - [[REQ-ONBOARDING-07] QUYẾT ĐỊNH — Đổi tên 2 file lệch đường dẫn (docs/open-questions.md/OQ-715)](#req-onboarding-07-quyết-định--đổi-tên-2-file-lệch-đường-dẫn-docsopen-questionsmdoq-715)
+  - [[REQ-ONBOARDING-08] DỮ LIỆU — Catalog audit + delta G7 (docs/open-questions.md/OQ-716)](#req-onboarding-08-dữ-liệu--catalog-audit--delta-g7-docsopen-questionsmdoq-716)
 
 > **Chủ sản phẩm chỉ cần đọc file này.** AI ghi vào đây mọi thứ cần anh: quyết định, kiểm thử thật, dữ liệu, thay đổi lớn, ký duyệt. Mỗi mục tự đủ ngữ cảnh để xử lý trong < 2 phút.
 > **Cách trả lời:** đánh dấu `[x]` vào lựa chọn (hoặc dán kết quả theo hướng dẫn) rồi commit, hoặc trả lời trong chat với ID mục (ví dụ "docs/OWNER-INBOX.md/D-003: chọn B"). AI sẽ cập nhật trạng thái, ghi vào ADR/OQ nếu cần và gỡ chặn.

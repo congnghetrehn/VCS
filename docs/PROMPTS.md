@@ -17,6 +17,7 @@
   - [M6 — Webapp hoàn thiện (xem docs/specs/M6-webapp-spec.md/§18 cho danh sách prompt đầy đủ)](#m6--webapp-hoàn-thiện-xem-docsspecsm6-webapp-specmd18-cho-danh-sách-prompt-đầy-đủ)
 - [7. Prompt gói nghiệm thu milestone (G0…G7)](#7-prompt-gói-nghiệm-thu-milestone-g0g7)
 - [8. Quy trình review sau mỗi prompt (anh làm)](#8-quy-trình-review-sau-mỗi-prompt-anh-làm)
+- [9. M7/M8 — prompt khởi động từng phase (theo docs/HANDOFF-VCS-M7-M8.md/§6)](#9-m7m8--prompt-khởi-động-từng-phase-theo-docshandoff-vcs-m7-m8md6)
 
 > **Chế độ vận hành mặc định là TỰ CHỦ (`docs/AUTONOMY.md`):** AI tự đi hết danh sách này theo thứ tự, tự rà soát, ghi `STATE.md`/`OWNER-INBOX.md`, chỉ dừng ở các mục Tầng C. Vì vậy: (a) "⚠ plan-first" nghĩa là *ghi kế hoạch + tính tay rồi đi tiếp*, không chờ xác nhận; (b) nguyên tắc 2 ở mục 1 ("gate do chính anh chạy lại") áp dụng ở **cổng milestone** (G0…G5), không áp dụng từng prompt. Các prompt dưới đây cũng dùng được thủ công khi anh muốn điều khiển từng bước.
 

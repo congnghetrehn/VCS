@@ -4,6 +4,7 @@
 
 - [Bảng roadmap](#bảng-roadmap)
 - [Nguyên tắc](#nguyên-tắc)
+- [Lộ trình M7/M8 — 12 bước (docs/specs/M7-3d-library-templates-spec.md/§15.1)](#lộ-trình-m7m8--12-bước-docsspecsm7-3d-library-templates-specmd151)
 
 > Nguồn sự thật về đánh số milestone từ 2026-12-19 (chủ sản phẩm duyệt, docs/OWNER-INBOX.md/D-020; ADR docs/adr/0014-roadmap-m6-m10.md). Đánh số cũ ở docs/PRD.md/§13 (M6 = clinker cooler lite, M7+ = Rockwell/ABB/3D) đã bị thay bởi bảng này — xem docs/AMENDMENTS.md/D7. docs/PRD.md/§9 dùng M1–M8 cho lĩnh vực chức năng, không phải milestone (docs/OWNER-INBOX.md/S-001).
 
