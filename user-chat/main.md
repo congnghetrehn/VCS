@@ -6475,3 +6475,21 @@ P6.7.7 sửa OQ-713 đã merge develop — PR #233, develop mới 5caa35d3, main
 ## 2027-01-01 20:35 +07 — Charmy_03
 Chúc mừng năm mới anh Tiến ạ 🎆 Tối đầu năm, em Charmy cập nhật VCS Tracker lên snapshot 01/01/2027 rồi: develop `5caa35d3` sau PR #233, OQ-713 đã đóng và OQ-714 là mục chờ mới, main vẫn `28203aee`; em không re-share link public. Anh cứ thong thả nhé, khi nào mở tracker là thấy đúng chỗ mình đang đứng ạ.
 [VCS Tracker card]
+
+## 2027-01-01 22:05 +07 — anh Tiến
+Bắt đầu M7 + M8: phiên ONBOARDING + AUDIT trên nhánh chore/onboarding-m7-m8 — đọc theo thứ tự AGENTS/AUTONOMY/SOUL/STATE/OWNER-INBOX/ROADMAP/PROMPTS, spec M7 v1.5 §0–§5+§15, M8 v1.3 §0–§4+§15, gates §0–§1, plan P7.0 rev3 + P8.0; audit file/tham chiếu + gate baseline develop sạch + hash + môi trường; đồng bộ ROADMAP/STATE/PROMPTS/AGENTS bất biến/OWNER-INBOX REQ; báo cáo docs/reports/onboarding-report.md; commit + mở PR rồi DỪNG. Không code sản phẩm, không nhánh phase, không sửa spec/plan/checklist.
+
+## 2027-01-01 22:05 +07 — Charmy_03
+Em Mi nhận phiên onboarding + audit M7/M8. Đã kiểm gh API: chore/onboarding-m7-m8 tip 12ded0db, develop 5caa35d3, chưa có PR. Làm worktree riêng, đọc đúng thứ tự, audit + gate baseline develop sạch, đồng bộ kit, commit + mở PR rồi dừng, không merge. Báo tiến độ khoảng 25 phút/lần.
+
+## 2027-01-01 22:06 +07 — Charmy_03
+Onboarding M7/M8 bị cổng an toàn thực thi chặn sau fetch + tạo worktree ~/.cache/wt-onboarding-m7-m8 tại tip 12ded0db (develop 5caa35d3); chưa sửa file/commit/push/PR. Xin anh Tiến xác nhận một dòng branch/tip/scope để tiếp tục đọc/audit, gate baseline, sửa kit/báo cáo, commit+push+mở PR develop, không merge. Đã gỡ lịch báo tiến độ trong lúc chờ.
+
+## 2027-01-01 22:08 +07 — anh Tiến
+Xác nhận tiếp tục xử lý nội dung đã fetch trên branch chore/onboarding-m7-m8 tip 12ded0db: đọc/audit, export develop 5caa35d3 sạch install frozen + gate baseline, sửa kit/báo cáo, commit + push + mở PR develop, không merge.
+
+## 2027-01-01 22:08 +07 — Charmy_03
+Em Mi tiếp tục phiên onboarding M7/M8 từ worktree sẵn có, khôi phục lịch báo tiến độ ~25 phút/lần.
+
+## 2027-01-01 22:12 +07 — Charmy_03
+Tiến độ onboarding M7/M8: coordinator đang chạy ~3,5 phút, gate baseline develop sạch install exit 0 (49s), build exit 0 (28s), lint đang chạy, chưa lỗi; worktree đang sửa 5 file kit (AGENTS, OWNER-INBOX, PROMPTS, ROADMAP, open-questions), chưa commit/push/PR, remote vẫn tip 12ded0db/develop 5caa35d3.
