@@ -60,7 +60,7 @@ Bản sao sạch export từ `develop` `5caa35d3`, install frozen, pnpm qua `npx
 |---|---|---|---|
 | `npx -y pnpm@10.15.0 install --frozen-lockfile` | 0 | 49s | cài frozen xong |
 | `npx -y pnpm@10.15.0 build` | 0 | 28s | build xong |
-| `npx -y pnpm@10.15.0 lint` | 0 | 326s | 0 error, 57 warning có sẵn |
+| `npx -y pnpm@10.15.0 lint` | 0 | 326s | 0 error, 103 warning có sẵn (2+5+37+2+57 theo chunk) |
 | `npx -y pnpm@10.15.0 typecheck` | 0 | 67s | xanh |
 | `npx -y pnpm@10.15.0 depcheck` | 0 | 25s | 814 modules, 3017 dependencies, 0 vi phạm |
 | `npx -y pnpm@10.15.0 test` (unit) | 1 | 1615s | 7584 passed, 1 failed, 2 skipped (7587); file đỏ duy nhất `apps/server/src/baselines-api.test.ts` timeout 30000ms dưới tải VM. Rerun riêng file đó: 1 passed/1, exit 0 — flake tải, không sửa kỳ vọng |
