@@ -6496,3 +6496,6 @@ Tiến độ onboarding M7/M8: coordinator đang chạy ~3,5 phút, gate baselin
 
 ## 2027-01-01 22:38 +07 — Charmy_03
 Tiến độ onboarding M7/M8 ~28 phút: audit tài liệu xong; gate baseline develop sạch install/build/lint/typecheck/depcheck exit 0, unit đang chạy từ 22:17; đã thấy 1 test fail apps/server/src/baselines-api.test.ts sau 30.287 ms, chưa có nguyên nhân chi tiết nên chưa kết luận flake/lỗi thật. Worktree 5 file sửa +121/−4 chưa commit, remote vẫn 12ded0db, chưa PR.
+
+## 2027-01-01 23:02 +07 — Charmy_03
+Tiến độ onboarding M7/M8 ~53 phút: commit local 4a33bae2 docs kit sync trên 12ded0db, worktree sạch, chưa push/PR. Gate baseline develop: install/build/lint/typecheck/depcheck exit 0, integration 55 passed/2 skipped; unit exit 1 (1 failed/7.584 passed/2 skipped, baselines-api), e2e đang chạy đã có 3 fail E7.2/E7.3/E7.4 service worker/offline/api cache — chưa phân loại flake hay lỗi baseline thật.

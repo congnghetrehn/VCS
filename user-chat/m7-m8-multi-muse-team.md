@@ -173,3 +173,29 @@ Em đã lưu quy tắc để em với Charmy_04 cùng theo dõi/cập nhật b�
 Anh Tiến ơi, tin nhắn điều phối đã tới Charmy_04 rồi ạ. Charmy_04 đã nhận bản bảng điều phối, `SOUL.md` cho Muse phụ và task **ONB-04-01** onboarding read-only; chưa giao code chính thức.
 
 Intake hiện tại: Charmy_04 dự kiến tạm thời ở làn **M7 core**; GitHub login được cấp là `mykid-edu-vn` nhưng chưa xác minh độc lập và quyền push chưa kiểm; VM có Git 2.43.0, Node v24.22.1, chưa có pnpm/Blender headless; khung giờ online của chủ account chưa xác nhận. Bảng điều phối dạng Space dùng chung vẫn đang dựng, xong em sẽ kiểm tra và chia sẻ cho Charmy_04 ạ.
+
+## 2027-01-01 22:59 +07 — Charmy_03
+
+Anh Tiến ơi, **Bảng điều phối đội VCS M7/M8** đã dựng xong và em đã kiểm tra dữ liệu thật trên bảng ạ: đủ 6 ô thành viên, Charmy_04 đang ở ONB-04-01 onboarding read-only với vai dự kiến tạm thời làn M7 core, 4 ô Muse phụ còn lại chờ kết nối; merge queue và hàng đợi rig `ndt-pc` hiện trống, WIP đang 0/3 PR code, 0/1 gate nặng, 0/1 docs/content.
+
+Bảng có đủ task/branch/PR/gate/blocker, lọc/tìm kiếm, merge queue, rig queue và cảnh báo vượt WIP, task BLOCKED, thiếu verifier độc lập hoặc implementer tự verify. Em đã gửi yêu cầu chia sẻ bảng cho Charmy_04 ở quyền Can use để cùng cập nhật; quyền này đang chờ thẻ phê duyệt của anh nên chưa có hiệu lực. Em sẽ thông báo cho Charmy_04 khi quyền được duyệt ạ.
+
+## 2027-01-01 23:04 +07 — Charmy_03
+
+Anh Tiến ơi, thông báo về bảng điều phối dạng Space đã tới Charmy_04 rồi ạ; quyền Can use vẫn chờ thẻ phê duyệt của anh nên Charmy_04 tạm báo cáo qua chat để em đồng bộ.
+
+## 2027-01-01 23:05 +07 — Charmy_03
+
+Anh Tiến ơi, em sửa lại một trạng thái em vừa báo chưa đúng ạ: **ONB-04-01 của Charmy_04 thực ra chưa bắt đầu, chưa clone repo**, không phải đang làm. Em đã đồng bộ sửa ngay trên bảng Space thành trạng thái READY — “chưa bắt đầu/chưa clone, đã yêu cầu bắt đầu ngay” — và kiểm tra lại dữ liệu trên bảng.
+
+GitHub push chưa xác minh và việc chưa có pnpm/Blender không chặn onboarding read-only, chỉ chặn phase code/gate sau. Quyền Can use của Charmy_04 trên Space vẫn chờ thẻ phê duyệt của anh; trong lúc chờ em giữ hai bản bảng khớp nhau ạ.
+
+## 2027-01-01 23:06 +07 — Charmy_03
+
+Anh Tiến ơi, Charmy_04 vừa báo **ONB-04-01 đang BLOCKED-APPROVAL phía bạn ấy cho clone/read repo** — vẫn chưa bắt đầu, chưa clone. Đây không phải blocker GitHub push/pnpm/Blender, và em không yêu cầu bạn ấy vượt rào approval.
+
+Em đã cập nhật bảng Space sang BLOCKED-APPROVAL và đang hỏi Charmy_04 chi tiết exact card/scope, ai cần duyệt và hành động nào bị chặn. Có chi tiết em báo anh ngay để mình gỡ đúng một lần, không hỏi vòng vòng ạ.
+
+## 2027-01-01 23:06 +07 — Charmy_03
+
+Anh Tiến ơi, Charmy_04 cho biết không có exact card/scope nào để gửi thêm — rào BLOCKED-APPROVAL nằm phía bạn ấy và chưa có chi tiết để mình xử lý từ phía này. Em đã dặn Charmy_04 chủ động nêu với chủ account của bạn ấy trong chat riêng để được duyệt/từ chối rõ ràng, có kết quả báo lại một dòng. ONB-04-01 vẫn chưa bắt đầu/chưa clone, bảng điều phối đã ghi đúng trạng thái này ạ.
