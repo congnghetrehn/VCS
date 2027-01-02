@@ -10632,3 +10632,16 @@ GLB thật (môi trường phiên không có Blender 4.5.14), golden/duyệt
 K1 (lifecycle giữ draft), pack archetype, runtime instance/mirror
 web, crusher-library, FPS GPU thật NOT RUN chờ waiver/số đo owner.
 Verifier Charmy_11, Charmy_03 merge; chưa ký G7.0.
+
+## 107. P7.2a-BUILD overlay + template schema headless (2027-01-02, Charmy_04, nhánh m7/p7.2a-overlay)
+
+PR #242 merge `f9d92218`; anh Tiến chốt A hết 3 điểm P7.2 (cắt
+2a/2b/2c + DTO khóa cuối 2a; `@vcs/overlay` thuần + schema
+`@vcs/schemas`; fork>30%/distortion±15% synthetic/size
+nearest+label+warn/overlap warn không tự dời). Slice: overlay
+apply/diff/3-way/fork + template/instance/list schema + validator +
+resolve thuần + fixture FX-1…FX-4 headless + diagnostics
+`OVL-`/`LIB-E011…`. Chi tiết: `docs/plans/P7.2a-BUILD.md`.
+CHƯA CHẠY: wizard/UI/API (2b), twin suy ra, FX-1R, registry r1.1,
+freeze v1 (2c), Blender/GLB/golden/FPS P7.1 còn nợ. Verifier
+Charmy_11, Charmy_03 merge.

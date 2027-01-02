@@ -207,6 +207,18 @@
 | `LIB-E008` | error | Behavior/processLayer không hợp lệ hoặc đầu vào ngoài dải bị cô lập | Behavior chỉ đọc role đã khai; ngoài dải không clamp; R3 cần displayScale + label. |
 | `LIB-E009` | error | Provenance thiếu build-meta / standard chưa duyệt golden owner | Khai build-meta pipeline; standard chỉ sau biên bản duyệt K1. |
 | `LIB-E010` | error | Chuỗi giống tag dự án trong element | Element chỉ chứa role; tag thuộc binding instance. |
+| `LIB-E011` | error | Template/instance vi phạm schema strict | Sửa theo template schema v1; trường lạ bị từ chối. |
+| `LIB-E012` | error | Slot/parameter/item trùng id | Mọi phần tử mảng có id duy nhất (PD-2). |
+| `LIB-E013` | error | Slot max>1 thiếu indexPattern | Khai indexPattern vd BC{index:02d}. |
+| `LIB-E014` | error | Cardinality vi phạm | Số item on trong [min,max]; vi phạm chặn lưu. |
+| `LIB-E015` | error | allowedElements không có trong pack | Dùng element đã đăng ký hoặc thêm element qua pipeline. |
+| `LIB-E016` | error | Topology trỏ slot/port lạ | from/to dạng <slot>.<port> tồn tại. |
+| `LIB-E017` | error | Topology chu trình không khai cycle | Khai cycle:true cho cạnh vòng. |
+| `LIB-E018` | error | Interface attachTo không phải slot supplied / role sai | Interface role interface.* gắn slot supplied (CP-1). |
+| `LIB-E019` | error | Rule template vi phạm | Sửa tham số/slot theo rule; không tự sửa. |
+| `LIB-W011` | warning | Tổ hợp option > 64 | Cảnh báo P7.2a; chặn cứng P7.9. |
+| `LIB-W012` | warning | Size ngoài dải, dùng class biên | Nearest + nhãn ngoài dải; không scale méo. |
+| `LIB-W013` | warning | Chồng lấn vị trí layout | Cảnh báo, không tự đẩy; override transform. |
 | `LOOP-E001` | error | Bước loop không hợp lệ (schema/điểm kiểm không khớp scaling/polarity) | Bước kind:loop chỉ trong procedure loopcheck|sat; điểm kiểm AI/AO 0/50/100% kỳ vọng raw+eng phải khớp scaling, DI/DO OFF/ON phải khớp polarity (NC đảo) — sinh lại checklist thay vì sửa tay kỳ vọng. |
 | `LOOP-E002` | error | Sinh checklist loopcheck không được (đầu vào tag/equipment) | Cần ít nhất một tag có signal.kind DI/DO/AI/AO và tên tag không trùng; bổ sung signal.kind trong tags hoặc kiểm tra equipment.yaml rồi sinh lại. |
 | `LOOP-E003` | error | Kết quả điểm kiểm loop không hợp lệ (giá trị/đơn vị/provenance) | Mỗi điểm kiểm cần giá trị đo hữu hạn đúng đơn vị kỳ vọng và provenance manual-entry|live-tag|imported (live-tag cần tham chiếu tag khớp dòng + thời điểm chụp, imported cần tham chiếu nguồn); NaN/inf/sai unit/thiếu điểm bị chặn, hệ thống không kết luận thay. |
@@ -232,6 +244,13 @@
 | `MUT-W002` | warning | Chạy mutation lúc cây định nghĩa dirty/chưa baseline | Run không gắn baseline_id và ghi rõ selection.baseline; tạo baseline (gate xanh) rồi chạy lại nếu cần bằng chứng gắn baseline khóa. |
 | `MUT-W003` | warning | Mutant error/timeout vào mẫu số score | Mutant error (worker exit lạ/timeout sau thử lại) không tính killed và vẫn nằm trong mẫu số thô + đã phân loại; xem lý do từng mutant, tăng timeoutMs hoặc sửa môi trường worker rồi chạy lại. |
 | `MUT-W004` | warning | Score mutation dưới ngưỡng gate mutation.minScore | Score đã phân loại của run mutation done gần nhất dưới mutation.minScore trong verify/verify.yaml (hoặc chưa có run/mẫu số 0); thêm test giết mutant sống, phân loại equivalent có lý do, hoặc hạ ngưỡng tường minh trong verify.yaml. |
+| `OVL-E001` | error | Path overlay dùng chỉ số mảng / không hợp lệ | Dùng khóa id: slots[id=conveyor].items[id=BC02].state. |
+| `OVL-E002` | error | Path overlay không tồn tại trong base | Override trỏ node có thật; thêm mới dùng add. |
+| `OVL-E003` | error | add trùng id / thiếu id | Phần tử thêm có id duy nhất trong mảng. |
+| `OVL-E004` | error | remove thiếu reason | reason bắt buộc với remove và đổi binding. |
+| `OVL-E005` | error | Base sha256 lệch bản ghim | Nạp đúng base đã ghim hoặc nâng version 3-way có duyệt. |
+| `OVL-E006` | error | Version base không tìm thấy | Kiểm tra base id/version trong pack lock. |
+| `OVL-W001` | warning | Fork metric > 30%, khuyến nghị fork template | Không tự fork; kỹ sư quyết định fork hay giữ overlay. |
 | `PCK-E001` | error | pack.yaml/packs.lock.yaml không hợp lệ (schema strict) | Sửa pack.yaml theo schema: id a-z0-9-, version semver x.y.z, title vi/en, provides ít nhất một loại glob tương đối, checksums {algorithm: sha256, file: SHA256SUMS}; khóa lạ là lỗi (kiểm chính tả trường). packs.lock.yaml hỏng cũng mã này — không sửa tay hash, bật lại pack để ghi lock đúng. Xem docs/plans/P6.5.1.md Q1/Q2. |
 | `PCK-E002` | error | Nội dung pack không khớp provides khai báo | Mọi glob provides phải khớp ít nhất một file thật và mọi file nội dung phải thuộc ít nhất một glob (trừ pack.yaml/SHA256SUMS/README.md/CHANGELOG.md/LICENSE ở gốc). Thêm glob đúng loại hoặc bỏ file lạ khỏi pack. |
 | `PCK-E003` | error | Checksum pack lệch/thiếu/thừa (SHA256SUMS) | SHA256SUMS bắt buộc liệt kê mọi file trừ chính nó, dạng "<sha256>  <đường tương đối>". Lệch nghĩa file đã bị sửa sau khi đóng gói — đóng gói lại từ nguồn tin cậy, không sửa SHA256SUMS cho khớp file lạ. Chưa PKI nên sửa đồng bộ cả file+SHA256SUMS+lock thì hash vẫn khớp (OQ-662). |

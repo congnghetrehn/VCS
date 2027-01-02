@@ -2128,6 +2128,29 @@ export const LIB_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'LIB-E008': { severity: 'error', title: 'Behavior/processLayer không hợp lệ hoặc đầu vào ngoài dải bị cô lập', hint: 'Behavior chỉ đọc role đã khai; ngoài dải không clamp; R3 cần displayScale + label.' },
   'LIB-E009': { severity: 'error', title: 'Provenance thiếu build-meta / standard chưa duyệt golden owner', hint: 'Khai build-meta pipeline; standard chỉ sau biên bản duyệt K1.' },
   'LIB-E010': { severity: 'error', title: 'Chuỗi giống tag dự án trong element', hint: 'Element chỉ chứa role; tag thuộc binding instance.' },
+  'LIB-E011': { severity: 'error', title: 'Template/instance vi phạm schema strict', hint: 'Sửa theo template schema v1; trường lạ bị từ chối.' },
+  'LIB-E012': { severity: 'error', title: 'Slot/parameter/item trùng id', hint: 'Mọi phần tử mảng có id duy nhất (PD-2).' },
+  'LIB-E013': { severity: 'error', title: 'Slot max>1 thiếu indexPattern', hint: 'Khai indexPattern vd BC{index:02d}.' },
+  'LIB-E014': { severity: 'error', title: 'Cardinality vi phạm', hint: 'Số item on trong [min,max]; vi phạm chặn lưu.' },
+  'LIB-E015': { severity: 'error', title: 'allowedElements không có trong pack', hint: 'Dùng element đã đăng ký hoặc thêm element qua pipeline.' },
+  'LIB-E016': { severity: 'error', title: 'Topology trỏ slot/port lạ', hint: 'from/to dạng <slot>.<port> tồn tại.' },
+  'LIB-E017': { severity: 'error', title: 'Topology chu trình không khai cycle', hint: 'Khai cycle:true cho cạnh vòng.' },
+  'LIB-E018': { severity: 'error', title: 'Interface attachTo không phải slot supplied / role sai', hint: 'Interface role interface.* gắn slot supplied (CP-1).' },
+  'LIB-E019': { severity: 'error', title: 'Rule template vi phạm', hint: 'Sửa tham số/slot theo rule; không tự sửa.' },
+  'LIB-W011': { severity: 'warning', title: 'Tổ hợp option > 64', hint: 'Cảnh báo P7.2a; chặn cứng P7.9.' },
+  'LIB-W012': { severity: 'warning', title: 'Size ngoài dải, dùng class biên', hint: 'Nearest + nhãn ngoài dải; không scale méo.' },
+  'LIB-W013': { severity: 'warning', title: 'Chồng lấn vị trí layout', hint: 'Cảnh báo, không tự đẩy; override transform.' },
+});
+
+/** Mã P7.2a overlay (M7 §7, §16). */
+export const OVL_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'OVL-E001': { severity: 'error', title: 'Path overlay dùng chỉ số mảng / không hợp lệ', hint: 'Dùng khóa id: slots[id=conveyor].items[id=BC02].state.' },
+  'OVL-E002': { severity: 'error', title: 'Path overlay không tồn tại trong base', hint: 'Override trỏ node có thật; thêm mới dùng add.' },
+  'OVL-E003': { severity: 'error', title: 'add trùng id / thiếu id', hint: 'Phần tử thêm có id duy nhất trong mảng.' },
+  'OVL-E004': { severity: 'error', title: 'remove thiếu reason', hint: 'reason bắt buộc với remove và đổi binding.' },
+  'OVL-E005': { severity: 'error', title: 'Base sha256 lệch bản ghim', hint: 'Nạp đúng base đã ghim hoặc nâng version 3-way có duyệt.' },
+  'OVL-E006': { severity: 'error', title: 'Version base không tìm thấy', hint: 'Kiểm tra base id/version trong pack lock.' },
+  'OVL-W001': { severity: 'warning', title: 'Fork metric > 30%, khuyến nghị fork template', hint: 'Không tự fork; kỹ sư quyết định fork hay giữ overlay.' },
 });
 
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
