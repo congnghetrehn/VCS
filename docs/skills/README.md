@@ -13,6 +13,19 @@
 | [`SKILL-process-modeling.md`](SKILL-process-modeling.md) | Process Model Kit, đồ thị khối, vòng đại số, đơn vị, seed, Equipment Model DSL + golden, giới hạn modelApproved/FAT | P6.5.2–P6.5.5 (bắt buộc) |
 | [`SKILL-ux-ui-webapp.md`](SKILL-ux-ui-webapp.md) | UX/UI webapp: menu nhóm workflow, màu nhóm/token, phân cấp nút, icon lucide, contrast/touch, Help screenshot | P6.7.1 trở đi (mọi phase chạm `apps/web/src`) |
 | [`SKILL-3d-twin.md`](SKILL-3d-twin.md) | 3D twin read-only, GLB/twin.yaml validator, binding node↔thiết bị/tag/alarm, ngân sách asset, fallback WebGL, giới hạn FAT | P6.6.1–P6.6.3 (bắt buộc) |
+| [`SKILL-docs-tutorial-kit.md`](SKILL-docs-tutorial-kit.md) | Docs/tutorial/Help/kit học viên: parity Help 76/76, manifest 17/17, nhãn bằng chứng, phân biệt hai loại kit, đóng kit + Windows thật | mọi task docs/content/kit, P7.1/P7.2/P8.1 docs |
+
+## Map phase M7/M8
+
+| Skill | Phase M7/M8 |
+|---|---|
+| `SKILL-3d-twin.md` | P7.1/P7.2/P7.6 |
+| `SKILL-process-modeling.md` | P7.2/P8.1 |
+| `SKILL-ux-ui-webapp.md` | mọi phase chạm web |
+| `SKILL-testing-and-verification.md` | mọi phase |
+| `SKILL-siemens-integration.md` | P8.0c/G8.0a |
+| `SKILL-fat-and-reporting.md` | P8.5/G8 |
+| `SKILL-docs-tutorial-kit.md` | mọi task docs/content/kit + P7.1/P7.2/P8.1 docs |
 
 Thêm: `docs/SPIKES.md` (các thử nghiệm nhỏ nên làm **trước** để giảm rủi ro) và `docs/facts/` (sổ sự thật về giao diện hãng — xem skill Siemens).
 
