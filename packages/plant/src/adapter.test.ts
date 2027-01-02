@@ -116,3 +116,23 @@ describe('adapter — property (fast-check, seed cố định)', () => {
     );
   });
 });
+
+describe('tương đương converter signal-contract P7.0 ↔ adapter M2', () => {
+  it('encode/decode trong dải bằng engToRaw/rawToEng; over-range decode bị từ chối', async () => {
+    const { SIGNAL_FIXTURES, decodeSignal, encodeSignal } = await import('@vcs/schemas');
+    const pressure = SIGNAL_FIXTURES['pressureSensor']!.contracts[0]!;
+    const range: Range = { rawMin: 0, rawMax: 27648, engMin: 0, engMax: 10, unit: 'bar' };
+    for (let i = 0; i <= 40; i++) {
+      const eng = i / 4;
+      expect(encodeSignal(pressure, eng)).toEqual({ ok: true, value: engToRaw(eng, range) });
+    }
+    for (const raw of [0, 6912, 13824, 27648]) {
+      const decoded = decodeSignal(pressure, raw);
+      expect(decoded.ok).toBe(true);
+      if (decoded.ok) expect(decoded.value).toBe(Math.fround(rawToEng(raw, range)));
+    }
+    // Adapter plant clamp về 32511 (hành vi module), phía tiêu thụ từ chối.
+    expect(engToRaw(12.5, range)).toBe(32511);
+    expect(decodeSignal(pressure, 32511).ok).toBe(false);
+  });
+});
