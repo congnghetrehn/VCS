@@ -1284,3 +1284,14 @@ OUT, không deadband, không chế độ/cấu hình hãng, không tuning trong
 TIA, layout DB không khớp hãng. Draft experiment đo máy thật ở
 `experiments/draft-pid-compact/README.md` — chưa vào ma trận
 conformance `docs/compat-matrix.md`.
+
+## 26. Overlay/template (P7.2a)
+
+Overlay là một nguồn duy nhất cho diff/3-way/fork: path khóa `id`
+(`slots[id=conveyor].items[id=BC02].state`), cấm chỉ số mảng; `remove`
+bắt buộc `reason`; base ghim `{kind,id,version,sha256}`, lệch sha256 bị
+từ chối. `apply(b, diff(b,x)) == x`, apply idempotent, hash không phụ
+thuộc thứ tự khóa. Fork metric > 0,30 chỉ khuyến nghị fork, không tự
+fork. Resolve template thuần: slot/item `off` ẩn và không đòi tag,
+size ngoài dải lấy class biên + nhãn + cảnh báo, chồng lấn cảnh báo
+không tự dời. Twin/preview/gợi ý vẫn read-only, không ghi tag/lệnh.
