@@ -130,6 +130,41 @@ khác thì số mã có thể khác — tra `docs/diagnostics.md` của đúng b
 | `STO-E002` / `STO-E003` | Store/artifact dự án | Vi phạm append-only hoặc artifact thiếu/lệch hash: dữ liệu đã đóng dấu bị sửa tay/hỏng. Khôi phục từ backup/gói gốc, không vá DB/artifact bằng tay |
 | `VF-E001` ở `scenarios/` | Chương 13, verify library | Thư mục `scenarios/` chứa hai định dạng (plant scenario cũ và verify template); consumer phân biệt theo hình dạng file. File đúng định dạng plant mà báo VF-E001 là lỗi phân loại cần báo, không đổi tên thư mục dự án người dùng tùy tiện (OQ-684) |
 
+## Mã SIG/LIB — signal contract, role registry, element (M7)
+
+Đối chiếu `docs/diagnostics.md` trên `develop` sau P7.0 (PR #236) và
+P7.1 element v1 (PR #242). Element/template đang build, chưa cổng
+G7 ký; twin/preview read-only, không ghi tag/lệnh từ các mặt này.
+
+| Mã | Nghĩa và cách xử lý đúng |
+|---|---|
+| `SIG-E001` | Role/namespace chưa đăng ký hoặc deprecated — đăng ký role trong registry core (tăng registryVersion minor) hoặc dùng role thay thế |
+| `SIG-E002` | Role/binding/modelRoleMap khai trùng — mỗi role ID, (equipment, role), (model, localRole) chỉ khai một lần |
+| `SIG-E003` | Contract/registry vi phạm schema strict v1 — sửa theo schema; thêm trường phải tăng schemaVersion + migration |
+| `SIG-E004` | Pack không phải core khai role mới — role mới chỉ vào registry core bằng PR |
+| `SIG-E005` | valueKind/direction/primaryOwner lệch registry — khai đúng của role |
+| `SIG-E006` | Analog thiếu engineering/unit/provenance hoặc unit lệch — khai engineering + conversion tường minh; v1 không tự convert unit |
+| `SIG-E007` | Range/limits không finite, min ≥ max hoặc ngoài range — range finite min < max, limits trong range |
+| `SIG-E008` | Conversion không hỗ trợ/identity lệch range — khai linear đúng raw/engineering range, không đọc raw như engineering |
+| `SIG-E009` | Giá trị sai kiểu/không finite/ngoài dải khi decode/encode — không clamp im lặng; kiểm scaling/sensor |
+| `SIG-E010` | Binding thiếu/ambiguous/cặp fault-healthy chưa khai quan hệ — binding trỏ đối tượng tồn tại, khai relatedRoleIds |
+| `SIG-E011` | Nguồn ghi xung đột — một primary writer theo chiều; scene chỉ seed; generator/injector cần capability tường minh |
+| `SIG-E012` | State profile không hợp lệ/mâu thuẫn — required/fault role tồn tại, priority duy nhất, không fallback stopped |
+| `SIG-E013` | schemaVersion/extension mustUnderstand không hỗ trợ — chỉ v1; tăng version + migration |
+| `SIG-E014` | Element assembly không hợp lệ — chỉ identity/machineClass/behavior/mapping/assembly |
+| `SIG-E015` | Đổi nghĩa role ID đã phát hành — tạo ID mới, ID cũ deprecated + replacedBy |
+| `SIG-W002` | State suy luận unknown — kiểm binding/quality/forced; unknown không phải stopped |
+| `LIB-E001` | Element vi phạm schema v1 strict/id lệch family — sửa theo element schema v1 |
+| `LIB-E002` | Role element không có trong registry r1/deprecated/trùng — dùng role registry r1 |
+| `LIB-E003` | Node động thiếu pivot/axis/baseRotation, axis không đơn vị, pivot lệch > 1 mm — pivot tại tâm khớp, build lại GLB nếu lệch |
+| `LIB-E004` | Coupling ratio sai/trỏ node lạ/chuỗi vòng — ratio khác 0, |ratio| ≤ 100, coupling là cây |
+| `LIB-E005` | Assembly T2 sai cấu trúc modules — đúng một start, một end, ≥1 repeat, ≤1 fit |
+| `LIB-E006` | Anchor/port trùng id, direction không đơn vị, clearance sai — id duy nhất, direction đơn vị |
+| `LIB-E007` | GLB vượt ngân sách K4/extension lạ/số đo lệch — trần 20k tam giác (crusher/mill 40k), ≤2 MB/GLB |
+| `LIB-E008` | Behavior/processLayer không hợp lệ hoặc đầu vào ngoài dải bị cô lập — behavior chỉ đọc role đã khai; ngoài dải không clamp |
+| `LIB-E009` | Provenance thiếu build-meta/standard chưa duyệt golden owner — khai build-meta pipeline |
+| `LIB-E010` | Chuỗi giống tag dự án trong element — element chỉ chứa role; tag thuộc binding instance |
+
 ## Khi nào dừng và báo lỗi thay vì tự sửa
 
 Dừng và ghi báo cáo tái hiện khi: cùng commit đóng băng + dự án mẫu

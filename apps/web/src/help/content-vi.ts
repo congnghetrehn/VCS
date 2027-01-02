@@ -1507,7 +1507,9 @@ export const HELP_CONTENT_VI: HelpContent = {
       "PCK-E004/E005: executable/đuôi lạ hoặc magic/SVG không đạt (script/handler/tham chiếu ngoài bị từ chối) — chỉ data pack YAML/JSON/SVG/ảnh/GLB/tài liệu.",
       "PCK-E008: đích cài đã tồn tại với nội dung khác — đổi version hoặc nâng cấp có preview, hệ thống không ghi đè lặng.",
       "PCK-E009: pack phụ thuộc trong requires chưa có/không đúng khoảng version — cài pack phụ thuộc trước rồi bật lại.",
-      "PCK-E010: zip/thư mục không đọc được, path traversal/ADS/tên dành riêng Windows, duplicate entry, zip-bomb hoặc thao tác không thực thi được — xem thông điệp nêu đối tượng cụ thể."
+      "PCK-E010: zip/thư mục không đọc được, path traversal/ADS/tên dành riêng Windows, duplicate entry, zip-bomb hoặc thao tác không thực thi được — xem thông điệp nêu đối tượng cụ thể.",
+      "SIG-E001…E015/SIG-W002: signal contract/role registry/binding/scaling — tra phụ lục B tutorial, không clamp im lặng.",
+      "LIB-E001…E010: element schema/role/pivot/coupling/GLB/provenance — tra phụ lục B tutorial, element chỉ chứa role."
     ],
     "limits": [
       "Trần an toàn: zip ≤64 MiB, tổng nội dung ≤256 MiB, một file ≤64 MiB, ≤2000 file, tỉ lệ nén ≤100:1; SVG ≤512 KiB qua sanitizer strict.",

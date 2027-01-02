@@ -384,3 +384,5 @@ có nên hình học/vị trí không phải hiện trường, FPS/render headle
 không thay GPU thật, rotate mở muộn thiếu lịch sử (`TWN-W005`/
 OQ-685); nghiệm thu dựa faceplate/HMI/alarm/FAT procedure. Đáp án
 gọn cũng có ở [phụ lục F](phu-luc-f-dap-an.md).
+
+> **Ghi chú M7 element/template (đang build, chưa cổng G7 ký):** P7.0 signal contract v1/role registry r1.0 và P7.1 element v1 đã merge; mã `SIG-*`/`LIB-*` tra ở [phụ lục B](phu-luc-b-diagnostic.md). Twin/preview vẫn read-only, không ghi tag/lệnh/journal từ scene.

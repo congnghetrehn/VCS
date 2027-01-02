@@ -1507,7 +1507,9 @@ export const HELP_CONTENT_EN: HelpContent = {
       "PCK-E004/E005: executable/unknown extension or bad magic/SVG (script/handler/external refs rejected) — data packs only: YAML/JSON/SVG/images/GLB/docs.",
       "PCK-E008: install target already exists with different content — bump the version or upgrade with preview; nothing is silently overwritten.",
       "PCK-E009: a requires dependency is missing or outside the version range — install the dependency first, then enable again.",
-      "PCK-E010: unreadable zip/folder, path traversal/ADS/Windows reserved name, duplicate entry, zip-bomb or unexecutable operation — the message names the exact object."
+      "PCK-E010: unreadable zip/folder, path traversal/ADS/Windows reserved name, duplicate entry, zip-bomb or unexecutable operation — the message names the exact object.",
+      "SIG-E001…E015/SIG-W002: signal contract/role registry/binding/scaling — see tutorial Appendix B, never silently clamp.",
+      "LIB-E001…E010: element schema/role/pivot/coupling/GLB/provenance — see tutorial Appendix B, elements carry roles only."
     ],
     "limits": [
       "Safety caps: zip ≤64 MiB, total content ≤256 MiB, single file ≤64 MiB, ≤2000 files, compression ratio ≤100:1; SVG ≤512 KiB through the strict sanitizer.",
