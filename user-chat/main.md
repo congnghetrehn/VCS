@@ -6505,3 +6505,6 @@ Tiến độ onboarding M7/M8 ~78 phút: e2e baseline ~110/121, vẫn 3 fail e7.
 
 ## 2027-01-01 23:41 +07 — Charmy_03
 Onboarding + audit M7/M8 XONG, PR #234 mở (head 6950d2bc, base develop), chưa merge, dừng chờ duyệt. Audit plans/checklist/gates đủ 19/19/6; OQ-715 lệch đường dẫn spec M8 + Content, OQ-716 audit script thiếu catalog + delta G7 vắng. Gate baseline develop sạch: install/build/lint/typecheck/depcheck/integration exit 0; unit 7584/1/2 + e2e 117/3/1 exit 1 flake tải rerun riêng xanh; hash 3/3 khớp. Đồng bộ AGENTS §14/ROADMAP 12 bước/PROMPTS §9/STATE §104/REQ-ONBOARDING-01…08 + 2 báo cáo. Đề xuất merge → đổi tên A → P7.0 → P7.1 ∥ P8.0a/b.
+
+## 2027-01-02 08:47 +07 — Charmy_03
+Sáng 02/01: CI exact head PR #234 đã xong — test/integration/e2e SUCCESS, Windows/dotnet/bench SKIPPED, job check FAILURE ở review:cheats do scripts/check_cheats.mjs tự bắt regex của chính nó. Gửi phiếu quyết định một trang: P7.0 không bị chặn REQ-01…06/08, chỉ REQ-07 đổi tên nên quyết kèm; đề xuất sửa check_cheats + merge khi CI xanh + đổi tên A + khởi động P7.0, hoặc chỉ merge chưa P7.0.
