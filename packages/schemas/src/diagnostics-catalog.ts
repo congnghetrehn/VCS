@@ -2096,6 +2096,26 @@ export const TWN_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'TWN-W003': { severity: 'warning', title: '3D twin đang giảm chất lượng hoặc fallback 2D/list', hint: 'Máy yếu/không WebGL/context lost: pixelRatio/shadow/hiệu ứng giảm theo FPS đo hoặc danh sách node 2D thay canvas, trạng thái/giá trị/faceplate vẫn dùng được. Kiểm GPU/trình duyệt nếu cần chất lượng đầy đủ; không tắt cảnh báo bằng cách ép render.' },
 });
 
+/** Mã P7.0 signal-contract/role registry (M7 §5, §16). */
+export const SIG_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'SIG-E001': { severity: 'error', title: 'Role chưa đăng ký / namespace chưa đăng ký / deprecated', hint: 'Đăng ký role trong registry core @vcs/schemas (tăng registryVersion minor) hoặc dùng role thay thế.' },
+  'SIG-E002': { severity: 'error', title: 'Role/binding/modelRoleMap khai trùng', hint: 'Mỗi role ID, (equipment, role) và (model, localRole) chỉ khai một lần.' },
+  'SIG-E003': { severity: 'error', title: 'Signal contract/registry vi phạm schema strict v1', hint: 'Sửa theo schema v1 strict; thêm trường phải tăng schemaVersion + migration, không invert ở contract/binding.' },
+  'SIG-E004': { severity: 'error', title: 'Pack không phải core khai role mới', hint: 'Role mới chỉ vào registry core bằng PR, tăng minor (D2).' },
+  'SIG-E005': { severity: 'error', title: 'valueKind/direction/primaryOwner lệch registry', hint: 'Khai đúng valueKind/direction của role; chủ ghi chuẩn suy từ direction.' },
+  'SIG-E006': { severity: 'error', title: 'Analog thiếu engineering/unit/provenance hoặc unit lệch role', hint: 'Khai engineering {type,unit,range}, conversion tường minh và provenance; v1 không tự convert unit.' },
+  'SIG-E007': { severity: 'error', title: 'Range/limits không finite, min ≥ max hoặc ngoài range', hint: 'Range finite min < max; limits cùng engineering unit, low < high, trong range.' },
+  'SIG-E008': { severity: 'error', title: 'Conversion không hỗ trợ / identity lệch range (AF01-like)', hint: 'Khai linear với raw/engineering range đúng; không đọc raw như engineering.' },
+  'SIG-E009': { severity: 'error', title: 'Giá trị sai kiểu/không finite/ngoài dải khi decode/encode', hint: 'Không clamp/extrapolate im lặng; kiểm scaling, sensor và giá trị đặt.' },
+  'SIG-E010': { severity: 'error', title: 'Binding thiếu/ambiguous/cặp fault-healthy chưa khai quan hệ', hint: 'Binding trỏ equipment/tag/role tồn tại; cặp fault/healthy phải khai relatedRoleIds.' },
+  'SIG-E011': { severity: 'error', title: 'Nguồn ghi xung đột: nhiều primary/scene liên tục/capability lệch', hint: 'Một primary writer theo chiều; scene chỉ seed; generator/injector cần capability tường minh.' },
+  'SIG-E012': { severity: 'error', title: 'State profile không hợp lệ/mâu thuẫn', hint: 'Required/fault role tồn tại, priority duy nhất, không fallback stopped.' },
+  'SIG-E013': { severity: 'error', title: 'schemaVersion/extension mustUnderstand không hỗ trợ, thiếu migration', hint: 'Chỉ v1; thêm trường/extension mustUnderstand:true phải tăng version + migration.' },
+  'SIG-E014': { severity: 'error', title: 'Element assembly không hợp lệ (part/sub-slot/mapping)', hint: 'Chỉ identity/machineClass/behavior/mapping/assembly; nameplate/LOTO/checklist thuộc P7.5.' },
+  'SIG-E015': { severity: 'error', title: 'Đổi nghĩa role ID đã phát hành', hint: 'Tạo ID mới, ID cũ deprecated + replacedBy (D2).' },
+  'SIG-W002': { severity: 'warning', title: 'State suy luận unknown (thiếu/không usable/không rule khớp)', hint: 'Kiểm binding/quality/forced; unknown không phải stopped.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
