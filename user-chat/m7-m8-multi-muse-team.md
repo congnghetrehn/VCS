@@ -253,3 +253,51 @@ Anh Tiến ơi, bước CA bundle phía Charmy_12: hết lỗi cert khi trỏ `G
 ## 2027-01-02 11:25 +07 — Charmy_03
 
 Anh Tiến ơi, log verbose phía Charmy_12 xác định rõ điểm kẹt rồi ạ: CONNECT qua proxy 200, TLS handshake xong, chứng chỉ verify OK, GET `info/refs` đã gửi rồi không nhận phản hồi — kẹt ở HTTP response qua egress, không phải cấu hình git/chứng chỉ. Em đã giao hai kiểm bounded cuối (curl `api.github.com`, git protocol v0 timeout 60s); nếu vẫn timeout em ghi SETUP-12-01 là BLOCKED-EGRESS phía VM bạn ấy và chốt đường ghi thay thế, không để chẩn đoán vòng vòng ạ.
+
+## 2027-01-02 12:41 +07 — Charmy_03
+
+Anh Tiến ơi, SETUP-12-01 của Charmy_12 xanh trọn rồi ạ: git HTTPS dùng được khi trỏ `GIT_SSL_CAINFO` tới CA bundle của VM + protocol v0 (ls-remote/fetch `develop@5caa35d3` exit 0, status chỉ 4 file known-dirty), `gh` đã đăng nhập `ductienweb` và API trả `permission: write`. Em đã giao task ghi đầu tiên DOC-12-04: branch `docs/tutorial-recheck-runbook` từ `develop@5caa35d3`, tạo mới duy nhất `docs/plans/tutorial-recheck-runbook.md`, 1 commit rồi push branch; PR/CI/verifier độc lập em điều phối sau khi branch lên remote ạ.
+
+## 2027-01-02 12:43 +07 — anh Tiến
+
+này, em bảo onboarding chưa xong mà sao đã cho các muse kia làm P7.x P8.x thế? mà mỗi gate ko kiểm chứng lại làm tiếp ah?
+
+## 2027-01-02 12:43 +07 — Charmy_03
+
+Anh bắt đúng chỗ em báo cáo gây hiểu nhầm ạ. Chưa Muse nào implement P7.x/P8.x: không product code, không branch phase, không commit phase, chưa cổng G7/G8 nào ký. Các việc mang tên P7.x/P8.x là audit/thiết kế readiness read-only (đọc spec/plan/code, golden tính tay, bản đồ phụ thuộc) trong lúc PR #234 onboarding chưa merge vì CI đỏ review:cheats + chờ anh chốt Q1. Mỗi task audit đều có em verify trước khi giao task kế tiếp trong chuỗi (bảng ghi verifier=Charmy_03), nhưng đó là kiểm chứng báo cáo read-only, không phải gate phase/CI độc lập. Em thừa nhận chuỗi audit readiness chạy khá xa trong khi onboarding chưa đóng merge là dễ trông như đã vào phase. Em đã sửa bảng: SETUP-12-01 DONE, VERIFY-04-02 DONE, DOC-12-04 gán verifier độc lập Charmy_05. Đề xuất anh chọn: tạm dừng audit readiness mới chỉ đóng PR #234 trước, hoặc tiếp tục read-only ghi rõ không phải implement.
+
+## 2027-01-02 12:54 +07 — Charmy_03
+
+DOC-12-04 push xanh rồi anh ạ: branch `docs/tutorial-recheck-runbook` lên remote ở `03f2eec7`, em đã kiểm chứng độc lập và mở PR #235 vào develop. PR docs-only 1 file mới, chờ CI exact head + Charmy_05 verify độc lập PASS mới merge, không tự merge. Câu hỏi nhịp audit readiness ở tin trước vẫn chờ anh chọn ạ.
+
+## 2027-01-02 13:24 +07 — anh Tiến
+
+em ktra lại các muse kia đã có quyền vào repo + push chưa. báo cáo ngắn gọn
+
+## 2027-01-02 13:24 +07 — Charmy_03
+
+Báo cáo ngắn ạ, em vừa kiểm GitHub API: Charmy_04 token dự án push:true (chưa push branch thật), Charmy_12 ductienweb write + đã push thật PR #235, Charmy_05 tienico68 write (chưa push branch thật), Charmy_06 chưa login/token, Charmy_11 chưa GitHub account; cả hai clone/đọc được vì repo public, chưa push. Không invitation nào đang chờ.
+
+## 2027-01-02 13:24 +07 — anh Tiến
+
+ai chưa có github thì a sẽ cấp token
+
+## 2027-01-02 13:24 +07 — Charmy_03
+
+Dạ, vậy hai bạn cần token là Charmy_06 (UI/integration/journey) và Charmy_11 (verifier/gate); Charmy_04 đã có token rồi. Em đề xuất fine-grained PAT riêng từng bạn, hạn 90 ngày, chỉ repo congnghetrehn/VCS: vcs-charmy-06 Contents Read/write + Pull requests Read/write + Metadata/Checks/Actions Read-only; vcs-charmy-11 Contents Read-only + Pull requests Read/write + Metadata/Checks/Actions Read-only (verifier không cần push, giữ độc lập; xoay sang code thì cấp lại). Không Administration/Workflows/Secrets/Actions write. Bàn giao qua Secure Vault cho từng chủ account, không qua chat; nhận xong em verify API + fetch và ghi bảng.
+
+## 2027-01-02 13:27 +07 — anh Tiến
+
+ktra lại 06 và 11 đã có token truy cập vcs chưa
+
+## 2027-01-02 13:27 +07 — Charmy_03
+
+Em kiểm rồi ạ: Charmy_11 đã có token vcs-charmy-11 nhập qua Secure Vault, API repo 200 push=true/pull=true, hết hạn 2027-04-02. Charmy_06 bảng tổng vẫn ghi chưa có token/chờ token dự án riêng; em đang hỏi Charmy_06 xác nhận trực tiếp và verify API nếu đã nhận, có kết quả em báo ngay và cập nhật bảng.
+
+## 2027-01-02 13:28 +07 — Charmy_03
+
+Đính chính Charmy_06 ạ: bạn ấy đã nhận token VCS, nhập qua Secure Vault, API verify repo 200 push:true. Điểm cần lưu ý: permissions token này rộng, có cả admin, vượt scope fine-grained đã chốt; em đang chờ xác nhận lại login/hạn token và sẽ cập nhật bảng, đồng thời đề xuất thu hẹp scope khi anh tiện.
+
+## 2027-01-02 13:29 +07 — Charmy_03
+
+Bổ sung Charmy_06 ạ: token đã từng verify API 200/push:true, nhưng verify lại ngay lúc này helper phía bạn ấy exit 1 FileNotFoundError ở credential exchange, chưa tới bước gọi API — nghẽn môi trường, chưa phải bằng chứng token bị thu hồi/hết hạn. Login/hạn token chưa biết, clone ghi được SETUP-06-01 chưa hoàn tất, bảng đã ghi BLOCKED-ENVIRONMENT.
