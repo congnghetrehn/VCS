@@ -1,6 +1,6 @@
-# Plan các phase M6
+# Plan các phase M6/M7/M8
 
-> Thư mục này chứa plan phase M6. Các file P6.0.1–P6.3.2 là **bản khôi phục 21/12/2026** từ chat/STATE/OQ/PR, ghi rõ trong từng file. Từ P6.3.3, plan gốc lưu tại đây kèm PR phase.
+> Thư mục này chứa plan phase M6, M7 (P7.0–P7.9) và M8 (P8.0–P8.8). Các file P6.0.1–P6.3.2 là **bản khôi phục 21/12/2026** từ chat/STATE/OQ/PR, ghi rõ trong từng file. Từ P6.3.3, plan gốc lưu tại đây kèm PR phase.
 
 ## Danh sách
 
@@ -36,3 +36,26 @@
 - [P6.5.2 — Process Kit + Equipment Model DSL + validator](P6.5.2.md)
 - [P6.5.3 — Model Studio canvas + process shadow read-only + historian CSV đối chiếu](P6.5.3.md)
 - [P6.9.1 — Tutorial kiểm kê + khung + chương mẫu 0/1/12](P6.9.1.md)
+
+## M7/M8
+
+- [P7.0](P7.0.md)
+- [P7.1](P7.1.md)
+- [P7.2](P7.2.md)
+- [P7.3](P7.3.md)
+- [P7.4](P7.4.md)
+- [P7.5](P7.5.md)
+- [P7.6](P7.6.md)
+- [P7.7](P7.7.md)
+- [P7.8](P7.8.md)
+- [P7.9](P7.9.md)
+- [P8.0](P8.0.md)
+- [P8.1](P8.1.md)
+- [P8.2](P8.2.md)
+- [P8.3](P8.3.md)
+- [P8.4](P8.4.md)
+- [P8.5](P8.5.md)
+- [P8.6](P8.6.md)
+- [P8.7](P8.7.md)
+- [P8.8](P8.8.md)
+- [Tutorial recheck runbook](tutorial-recheck-runbook.md)
