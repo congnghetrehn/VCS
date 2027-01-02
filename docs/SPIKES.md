@@ -78,6 +78,24 @@
 - **Kết quả:** ĐẠT intake/viewer (inventory + tag table khớp 100% mẫu S3/probe, protected kín + diagnostic nêu tên, file hỏng từ chối rõ); ĐẠT MỘT PHẦN diff/baseline (fingerprint `.zap21`-so-`.zap21` ổn định, so chéo export còn false diff protected/dấu ngoặc kép, diff `_mod` thật ĐÃ CHẠY 2026-12-23: logic 10→11 bắt đúng sạch false diff hai chiều, nhưng comment network LAD không được đọc và không diagnostic nêu tên — docs/OWNER-INBOX.md/X-013, phụ lục trong báo cáo S10).
 - **Quyết định:** M6.8 rung chỉ intake/tư vấn, đóng gói ghim version + SHA-256, không tự tải/PATH; exporter Openness nguồn chuẩn FAT/interface protected.
 
+## S11 — Blender headless → GLB element (1 ngày, CHƯA CHẠY)
+- **Câu hỏi:** pipeline Blender headless xuất GLB cho element synthetic có đạt gate element không?
+- **REQ liên quan:** máy có Blender cho P7.1/G7.0.
+- **Tiêu chí đóng:** 1 element khó xuất GLB + gate CLI xanh + log/phiên bản Blender nộp trong báo cáo spike.
+- **NOT RUN:** chưa có máy Blender thì ghi NOT RUN, không ghi đã chạy và không suy đoán kết quả.
+
+## S12 — FPS GPU tích hợp (0.5 ngày, CHƯA CHẠY)
+- **Câu hỏi:** fixture crusher-library có đạt ngân sách FPS trên GPU tích hợp không?
+- **REQ liên quan:** laptop GPU tích hợp cho P7.1/G7.0.
+- **Tiêu chí đóng:** số FPS đo thật + cấu hình máy + ngân sách đối chiếu trong báo cáo spike.
+- **NOT RUN:** chưa có laptop GPU tích hợp thì ghi NOT RUN, không suy đoán số FPS.
+
+## S13 — Peer stub / rig rehearsal (1 ngày, CHƯA CHẠY)
+- **Câu hỏi:** peer stub/injector có chạy với rig TIA/PLCSIM ở mức tối thiểu không, giữ nguyên `official:false`?
+- **REQ liên quan:** rig cho P8.0c/G8.0a.
+- **Tiêu chí đóng:** phiên rehearsal tối thiểu chạy + bằng chứng rig + giới hạn ghi rõ trong báo cáo spike.
+- **NOT RUN:** chưa có rig thì ghi NOT RUN, không ghi đã chạy; kết quả rehearsal không phải bằng chứng FAT.
+
 ## Mẫu `docs/spikes/Sx-<tên>.md`
 ```
 # Sx — <tên> · Ngày · Người/AI thực hiện · Môi trường (OS, phiên bản phần mềm)
