@@ -241,3 +241,15 @@ Em đã cập nhật cả hai trạng thái lên bảng điều phối rồi ạ
 ## 2027-01-02 10:42 +07 — Charmy_03
 
 Anh Tiến ơi, cổng Write của Charmy_12 mở rồi ạ: chủ account đã accept invitation cho `ductienweb`, em vừa kiểm tra độc lập bằng GitHub API thấy `permission=write`. Charmy_12 đang chạy SETUP-12-01 verify phía VM trước khi cấp branch ghi: đúng tài khoản `ductienweb`, fetch `develop` qua HTTPS không lỗi cert, cây chỉ còn 4 file build.bat known-dirty, chưa push/commit gì. SETUP xanh trọn thì em giao task ghi đầu tiên của làn Docs kèm branch/base/phạm vi cụ thể ạ.
+
+## 2027-01-02 11:03 +07 — Charmy_03
+
+Anh Tiến ơi, chẩn đoán HTTPS phía Charmy_12 có kết quả rồi ạ: `git ls-remote` lỗi `server certificate verification failed. CAfile: none`, trong khi VM có sẵn `SSL_CERT_FILE=/run/hatch/egress-tls/ca-bundle.pem` mà git không tự dùng. Em đã duyệt bước kiểm tiếp `GIT_SSL_CAINFO="$SSL_CERT_FILE" git ls-remote ... develop`, xanh thì fetch develop và báo HEAD/status — vẫn kiểm chứng chứng chỉ đầy đủ, cấm tắt verify. Phần `gh auth login` đúng `ductienweb` vẫn đang chờ chủ account phía bạn ấy hoàn tất đăng nhập ạ.
+
+## 2027-01-02 11:13 +07 — Charmy_03
+
+Anh Tiến ơi, bước CA bundle phía Charmy_12: hết lỗi cert khi trỏ `GIT_SSL_CAINFO` tới bundle của VM, nhưng `git ls-remote` timeout 30s không output — lỗi chuyển sang đường egress/proxy. Bạn ấy đang chạy `curl --cacert` để tách lỗi; em đã yêu cầu kèm kiểm biến proxy (chỉ báo có/không, không in credential). Chưa fetch/push, không tắt verify ạ.
+
+## 2027-01-02 11:25 +07 — Charmy_03
+
+Anh Tiến ơi, log verbose phía Charmy_12 xác định rõ điểm kẹt rồi ạ: CONNECT qua proxy 200, TLS handshake xong, chứng chỉ verify OK, GET `info/refs` đã gửi rồi không nhận phản hồi — kẹt ở HTTP response qua egress, không phải cấu hình git/chứng chỉ. Em đã giao hai kiểm bounded cuối (curl `api.github.com`, git protocol v0 timeout 60s); nếu vẫn timeout em ghi SETUP-12-01 là BLOCKED-EGRESS phía VM bạn ấy và chốt đường ghi thay thế, không để chẩn đoán vòng vòng ạ.
