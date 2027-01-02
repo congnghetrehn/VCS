@@ -1,5 +1,7 @@
 # VCS Kit — Bộ khởi động vibe coding tự chủ
 
+> **Tài liệu lịch sử khởi động M0–M5** (ghi chú 2027-01-02): trạng thái hiện tại xem `docs/STATE.md`/`docs/ROADMAP.md`; kit học viên xem `docs/tutorial/` + training-data + runbook đóng kit, không phải file này.
+
 ## Mục lục
 
 - [1. Kit gồm gì](#1-kit-gồm-gì)

@@ -24,7 +24,7 @@
   - [5.4 Điều hướng (bản đồ route — Phụ lục A đầy đủ)](#54-điều-hướng-bản-đồ-route--phụ-lục-a-đầy-đủ)
   - [5.5 Hướng dẫn tích hợp (onboarding)](#55-hướng-dẫn-tích-hợp-onboarding)
 - [6. Vòng đời dự án và Dashboard (M6.0)](#6-vòng-đời-dự-án-và-dashboard-m60)
-  - [6.1 Màn hình "Dự án" (`/`)](#61-màn-hình-dự-án)
+  - [6.1 Màn hình "Dự án" (`/`)](#61-màn-hình-dự-án-)
   - [6.2 Dashboard dự án (`/p/:p/dashboard`)](#62-dashboard-dự-án-ppdashboard)
   - [6.3 Yêu cầu chức năng](#63-yêu-cầu-chức-năng)
 - [7. Data hub (M6.1)](#7-data-hub-m61)
