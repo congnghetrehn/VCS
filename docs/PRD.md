@@ -1,5 +1,7 @@
 # PRD — Virtual Commissioning Studio (VCS)
 
+> **Ghi chú hiện hành:** PRD này là tài liệu gốc; đánh số milestone cũ trong thân tài liệu (gồm “M7+ Rockwell/ABB/3D”) không còn dùng để lập kế hoạch. Milestone hiện hành: M0–M6 đã ký; M7 element/template và M8 fault/rehearsal đang build, chưa cổng G7/G8 ký. Xem `docs/ROADMAP.md`, `docs/STATE.md`, spec M7/M8 trong `docs/specs/`.
+
 ## Mục lục
 
 - [0. Cách dùng tài liệu này với AI coding assistant](#0-cách-dùng-tài-liệu-này-với-ai-coding-assistant)
@@ -679,6 +681,14 @@ Mỗi prompt kết thúc bằng: *"Chạy toàn bộ test, báo cáo kết quả
 8. Có yêu cầu chạy offline hoàn toàn (không internet) không?
 
 ---
+
+## M7/M8 hiện hành
+
+M7: thư viện element 3D, template loại dự án, gợi ý mapping; P7.0
+signal contract v1/role registry r1.0 đã merge. M8: thư viện
+fault-injection/signal và diễn tập commissioning; kết quả rehearsal
+`official:false`, không phải bằng chứng FAT. Chi tiết yêu cầu ở spec
+M7/M8 trong `docs/specs/`, trạng thái ở `docs/STATE.md` §1.
 
 ## Phụ lục A — Tập lệnh Siemens hỗ trợ (checklist)
 

@@ -313,3 +313,24 @@ lại vẫn chạy. Không nuốt lỗi (`catch {}` rỗng bị cấm).
 - OPC UA/Modbus/S7 gateway, HMI, SCADA — M4 (chỉ có pha `gateways` trống).
 - PLCSIM Advanced, TIA Openness, SimaticML — M5.
 - PWA — P0.9 (hoãn sau M0, docs/OWNER-INBOX.md/D-005). Worker transport — tùy chọn sau (docs/AMENDMENTS.md/A10).
+
+## 12. M1–M6 (đã ký)
+
+Nền M0 (§1–§11) được mở rộng qua M1–M6, cả bảy milestone M0–M6 đã
+ký. Chi tiết ngữ nghĩa ở `docs/semantics.md` §1–§25; trạng thái hiện
+hành ở `docs/STATE.md`.
+
+## 13. M7 — Element/template (đang build, chưa cổng G7 ký)
+
+P7.0 đã merge: signal contract v1 + role registry r1.0, converter
+không clamp, diagnostics SIG-E001…E015/SIG-W002. Xem
+`docs/signal-contract.md`; ADR-0017 và `docs/semantics.md` §26 đang
+trong hàng đợi PR docs (DOC-12-45/46), chưa merge vào `develop` tại
+thời điểm viết. Element schema/pipeline Blender/template thuộc P7.1
+trở đi, chưa đóng băng tại thời điểm viết.
+
+## 14. M8 — Fault/rehearsal (đang build, chưa cổng G8 ký)
+
+Injector theo role, peer stub và phiên rehearsal thuộc P8.1 trở đi.
+Mọi kết quả rehearsal là `official:false`, không phải bằng chứng FAT
+và không dùng ký nghiệm thu.
