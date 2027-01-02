@@ -10603,3 +10603,18 @@ Phiên onboarding theo docs/HANDOFF-VCS-M7-M8.md/§3: chỉ đọc/audit/đồng
 - **Môi trường:** VM Ubuntu 24.04.5 LTS x86_64, Node v24.22.1, pnpm 10.15.0 qua npx; Blender 4.5.14 LTS headless có trên VM (`~/.cache/blender-4.5`, không trên PATH); VM không GPU, GPU laptop NOT RUN (REQ-ONBOARDING-03); VM không rig TIA/PLCSIM, rig thật chờ REQ-ONBOARDING-01.
 - **Đồng bộ kit:** AGENTS.md/§14 bất biến M7/M8; docs/ROADMAP.md bảng 12 bước; docs/PROMPTS.md/§9 prompt từng phase; docs/OWNER-INBOX.md/§8 REQ-ONBOARDING-01…08 (rig, Blender host, laptop FPS, header list, giấy phép CAD, người duyệt, đổi tên file, catalog/delta); docs/open-questions.md/OQ-715, OQ-716.
 - **Tiếp theo:** anh Tiến đọc báo cáo, xử lý REQ chặn (đặc biệt REQ-ONBOARDING-07 đổi tên file trước P7.0), rồi mới khởi động P7.0 nhánh `m7/p7.0-contract-registry` theo docs/PROMPTS.md/§9. Phiên onboarding dừng ở PR, không merge.
+
+## 105. P7.0-BUILD signal-contract v1 + role registry r1.0 (2027-01-01, Charmy_04, nhánh m7/p7.0-contract-registry)
+
+Anh Tiến chốt A hết 3 câu + gật đầu build P7.0, ủy quyền thường trực;
+base `develop` `34971356`. Triển khai trong `@vcs/schemas` (một nguồn
+role/contract/converter/state): registry r1.0 + `modelRoleMap`
+(`valve.fault` fault-positive → `valve.faultActive` theo code),
+contract v1 đóng băng cứng + extension `mustUnderstand`, converter
+không clamp phía tiêu thụ (AF01-like bị từ chối, tương đương adapter
+M2 trong dải), state profile `unknown`, element assembly
+identity/machineClass/behavior/mapping + part/sub-slot (nameplate/
+LOTO/checklist để P7.5), fixture synthetic 5 bộ, diagnostics
+`SIG-E001…E015`/`SIG-W002`. Chi tiết: `docs/plans/P7.0-BUILD.md`,
+`docs/signal-contract.md`. Chưa ký cổng G7.0; verifier độc lập
+Charmy_11 + CI exact head/Windows dispatch trước merge, Charmy_03 merge.
