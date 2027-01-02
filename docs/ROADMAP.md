@@ -44,7 +44,7 @@ Trạng thái 2027-01-02: bước 1 đang build (P7.0 đã merge PR #236 `60d29b
 |---|---|---|---|---|
 | 1 | P7.0 contract + registry ∥ a0 P8.0a | Q1–Q6, D1–D3 | — | đang build PR #236/#237, chưa cổng nào ký |
 | 2 | P7.1 pipeline + gate + đợt archetype ∥ P8.0 primitive/sensor + spike D8 | P7.0 | G7.0, G8.0a | chưa build |
-| 3 | P7.2 template + overlay; FX-1 trọn vòng, FX-2…FX-4 schema | P7.0, P7.1 | — | chưa build |
+| 3 | P7.2 template + overlay; FX-1 trọn vòng, FX-2…FX-4 schema | P7.0, P7.1 | — | 2a headless PR #245 chờ CI/verifier; 2b/2c chưa build |
 | 4 | P7.3 gợi ý mapping ∥ P8.1 injector theo role | P7.2 | G7.1, G8.0 | chưa build |
 | 5 | P8.2 IO scene → P8.3 timeline/campaign | P8.1, overlay | G8.1 | chưa build |
 | 6 | P8.4 tối thiểu diễn tập ba cửa sổ | P8.3, P7.2 | G8.2 | chưa build |
