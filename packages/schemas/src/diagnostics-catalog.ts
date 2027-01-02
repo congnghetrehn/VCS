@@ -2116,6 +2116,16 @@ export const SIG_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'SIG-W002': { severity: 'warning', title: 'State suy luận unknown (thiếu/không usable/không rule khớp)', hint: 'Kiểm binding/quality/forced; unknown không phải stopped.' },
 });
 
+
+/** Mã P8.0a signal primitives @vcs/signals (M8, tier-C A). */
+export const SGN_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'SGN-E001': { severity: 'error', title: 'Primitive signal có trường lạ (schema strict)', hint: 'Xóa trường lạ; schema vcs.signalPrimitive/1 strict, không bỏ qua lặng.' },
+  'SGN-E002': { severity: 'error', title: 'Primitive signal thiếu trường/buffer/y0 hoặc snapshot hỏng', hint: 'Khai tường minh buffer/y0/trường bắt buộc; snapshot hash lệch bị từ chối restore, không mặc định.' },
+  'SGN-E003': { severity: 'error', title: 'Tham số primitive signal ngoài miền', hint: 'period/tau/step/limit > 0, sigma >= 0, endMs >= startMs, buffer khớp delayMs/dtMs, số hữu hạn.' },
+  'SGN-E007': { severity: 'error', title: 'Compose signal không hợp lệ (trùng id/thiếu child/id snapshot lạ)', hint: 'Child id duy nhất, sum/product >= 2 child, chain >= 1 stage theo thứ tự.' },
+  'SGN-E009': { severity: 'error', title: 'Loại/schema primitive signal không hỗ trợ', hint: 'Dùng 12 primitive + compose đã đăng ký, schema vcs.signalState/1 cho snapshot.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
