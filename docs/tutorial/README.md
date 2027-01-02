@@ -29,7 +29,7 @@ chức năng nào bị bỏ sót mà không có lý do ghi rõ.
   chương 2–21 kiểm chạy thật 2026-12-25, cùng commit đóng băng ở
   trên.
 - Ngôn ngữ: tiếng Việt. Thư mục [en/](en/README.md) mới là khung;
-  bản tiếng Anh dịch sau cổng G6.9 khi nội dung tiếng Việt ổn định.
+  bản tiếng Anh chưa dịch, chờ brief riêng (G6.9/M6 đã ký).
 - Hình thức chạy: hai đường đã chốt 2026-12-25 (duyệt giọng +
   thêm nhánh kit zip, mở rộng thành bộ training offline). Đường
   chính: **mã nguồn + Node 22/pnpm 10** (server cục bộ + trình
@@ -202,5 +202,5 @@ phụ lục G tóm tắt cùng luật này trong changelog:
    (manifest commit/checksum mới) nếu phát hành cho học viên; giới
    hạn bằng chứng (FAT/training/twin/rung/PID…) giữ cảnh báo tại chỗ,
    bỏ cảnh báo phải có quyết định + bằng chứng mới.
-7. **Bản tiếng Anh** dịch sau khi bản Việt của cổng đó ổn định;
+7. **Bản tiếng Anh** chưa dịch, chờ brief riêng (G6.9/M6 đã ký);
    không để bản dịch đi trước nội dung chưa chốt.

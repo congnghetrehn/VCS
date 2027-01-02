@@ -2,7 +2,6 @@
 
 ## Mục lục
 
-- [Câu hỏi](#câu-hỏi)
 - [Cách làm](#cách-làm)
 - [Kết quả](#kết-quả)
 - [Kết luận](#kết-luận)

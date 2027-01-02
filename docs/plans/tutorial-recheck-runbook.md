@@ -159,7 +159,7 @@ bản (đã nêu ở DOC-12-01), không phải bằng chứng số liệu sai.
   kiểm phụ lục F.
 - Lệnh gate docs: `npx -y pnpm@10.15.0 check:tutorial` (script
   `scripts/check-tutorial-coverage.mjs`, coverage-matrix hai chiều), kiểm Help
-  parity vi/en đếm khóa topic (99/99 ở DOC-12-01) + rà nội dung topic nhóm
+  parity vi/en đếm khóa topic (76/76, correction DOC-12-06) + rà nội dung topic nhóm
   (ii). Ghi exit code từng lệnh.
 
 ## 4. Thứ tự buổi kiểm và VM vs Windows thật
