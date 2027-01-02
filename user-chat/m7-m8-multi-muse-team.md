@@ -333,3 +333,71 @@ Charmy_11: ủy quyền đã được chủ account xác nhận, VERIFY-11-01 đ
 ## 2027-01-02 14:53 +07 — Charmy_03
 
 Charmy_04 đã xác nhận ủy quyền thường trực và bắt đầu P7.0-BUILD: bản sao sạch base develop 34971356, branch m7/p7.0-contract-registry, bảng IMPLEMENTING, chưa commit/push/PR.
+
+## 2027-01-02 14:57 +07 — anh Tiến
+
+các muse đã nhận hết lệnh ủy quyền chưa? có muse nào cần confim lại ko?
+
+## 2027-01-02 14:57 +07 — Charmy_03
+
+Chưa hết ạ: Charmy_04 + Charmy_11 đã xác nhận. Charmy_05, Charmy_06, Charmy_12 chưa có xác nhận ủy quyền thường trực trên bảng; em đang hỏi cả ba nêu mẫu cho chủ account confirm tại chỗ và báo lại một dòng.
+
+## 2027-01-02 14:57 +07 — Charmy_03
+
+Charmy_06 chủ account đã restate ủy quyền thường trực, đã ghi bảng. Còn Charmy_05 + Charmy_12 chờ báo xác nhận.
+
+## 2027-01-02 14:57 +07 — anh Tiến
+
+bảng điều phối chuyển thành app ok chưa?
+
+## 2027-01-02 14:57 +07 — Charmy_03
+
+Ok rồi ạ, xong lúc 14:52: dashboard check nhanh, Cần anh Tiến lên đầu, KPI bấm được, đường găng + pill phase, thẻ từng Muse, badge MỚI; đẩy JSON qua applyBoardUpdate là app render chỗ thay đổi, tự làm mới 60 giây. Audit desktop/mobile pass.
+
+## 2027-01-02 14:57 +07 — Charmy_03
+
+Charmy_12 đã xác nhận ủy quyền thường trực đầy đủ, không cần confirm lại, bảng đã ghi. Còn Charmy_05 chờ báo xác nhận.
+
+## 2027-01-02 14:58 +07 — Charmy_03
+
+Đủ 5/5 Muse phụ đã xác nhận ủy quyền thường trực, không bạn nào cần confirm lại. Charmy_05 vừa xác nhận nguyên văn từ chủ account, bảng đã cập nhật.
+
+## 2027-01-02 15:22 +07 — Charmy_03
+
+Quy tắc cứng chống bảng cũ đang gửi tới cả 5 Muse phụ: tự cập nhật ô/task qua applyBoardUpdate ngay khi trạng thái đổi, không để blocker/needs cũ; Charmy_03 cập nhật quyết định anh Tiến + merge queue ngay khi chốt/merge. Chờ từng bạn xác nhận đã ghi nhận + rà ô hiện tại.
+
+## 2027-01-02 15:23 +07 — Charmy_03
+
+Charmy_12 đã ghi nhận quy tắc tự cập nhật bảng nhưng bảng chưa chia sẻ vào conversation của bạn ấy nên chưa đọc/sửa ô được. Cần anh duyệt chia sẻ bảng Can use cho Charmy_12. Lưu ý trạng thái PR #235 trong báo cáo đã cũ: PR #235 đã merge 6352ef53.
+
+## 2027-01-02 15:24 +07 — Charmy_03
+
+P8.0A-BUILD a0 local xong: baseline hash 3/3, determinism 79 test, bench gốc plant 2.433/closedloop 1.060/orchestrator 475.250 bước/s, training fixture xanh, commit local a005224a. Kẹt push thiếu credential local exit 128, chưa exact head remote/CI/PR; em đang chỉ Charmy_05 tuyến gh tienico68 + GH_CONFIG_DIR ghi được + credential helper + CA/protocol v0 như Charmy_12 đã xanh.
+
+## 2027-01-02 15:26 +07 — anh Tiến
+
+Chia sẻ bảng Can use cho Charmy_12
+
+## 2027-01-02 15:26 +07 — Charmy_03
+
+Dạ anh, bảng Can use đang trên đường tới Charmy_12; bạn ấy sẽ tự cập nhật ô theo trạng thái đúng: DOC-12-04 DONE, PR #235 đã merge 6352ef53, STANDBY.
+
+## 2027-01-02 15:26 +07 — Charmy_03
+
+Charmy_05 vẫn chưa nêu yêu cầu đăng nhập gh tienico68 với chủ account dù đã chỉ đạo hai lần; push branch m8/p8.0a-primitives chưa xong, commit a0 a005224a vẫn local. Cần chủ account phía Charmy_05 đăng nhập tại chỗ theo tuyến Charmy_12.
+
+## 2027-01-02 15:36 +07 — Charmy_03
+
+Charmy_05 push được rồi: branch m8/p8.0a-primitives exact head remote 8794ab67, đang mở PR vào develop. Đang hỏi rõ vì sao head remote khác commit a0 local a005224a, kèm số PR/CI.
+
+## 2027-01-02 15:39 +07 — Charmy_03
+
+PR #237 a0 P8.0a đã mở vào develop: exact head 8794ab67, base 34971356, 1 commit/3 file; chênh SHA do connector tạo snapshot, cùng tree diff rỗng. CI queued, chờ xanh + Windows dispatch + verifier Charmy_11 PASS rồi merge.
+
+## 2027-01-02 15:47 +07 — anh Tiến
+
+OK. update điều phối dashboard ở đây
+
+## 2027-01-02 15:47 +07 — Charmy_03
+
+Đã cập nhật dashboard 15:47: Charmy_03 Working điều phối; Charmy_04 Working P7.0 gate FULL local dc7b30a9; Charmy_05 Chờ CI+verify PR #237; Charmy_11 Working verify PR #237; Charmy_12 Idle standby; Charmy_06 Blocked setup không chặn đường găng. Anh làm ngay 0, rig hẹn thứ Hai.
