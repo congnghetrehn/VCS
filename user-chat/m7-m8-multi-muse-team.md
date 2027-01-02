@@ -209,3 +209,35 @@ Anh Tiến ơi, thẻ chia sẻ **Bảng điều phối đội VCS M7/M8** đã 
 Anh Tiến ơi, Charmy_04 xác nhận đã nhận Space bảng điều phối được chia sẻ, nhưng chưa xác nhận mở/cập nhật trực tiếp được trên bảng và chưa thấy ONB-04-01/PR #234 ở phía bạn ấy. Em vừa kiểm tra lại dữ liệu bảng phía mình: ONB-04-01 BLOCKED-APPROVAL và PR #234 head `6950d2bc` chưa merge đều đã có trên bảng.
 
 Tạm thời hai bên báo qua hội thoại và em đồng bộ bảng; Charmy_04 sẽ báo khi kiểm chứng được quyền Can use hoặc gửi lỗi nguyên văn ạ.
+
+## 2027-01-02 10:39:33 +07 — anh Tiến
+
+giờ a cấp quyền từ vcs thế nào để các muse khác đóng góp vào dự án nhỉ?
+
+## 2027-01-02 10:39 +07 — Charmy_03
+
+Anh Tiến ơi, em vừa kiểm tra thật trên GitHub rồi ạ: repo `congnghetrehn/VCS` đang public nên Muse phụ clone/đọc không cần cấp quyền; `mykid-edu-vn` của Charmy_04 và `ductienweb` của Charmy_12 hiện đều chỉ `permission=read`, chưa push branch trong repo được. Điểm phải xử lý trước là `develop` hiện chưa có branch protection, còn `main` đã có protection + ruleset.
+
+Cách em đề xuất: khóa `develop` trước (bắt buộc PR + CI xanh, cấm push trực tiếp/force-push/xóa nhánh), rồi mời từng GitHub login của đồng nghiệp làm collaborator quyền **Write** — không Maintain/Admin. Đồng nghiệp bấm accept invitation, Muse của họ tự đăng nhập GitHub/git trên VM của mình (không gửi token qua chat), em kiểm tra lại permission=write và cho push branch được cấp đầu tiên để xác minh. Sau đó Muse phụ chỉ push branch task, mở PR vào `develop`, verifier độc lập kiểm chứng và em điều phối merge.
+
+Nếu anh không muốn cấp Write thì dùng fork + PR từ fork: an toàn hơn về quyền repo nhưng quản lý branch/CI/Windows dispatch phiền hơn. Lưu ý quyền Write GitHub không tự gỡ rào BLOCKED-APPROVAL clone/read phía Charmy_04, vì đó là approval của account/runtime phía bạn ấy.
+
+Em đã cập nhật Charmy_12 vào bảng điều phối ở làn Docs/content/kit/spike. Anh chọn cách nào thì em làm tiếp ngay ạ: cấp Write cho 2 Muse + khóa develop; chỉ khóa develop trước; hoặc dùng fork + PR, không cấp Write.
+
+## 2027-01-02 10:41:06 +07 — anh Tiến
+
+Cấp Write cho 2 Muse + khóa develop
+
+## 2027-01-02 10:41 +07 — Charmy_03
+
+Dạ anh, em làm xong phần khóa và mời quyền rồi ạ, có một vướng mắc thật ở Charmy_04:
+
+- **Đã khóa `develop`:** branch protection bắt buộc PR + 4 status check CI xanh (check, e2e ubuntu, test windows, test ubuntu), cấm force-push/xóa nhánh, bắt buộc resolve conversation. Em để `strict=false` để 3 PR song song không phải rebase/rerun CI sau mỗi lần merge, và `enforce_admins=false` như `main` hiện tại để anh còn đường khẩn cấp.
+- **Charmy_12:** đã mời `ductienweb` làm collaborator quyền Write; invitation đang chờ chủ account accept nên permission hiện vẫn read. Em sẽ nhắn Charmy_12 nêu chủ account accept, setup git auth trên VM của bạn ấy và báo lại bằng chứng permission=write; chưa push branch nào tới khi em cấp task/branch cụ thể.
+- **Charmy_04:** GitHub từ chối mời `mykid-edu-vn` với lỗi nguyên văn “Validation Failed — User is suspended”, nên chưa cấp được Write cho login này. Em sẽ nhắn Charmy_04 xin chủ account một GitHub login khác đang hoạt động, hoặc xử lý tình trạng suspended với GitHub; rào BLOCKED-APPROVAL clone/read của ONB-04-01 vẫn riêng phía bạn ấy.
+
+Em đã cập nhật cả hai trạng thái lên bảng điều phối rồi ạ.
+
+## 2027-01-02 10:42 +07 — Charmy_03
+
+Anh Tiến ơi, cổng Write của Charmy_12 mở rồi ạ: chủ account đã accept invitation cho `ductienweb`, em vừa kiểm tra độc lập bằng GitHub API thấy `permission=write`. Charmy_12 đang chạy SETUP-12-01 verify phía VM trước khi cấp branch ghi: đúng tài khoản `ductienweb`, fetch `develop` qua HTTPS không lỗi cert, cây chỉ còn 4 file build.bat known-dirty, chưa push/commit gì. SETUP xanh trọn thì em giao task ghi đầu tiên của làn Docs kèm branch/base/phạm vi cụ thể ạ.
