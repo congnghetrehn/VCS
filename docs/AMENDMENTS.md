@@ -11,6 +11,8 @@
 
 > **Quy tắc:** các spec được viết lần lượt (PRD → M1 → M2 → M3 → M0 → M4 → M5 → M6), nên spec sau điều chỉnh spec trước. Ở mỗi điểm dưới đây, **sổ này thắng** nội dung cũ. Khi bắt đầu một milestone, AI đọc mục của milestone đó.
 > Cột "Khi nào" = prompt/milestone **áp dụng**. Mục **D** là làm rõ bổ sung và **E** là điểm hở cần quyết định (có đề xuất mặc định).
+>
+> **M7/M8 chưa có amendment** (2027-01-02): spec M7/M8 hiện hành thắng; mục G chỉ mở khi SCR M7/M8 đầu tiên được duyệt.
 
 ---
 

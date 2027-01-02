@@ -12,7 +12,7 @@
 - [Mã thoát và dòng kết quả](#mã-thoát-và-dòng-kết-quả)
 - [manifest.json](#manifestjson)
 - [Câu hỏi mở VERIFY (chưa kiểm chứng)](#câu-hỏi-mở-verify-chưa-kiểm-chứng)
-- [Giới hạn đã biết của v4](#giới-hạn-đã-biết-của-v4)
+- [Giới hạn đã biết của v5](#giới-hạn-đã-biết-của-v5)
 - [Xử lý lỗi thường gặp](#xử-lý-lỗi-thường-gặp)
 - [Ghi chú về commit (build.bat và CRLF)](#ghi-chú-về-commit-buildbat-và-crlf)
 - [Trạng thái](#trạng-thái)
@@ -136,7 +136,7 @@ em.
    (`WithoutUserInterface`) — docs/specs/M5-plcsim-s7-simaticml-spec.md/§8.2.
    Nếu TIA đang chạy nhưng không mở project của mình, hoặc có nhiều hơn
    một tiến trình TIA, chương trình **dừng và báo rõ** thay vì đoán
-   (xem [Giới hạn đã biết của v4](#giới-hạn-đã-biết-của-v4)).
+   (xem [Giới hạn đã biết của v5](#giới-hạn-đã-biết-của-v5)).
 3. **Tìm PLC `PLC_1` và đối tượng phần mềm PLC**: duyệt **đệ quy**
    toàn bộ cây thiết bị của từng station (`Device.Items`, rồi
    `DeviceItem.Items` của từng item, tối đa 10 tầng) để tìm CPU

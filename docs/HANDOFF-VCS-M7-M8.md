@@ -1,5 +1,7 @@
 # Bàn giao cho AI agent — VCS M7 + M8 (build theo lộ trình M7 §15.1)
 
+> **Trạng thái 2027-01-02:** onboarding merge PR #234, P7.0 đã merge PR #236, a0 P8.0a đang mở PR #237, chưa cổng G7/G8 nào ký; xem `docs/STATE.md` §1/`docs/ROADMAP.md`. Delta G7 chưa có trong repo, chờ REQ-08, không coi là quy tắc có hiệu lực tới khi có file. Nội dung dưới đây là lịch sử bàn giao rev1.
+
 **Ngày:** 2026-12-31 · **Phiên bản:** rev 1 · **Người ký/chủ sản phẩm:** anh Tiến  
 **Phạm vi:** dán prompt ở §3–§5 vào AI coding agent (Claude Code / Codex / Copilot…) theo thứ tự. **Chưa phase M7/M8 nào được build** (M0–M6 đã build xong).
 

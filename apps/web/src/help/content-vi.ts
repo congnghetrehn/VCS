@@ -94,7 +94,7 @@ export const HELP_CONTENT_VI: HelpContent = {
     "limits": [
       "Webapp không phục vụ Markdown/PDF tutorial trực tiếp: chủ đề Help này là bản đồ + đường tới tài liệu trong kit/repo, dùng được ngoại tuyến; deep-link chương là anchor trong PDF/Markdown của kit.",
       "Dữ liệu thực hành là synthetic/mẫu, không phải dữ liệu khách hay manual hãng; mô phỏng nội bộ không phải PLC thật, training/practice không phải bằng chứng FAT hay chứng chỉ official — giới hạn bằng chứng nêu tại chỗ từng chương (witness tự xác nhận, ký lite không PKI, twin read-only).",
-      "Bản tiếng Việt là chuẩn; bản tiếng Anh của tutorial dịch sau khi bản Việt ổn định qua cổng G6.9."
+      "Bản tiếng Việt là chuẩn; bản tiếng Anh của tutorial chưa dịch, chờ brief riêng (G6.9/M6 đã ký)."
     ]
   },
   "projects": {

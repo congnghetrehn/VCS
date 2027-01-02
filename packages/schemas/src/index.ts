@@ -29,7 +29,7 @@ export {
   durationSchema,
 } from './duration.js';
 export { encodeActorHeader, decodeActorHeader } from './actor-header.js';
-export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, REF_CATALOG, SRC_CATALOG, CON_CATALOG, TOP_CATALOG, DR_CATALOG, REC_CATALOG, PID_CATALOG, RUN_CATALOG, VF_CATALOG, SEQ_CATALOG, FAT_CATALOG, PUN_CATALOG, RPT_CATALOG, PKG_CATALOG, LOOP_CATALOG, EQ_CATALOG, MUT_CATALOG, INTAKE_CATALOG, ALM_CATALOG, TRN_CATALOG, PCK_CATALOG, PRC_CATALOG, TWN_CATALOG, SIG_CATALOG, SGN_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
+export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, REF_CATALOG, SRC_CATALOG, CON_CATALOG, TOP_CATALOG, DR_CATALOG, REC_CATALOG, PID_CATALOG, RUN_CATALOG, VF_CATALOG, SEQ_CATALOG, FAT_CATALOG, PUN_CATALOG, RPT_CATALOG, PKG_CATALOG, LOOP_CATALOG, EQ_CATALOG, MUT_CATALOG, INTAKE_CATALOG, ALM_CATALOG, TRN_CATALOG, PCK_CATALOG, PRC_CATALOG, TWN_CATALOG, SIG_CATALOG, SGN_CATALOG, LIB_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
 export type { DiagnosticInfo, DiagnosticCatalog, IoCode, CeCode } from './diagnostics-catalog.js';
 export { equipmentFileSchema, equipmentInstanceSchema, sourceSpecSchema } from './equipment.js';
 export type { EquipmentInstance, SourceSpec } from './equipment.js';
@@ -995,3 +995,19 @@ export type {
 } from './signal-contract.js';
 export { MOTOR_DOL_PROFILE, SIGNAL_FIXTURES, SYNTHETIC_MOTOR_ELEMENT } from './signal-fixtures.js';
 export type { SignalFixture } from './signal-fixtures.js';
+
+export {
+  ELEMENT_SCHEMA_VERSION, ELEMENT_MAX_DISPLAY_SPEED_DEG_S, ELEMENT_BUDGET,
+  ELEMENT_SUPPORTED_GLTF_EXTENSIONS, ELEMENT_ID_RE, ELEMENT_V1_SNAPSHOT,
+  elementArchetypeSchema, elementNodeSchema, elementSignalSchema,
+  elementBehaviorSchema, elementAssemblySchema, elementAnchorSchema,
+  elementPortSchema, elementClearanceSchema, elementProcessLayerSchema,
+  elementSchema, validateElement, couplingAngleDeg, reciprocateOffsetM,
+  normalizedInRange, assemblyLengthM,
+} from './element.js';
+export type {
+  ElementArchetype, Vec3, ElementNode, ElementSignal, ElementBehavior,
+  ElementAssembly, ElementProcessLayer, ElementDef, ElementGateOptions,
+  ElementEvalResult,
+} from './element.js';
+export { ARCHETYPE_ELEMENTS } from './element-fixtures.js';

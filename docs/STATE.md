@@ -269,11 +269,12 @@
 
 ## 1. Vị trí hiện tại
 
-- Milestone: **M0–M6 đã ký 7/7** (docs/STATE.md/§8; M6 ký đóng 2026-12-26 01:23 +07 với waiver Electron docs/open-questions.md/OQ-690 + gap ghi rõ, docs/acceptance/M6.md). **M7/M8 onboarding + audit xong 2027-01-01, chưa build phase nào, không cổng G7/G8 nào đã ký** (docs/STATE.md/§104).
-- Vừa xong: P6.7.7 popstate dirty guard đóng OQ-713, mở OQ-714 (docs/STATE.md/§103), merge PR #233 vào `develop` `5caa35d3`; onboarding/audit M7/M8 trên nhánh `chore/onboarding-m7-m8` (PR #234, plans/checklist/gates 19/19/6, baseline hash 3/3, docs/STATE.md/§104) chờ merge sau khi CI exact head xanh + verifier độc lập PASS.
-- Tiếp theo: merge PR #234, xử lý REQ chặn (đặc biệt REQ-ONBOARDING-07 đổi tên file docs/open-questions.md/OQ-715 trước P7.0), rồi mới khởi động **P7.0** nhánh `m7/p7.0-contract-registry` khi chủ sản phẩm gật đầu riêng (docs/STATE.md/§104, docs/PROMPTS.md/§9); spec hiện hành M7 v1.5 / M8 v1.3 (docs/STATE.md/§104).
-- Nhánh: `chore/onboarding-m7-m8` (từ develop `5caa35d3`, PR #234)
-- Cập nhật lần cuối: 2027-01-02 bởi AI (gói sửa PR #234; lịch sử chi tiết ở các mục §10 trở đi, §103–§104 và docs/OWNER-INBOX.md/§8)
+- Milestone: **M0–M6 đã ký 7/7** (docs/STATE.md/§8; M6 ký đóng 2026-12-26 01:23 +07 với waiver Electron docs/open-questions.md/OQ-690 + gap ghi rõ, docs/acceptance/M6.md). **M7/M8 đang build, chưa cổng G7/G8 nào đã ký** (docs/STATE.md/§104–§105).
+- Vừa xong: onboarding/audit M7/M8 merge PR #234 vào `develop` `34971356`; runbook kiểm lại tutorial/Help merge PR #235 (`docs/plans/tutorial-recheck-runbook.md`, trạng thái CHƯA CHẠY, chờ brief đóng kit); **P7.0 signal-contract v1 + role registry r1.0 merge PR #236** (merge commit `60d29b10`, docs/STATE.md/§105, chưa ký cổng G7.0); OWNER-INBOX stale merge PR #239, `develop` hiện `0bd40bd2`.
+- Đang mở: PR #237 a0 P8.0a ghim baseline/bench/training replay fixture (head `8794ab67`, chờ CI + verifier, primitives a1–a5 chờ brief sau P7.0 merge).
+- Tiếp theo: merge PR #237 sau CI + verifier PASS, rồi P7.1/P8.0a primitives theo ROADMAP; kit training phải đóng lại + Windows thật trước phát học viên diện rộng (`windowsVerified: false` là trạng thái lịch sử của kit cũ).
+- Nhánh: `develop` `0bd40bd2` là base hiện hành; branch phase đang mở `m8/p8.0a-primitives`.
+- Cập nhật lần cuối: 2027-01-02 bởi AI (sửa conflict PR #238 sau merge PR #236/#239; lịch sử chi tiết ở các mục §10 trở đi, §103–§105 và docs/OWNER-INBOX.md/§8)
 
 ## 2. Tiến độ prompt
 
@@ -10591,7 +10592,7 @@ thêm vào router-core.test.ts: đỏ 2/27 trên code cũ (stash phần sửa),
 xanh 27/27 sau sửa. OQ-714 giữ nguyên hai giới hạn đã ghi, không
 giới hạn thứ ba. Chờ gate delta vòng 2 + CI/PR/merge.
 
-## 104. M7/M8 — onboarding + audit (2027-01-01, nhánh chore/onboarding-m7-m8, chưa build phase nào)
+## 104. M7/M8 — onboarding + audit (2027-01-01, nhánh chore/onboarding-m7-m8, đã merge PR #234; M7/M8 đang build, P7.0 đã merge PR #236)
 
 Phiên onboarding theo docs/HANDOFF-VCS-M7-M8.md/§3: chỉ đọc/audit/đồng bộ kit, không code sản phẩm, không nhánh phase, không sửa spec/plan/checklist. Báo cáo đầy đủ: docs/reports/onboarding-report.md; audit: docs/reports/onboarding-audit.md.
 
@@ -10602,7 +10603,7 @@ Phiên onboarding theo docs/HANDOFF-VCS-M7-M8.md/§3: chỉ đọc/audit/đồng
 - **Baseline hash (ĐÃ CHẠY, khớp docs/acceptance/m6-baseline-hashes.md 3/3):** hello-tags `21096ab25e36d6e3a31850ceccea482a3f58fffedcd67da625eb2cff7e8b1d53`; motor-interlock `1159733578d5d9e0ce12397b7a8a6354fea36a9999a77ef4b86f08124b825537`; crusher-sequence `99d5b5d53241eb4162450366f4b58ffcb706708e8d97c6b980b9bb1b0414e375` (lệnh `vcs run examples/<dự-án> --until 5s --hash`, exit 0 cả ba).
 - **Môi trường:** VM Ubuntu 24.04.5 LTS x86_64, Node v24.22.1, pnpm 10.15.0 qua npx; Blender 4.5.14 LTS headless có trên VM (`~/.cache/blender-4.5`, không trên PATH); VM không GPU, GPU laptop NOT RUN (REQ-ONBOARDING-03); VM không rig TIA/PLCSIM, rig thật chờ REQ-ONBOARDING-01.
 - **Đồng bộ kit:** AGENTS.md/§14 bất biến M7/M8; docs/ROADMAP.md bảng 12 bước; docs/PROMPTS.md/§9 prompt từng phase; docs/OWNER-INBOX.md/§8 REQ-ONBOARDING-01…08 (rig, Blender host, laptop FPS, header list, giấy phép CAD, người duyệt, đổi tên file, catalog/delta); docs/open-questions.md/OQ-715, OQ-716.
-- **Tiếp theo:** anh Tiến đọc báo cáo, xử lý REQ chặn (đặc biệt REQ-ONBOARDING-07 đổi tên file trước P7.0), rồi mới khởi động P7.0 nhánh `m7/p7.0-contract-registry` theo docs/PROMPTS.md/§9. Phiên onboarding dừng ở PR, không merge.
+- **Tiếp theo (cập nhật 2027-01-02):** onboarding/audit đã merge PR #234 vào `develop` `34971356`; P7.0 đã merge PR #236 (merge commit `60d29b10`, §105, chưa ký G7.0), OWNER-INBOX stale merge PR #239 (`develop` `0bd40bd2`); a0 P8.0a đang mở PR #237 (head `8794ab67`), chờ CI exact head + verifier độc lập; chưa cổng G7/G8 nào đã ký.
 
 ## 105. P7.0-BUILD signal-contract v1 + role registry r1.0 (2027-01-01, Charmy_04, nhánh m7/p7.0-contract-registry)
 
@@ -10618,3 +10619,16 @@ LOTO/checklist để P7.5), fixture synthetic 5 bộ, diagnostics
 `SIG-E001…E015`/`SIG-W002`. Chi tiết: `docs/plans/P7.0-BUILD.md`,
 `docs/signal-contract.md`. Chưa ký cổng G7.0; verifier độc lập
 Charmy_11 + CI exact head/Windows dispatch trước merge, Charmy_03 merge.
+
+## 106. P7.1-BUILD element v1 @vcs/schemas — slice schema/validator (2027-01-02, Charmy_04, nhánh m7/p7.1-element-v1)
+
+PR #236 merge `60d29b10`; base `develop` `0bd40bd2`. Anh Tiến chốt A
+P7.1: element v1 trong `@vcs/schemas`, chưa `@vcs/library`, K1–K4.
+Slice này: element schema v1 strict + validator thuần + behavior
+thuần tính tay + fixture draft 20 bản ghi phủ 15 hàng archetype
+§8/10 archetype + diagnostics `LIB-E001…E010` + snapshot đóng băng.
+Chi tiết: `docs/plans/P7.1-BUILD.md`. CHƯA CHẠY: pipeline Blender/
+GLB thật (môi trường phiên không có Blender 4.5.14), golden/duyệt
+K1 (lifecycle giữ draft), pack archetype, runtime instance/mirror
+web, crusher-library, FPS GPU thật NOT RUN chờ waiver/số đo owner.
+Verifier Charmy_11, Charmy_03 merge; chưa ký G7.0.

@@ -94,7 +94,7 @@ export const HELP_CONTENT_EN: HelpContent = {
     "limits": [
       "The webapp does not serve tutorial Markdown/PDF directly: this Help topic is the map plus the path to the kit/repo material and works offline; chapter deep links are anchors inside the kit PDF/Markdown.",
       "Exercise data is synthetic/sample data, not customer data or vendor manuals; the internal simulation is not a real PLC and training/practice is not FAT evidence or an official certificate — evidence limits are stated in place per chapter (self-confirming witness, lite signing without PKI, read-only twin).",
-      "Vietnamese is the reference tutorial language; the English tutorial is translated after the Vietnamese text stabilizes through gate G6.9."
+      "Vietnamese is the reference tutorial language; the English tutorial is not translated yet and awaits a separate brief (G6.9/M6 signed)."
     ]
   },
   "projects": {

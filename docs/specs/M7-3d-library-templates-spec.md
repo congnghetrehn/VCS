@@ -47,7 +47,7 @@ Quy ước như các spec trước: spec thắng kiến thức sẵn có của A
 - [20. Quyết định còn mở trước từng phase](#20-quyết-định-còn-mở-trước-từng-phase)
 - [21. Việc của chủ sản phẩm (song song)](#21-việc-của-chủ-sản-phẩm-song-song)
 - [Phụ lục A — Role registry r1](#phụ-lục-a--role-registry-r1)
-- [Phụ lục B — Sửa đổi bắt buộc cho P7.0.md trước khi giao agent](#phụ-lục-b--sửa-đổi-bắt-buộc-cho-p70md-trước-khi-giao-agent)
+- [Phụ lục B — Sửa đổi bắt buộc cho P7.0.md trước khi giao agent](#phụ-lục-b--sửa-đổi-bắt-buộc-cho-p70md-trước-khi-giao-agent-đã-áp-rev2-2026-12-28-rev3-2026-12-29)
 - [Phụ lục C — Truy vết nguồn quyết định](#phụ-lục-c--truy-vết-nguồn-quyết-định)
 - [Phụ lục D — Archetype × loại dự án](#phụ-lục-d--archetype--loại-dự-án-mục-tiêu-d10)
 
