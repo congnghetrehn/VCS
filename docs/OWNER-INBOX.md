@@ -20,11 +20,11 @@
   - [D-014 · Tab Security sửa policy/mode qua UI hay read-only? (OQ-416 điểm 13) — ✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07](#d-014--tab-security-sửa-policymode-qua-ui-hay-read-only-oq-416-điểm-13---đã-quyết-a-2026-12-17-1110-07)
   - [D-015 · Cam kết spec `--compile` / `--include sources` của tia-export (OQ-453) — ✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07](#d-015--cam-kết-spec---compile----include-sources-của-tia-export-oq-453---đã-quyết-a-2026-12-17-1110-07)
   - [D-016 · Token vai trò + truy cập LAN cho witness/trainee (M6) · Chặn: P6.0.2 · Hạn mong muốn: trước P6.0.2 — ✅ ĐÃ QUYẾT A 2026-12-19 11:49 +07 (Q3 trong A hết Q1–Q3 P6.0.2)](#d-016--token-vai-trò--truy-cập-lan-cho-witnesstrainee-m6--chặn-p602--hạn-mong-muốn-trước-p602---đã-quyết-a-2026-12-19-1149-07-q3-trong-a-hết-q1q3-p602)
-  - [D-017 · Môi trường PDF: Chromium/Playwright trên máy chạy FAT (M6) · Chặn: P6.3.9 · Hạn mong muốn: trước P6.3.9 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-021)](#d-017--môi-trường-pdf-chromiumplaywright-trên-máy-chạy-fat-m6--chặn-p639--hạn-mong-muốn-trước-p639---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-021)
-  - [D-018 · Chính sách punch/deviation/waiver + chữ ký FAT (M6) · Chặn: P6.3.7 · Hạn mong muốn: trước P6.3.7 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-022)](#d-018--chính-sách-punchdeviationwaiver--chữ-ký-fat-m6--chặn-p637--hạn-mong-muốn-trước-p637---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-022)
+  - [D-017 · Môi trường PDF: Chromium/Playwright trên máy chạy FAT (M6) · Chặn: P6.3.9 · Hạn mong muốn: trước P6.3.9 — ☐ DUYỆT-SAU CÒN MỞ (mặc định tầng B đã dùng, M6 đã ký 2026-12-26; duyệt sau docs/OWNER-INBOX.md/R-021, chưa ghi đã duyệt)](#d-017--môi-trường-pdf-chromiumplaywright-trên-máy-chạy-fat-m6--chặn-p639--hạn-mong-muốn-trước-p639---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-021)
+  - [D-018 · Chính sách punch/deviation/waiver + chữ ký FAT (M6) · Chặn: P6.3.7 · Hạn mong muốn: trước P6.3.7 — ☐ DUYỆT-SAU CÒN MỞ (mặc định tầng B đã dùng, M6 đã ký 2026-12-26; duyệt sau docs/OWNER-INBOX.md/R-022, chưa ghi đã duyệt)](#d-018--chính-sách-punchdeviationwaiver--chữ-ký-fat-m6--chặn-p637--hạn-mong-muốn-trước-p637---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-022)
   - [D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 — ✅ ĐÃ QUYẾT A 2026-12-19 (anh Tiến chốt A hết P6.0.4)](#d-019--logobảng-màuchuẩn-hmi-m6--chặn-p604---đã-quyết-a-2026-12-19-anh-tiến-chốt-a-hết-p604)
   - [D-020 · Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 — ✅ ĐÃ DUYỆT 2026-12-19 (anh Tiến)](#d-020--kiến-trúc-server-m6--fat-first--roadmap-mới--ngoại-lệ-bắt-đầu-m60---đã-duyệt-2026-12-19-anh-tiến)
-  - [D-021 · Tiêu chí chấm điểm huấn luyện + người duyệt mô hình `modelApproved` (M6) · Chặn: P6.4.5 · Hạn mong muốn: trước P6.4.5 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-024)](#d-021--tiêu-chí-chấm-điểm-huấn-luyện--người-duyệt-mô-hình-modelapproved-m6--chặn-p645--hạn-mong-muốn-trước-p645---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-024)
+  - [D-021 · Tiêu chí chấm điểm huấn luyện + người duyệt mô hình `modelApproved` (M6) · Chặn: P6.4.5 · Hạn mong muốn: trước P6.4.5 — ☐ DUYỆT-SAU CÒN MỞ (mặc định tầng B đã dùng, M6 đã ký 2026-12-26; duyệt sau docs/OWNER-INBOX.md/R-024, chưa ghi đã duyệt)](#d-021--tiêu-chí-chấm-điểm-huấn-luyện--người-duyệt-mô-hình-modelapproved-m6--chặn-p645--hạn-mong-muốn-trước-p645---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-024)
 - [2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật](#2-kiểm-thật-t--cần-anh-chạy-trên-môi-trường-thật)
   - [T-001 · Spike S6 — kiểm môi trường Windows · Chặn: P0.1 · Ước tính: 30 phút · Cần: máy Windows của anh — ✅ ĐÃ XONG 2026-11-24 23:02 +07](#t-001--spike-s6--kiểm-môi-trường-windows--chặn-p01--ước-tính-30-phút--cần-máy-windows-của-anh---đã-xong-2026-11-24-2302-07)
   - [T-002 · Spike S2 — PLCSIM Advanced "hello" · Chặn: M5 (P5.4/P5.6) · Ước tính: 1 ngày · Cần: PLCSIM Advanced + giấy phép, nhóm `PlcSimUsers`](#t-002--spike-s2--plcsim-advanced-hello--chặn-m5-p54p56--ước-tính-1-ngày--cần-plcsim-advanced--giấy-phép-nhóm-plcsimusers)
@@ -70,7 +70,7 @@
 Nhãn: **D** QUYẾT ĐỊNH · **T** KIỂM THẬT (PLCSIM/TIA/SCADA/phần cứng) · **X** DỮ LIỆU CẦN CÓ · **S** THAY ĐỔI SPEC/LỚN · **K** KÝ DUYỆT milestone · **R** DUYỆT SAU (tầng B)
 
 ## 0. Tóm tắt (AI cập nhật mỗi lần ghi)
-- Trạng thái 2027-01-01: **M7/M8 onboarding + audit** trên nhánh `chore/onboarding-m7-m8` (spec M7 v1.5 + M8 v1.3, chưa phase nào build, chưa cổng nào ký). Việc cần anh ở docs/OWNER-INBOX.md/§8 (REQ-ONBOARDING-01…08): rig, Blender host, laptop FPS, header list, giấy phép CAD, người duyệt, đổi tên 2 file lệch đường dẫn, catalog audit + delta G7. Báo cáo: docs/reports/onboarding-report.md.
+- Trạng thái 2027-01-02: **M0–M6 đã ký 7/7; M7/M8 đang build, chưa cổng G7/G8 nào đã ký.** Onboarding/audit merge PR #234 vào `develop` `34971356`; PR #236 P7.0 (head `60f83ca9`) + PR #237 a0 P8.0a (head `8794ab67`) đang mở chờ CI + verifier. Việc cần anh ở docs/OWNER-INBOX.md/§8 (REQ-ONBOARDING-01…08): rig, Blender host, laptop FPS, header list, giấy phép CAD, người duyệt, đổi tên 2 file lệch đường dẫn, catalog audit + delta G7.
 - Trạng thái 2026-12-19: **M6 khởi động** (Webapp hoàn thiện FAT-first, docs/specs/M6-webapp-spec.md; roadmap docs/ROADMAP.md). Anh Tiến đã duyệt 2026-12-19: (1) kiến trúc server M6 (workspace nhiều dự án, SQLite RunStore + ArtifactStore, WS v2, roles-lite 4 vai — docs/OWNER-INBOX.md/D-020), (2) FAT-first (3D ở M6.6), (3) đánh số lại roadmap (M7/M8 trống, M9 cooler MVP, M10+ hãng khác), (4) ngoại lệ bắt đầu M6.0. M0–M5 đã ký 6/6 từ trước (M5 ký 2026-12-16) — không ký lại. Mục M6 mới: docs/OWNER-INBOX.md/D-017…D-019 + docs/OWNER-INBOX.md/D-021 đang mở theo mặc định spec tầng B (duyệt sau docs/OWNER-INBOX.md/R-021…R-024); docs/OWNER-INBOX.md/D-016 đã quyết A 2026-12-19 11:49 +07 (Q3, docs/STATE.md/§43), docs/OWNER-INBOX.md/X-009…X-012 dữ liệu song song, docs/OWNER-INBOX.md/T-005 (spike docs/SPIKES.md/S7) + docs/OWNER-INBOX.md/T-006 (spike docs/SPIKES.md/S8). Chuẩn bị sớm: docs/SPIKES.md/S7 + docs/SPIKES.md/S9.
 - Trạng thái 2026-12-18: **6/6 milestone M0–M5 đã ký** (M5 ký 2026-12-16, conformance V21 12/14), `main` ở `a461a0c`; HMI designer hoàn tất Phase 0–4 (PR #138–#143); rà soát 2026-12-17 đưa OQ còn mở 112→18/473; buổi rig 2026-12-18 (K1–K3) đóng thêm docs/open-questions.md/OQ-430, docs/open-questions.md/OQ-452, docs/open-questions.md/OQ-454, docs/open-questions.md/OQ-457 và #21 OV → còn **12/473** (105, 419, 425, 432, 433, 445, 448, 461, 462, 469, 472, 473). Ba việc sửa code sau rig: TONR_TIME 16 byte, mapping String qua bridge, nối CT backend. K4 bench + K5 tablet **CHƯA CHẠY — hoãn sang tuần sau** (anh Tiến 2026-12-18 17:04).
 - Việc còn chờ anh: docs/OWNER-INBOX.md/X-004 (C&E/FAT thật), docs/OWNER-INBOX.md/X-005 (SCADA/S7 thật, gồm docs/OWNER-INBOX.md/T-004 đã gộp), P0.9 cài mkcert + kiểm tablet qua LAN (docs/verify-owner-guide.md/P0.9, K5 hoãn sang tuần sau), K4 bench project thật (hoãn sang tuần sau); retest String bridge + lag SingleStep_CT bằng kit delta (code VM xong 2026-12-21, docs/STATE.md/§58 — anh chốt ngày rig, gộp K4/K5 một buổi). #21 OV đã đóng 2026-12-18 (tràn wrap −32768, CPU RUN, ENO không phản ánh tràn). D-001…D-016 + D-020 đã quyết hết; D-017…D-019 + D-021 (M6) đang mở theo mặc định tầng B; R-001…R-020 đã tick duyệt-sau/chấp nhận hết, R-021…R-024 (M6) chờ duyệt sau (R-008/R-009/R-018/R-019 tick 2026-12-17, R-001…R-007 tick 2026-12-17).
@@ -79,7 +79,7 @@ Nhãn: **D** QUYẾT ĐỊNH · **T** KIỂM THẬT (PLCSIM/TIA/SCADA/phần c�
 
 ---
 
-## 1. QUYẾT ĐỊNH (D) — D-001…D-016, D-020 đã quyết; D-017…D-019, D-021 (M6) đang mở theo mặc định tầng B
+## 1. QUYẾT ĐỊNH (D) — D-001…D-016, D-019, D-020 đã quyết; D-017, D-018, D-021 mặc định tầng B đã dùng, M6 đã ký, duyệt-sau còn mở
 
 ### D-001 · Bật branch protection cho `main` · Chặn: G0 · Hạn mong muốn: trước P0.1 — ✅ ĐÃ QUYẾT 2026-11-24: chọn A
 **Bối cảnh:** Repo hiện chưa có branch protection. `main` chỉ nhận từ `develop` sau khi anh ký milestone; AI chỉ merge vào `develop`.
@@ -278,7 +278,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Hệ quả nếu chọn khác:** B chặn P6.0.2; C mất luồng witness tablet (docs/specs/M6-webapp-spec.md/§9.8) và loop-check tablet.
 **Đã quyết A 2026-12-19 11:49 +07 (Q3):** WS v2 + REST `/api/v1` song song v1/REST cũ một bản; localhost không token = `engineer`; ngoài loopback đường cũ mutating cũng bắt token `engineer`; `VCS_ADMIN_TOKEN` ánh xạ `engineer` deprecated + cảnh báo AUTH-W001 (kế hoạch docs/STATE.md/§43). **Việc đang chờ:** P6.0.2 (AuthLite) làm theo A · **Liên quan:** docs/specs/M6-webapp-spec.md/§3.4, docs/OWNER-INBOX.md/D-007, docs/AUTONOMY.md mục 2.10 (đổi quyền vai trò = tầng C)
 
-### D-017 · Môi trường PDF: Chromium/Playwright trên máy chạy FAT (M6) · Chặn: P6.3.9 · Hạn mong muốn: trước P6.3.9 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-021)
+### D-017 · Môi trường PDF: Chromium/Playwright trên máy chạy FAT (M6) · Chặn: P6.3.9 · Hạn mong muốn: trước P6.3.9 — ☐ DUYỆT-SAU CÒN MỞ (mặc định tầng B đã dùng, M6 đã ký 2026-12-26; duyệt sau docs/OWNER-INBOX.md/R-021, chưa ghi đã duyệt)
 **Bối cảnh:** Báo cáo FAT cần PDF (docs/specs/M6-webapp-spec.md/§9.11). Máy chạy FAT có thể bị chính sách IT cấm cài Chromium/Playwright; spike docs/SPIKES.md/S8 (docs/OWNER-INBOX.md/T-006) kiểm trên máy mục tiêu.
 **Lựa chọn:**
 - [ ] A — **Mặc định spec (đang dùng, tầng B):** PDF bằng Chromium headless qua Playwright **khi có**; không có thì hướng dẫn in từ trình duyệt, nút bấm ghi rõ trạng thái; HTML tự chứa + XLSX vẫn sinh đầy đủ.
@@ -288,7 +288,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Hệ quả nếu chọn khác:** B cần anh gỡ chính sách IT trước P6.3.9; C giảm tiện ích bàn giao.
 **Việc đang chờ:** P6.3.9 làm theo A; kết quả docs/OWNER-INBOX.md/T-006 có thể đổi mặc định · **Liên quan:** docs/specs/M6-webapp-spec.md/§9.11, §20; docs/SPIKES.md/S8
 
-### D-018 · Chính sách punch/deviation/waiver + chữ ký FAT (M6) · Chặn: P6.3.7 · Hạn mong muốn: trước P6.3.7 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-022)
+### D-018 · Chính sách punch/deviation/waiver + chữ ký FAT (M6) · Chặn: P6.3.7 · Hạn mong muốn: trước P6.3.7 — ☐ DUYỆT-SAU CÒN MỞ (mặc định tầng B đã dùng, M6 đã ký 2026-12-26; duyệt sau docs/OWNER-INBOX.md/R-022, chưa ghi đã duyệt)
 **Bối cảnh:** Phiên FAT cần quy tắc phân loại punch, ai được waive/deviation, ai ký (docs/specs/M6-webapp-spec.md/§9.8, §9.10). Chính sách công ty/khách hàng có thể khác mặc định spec.
 **Lựa chọn:**
 - [ ] A — **Mặc định spec (đang dùng, tầng B):** punch severity A/B/C (cấu hình được), bước Fail bắt buộc tạo punch; không Hoàn tất khi còn bước bắt buộc `notrun`/`fail` chưa có punch; không Ký khi còn punch A mở trừ **waiver** có lý do + vai trò; kết quả `auto` không sửa tay — khác đi phải tạo **deviation** (ghi chú + người duyệt) hiện trong báo cáo; chữ ký "lite" (tên/vai trò/công ty/thời điểm) + khung ký tay trên báo cáo in, không có giá trị chữ ký số theo luật.
@@ -318,7 +318,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Hệ quả:** P6.0.1 (audit UI/parity) là prompt tiếp theo sau pha hợp nhất docs; đổi kiến trúc/bất biến FAT/quyền vai trò/định dạng gói từ nay là tầng C (docs/AUTONOMY.md mục 2.10).
 **Liên quan:** docs/specs/M6-webapp-spec.md/§2, §3, §18, §20; docs/AMENDMENTS.md/F; docs/acceptance/docs-merge-m6.md
 
-### D-021 · Tiêu chí chấm điểm huấn luyện + người duyệt mô hình `modelApproved` (M6) · Chặn: P6.4.5 · Hạn mong muốn: trước P6.4.5 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-024)
+### D-021 · Tiêu chí chấm điểm huấn luyện + người duyệt mô hình `modelApproved` (M6) · Chặn: P6.4.5 · Hạn mong muốn: trước P6.4.5 — ☐ DUYỆT-SAU CÒN MỞ (mặc định tầng B đã dùng, M6 đã ký 2026-12-26; duyệt sau docs/OWNER-INBOX.md/R-024, chưa ghi đã duyệt)
 **Bối cảnh:** Huấn luyện (L3) chấm điểm theo rule và chỉ công bằng khi mô hình quá trình đã được duyệt (docs/specs/M6-webapp-spec.md/§10.5); spec chưa chốt ai là người duyệt mô hình và ngưỡng đạt.
 **Lựa chọn:**
 - [ ] A — **Mặc định spec (đang dùng, tầng B):** scoring rule có `weight`/`critical`, tính theo **sim time**; cờ `modelApproved` ở pack/dự án do `engineer` (kỹ sư quá trình) đặt, ghi audit log; chưa duyệt thì banner "Chưa được phê duyệt cho huấn luyện" và điểm chỉ tham khảo; vi phạm rule `critical` ghi rõ trong debrief.
@@ -346,7 +346,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 - `pnpm test` lần 2 (sau fix): **439/439** — xong, anh ký M0 ngay sau đó (docs/STATE.md/§8).
 - **Còn thiếu (ghi rõ, không chặn):** e2e mẫu trên máy Windows thật chưa chạy (CI e2e chỉ chạy ubuntu); trạng thái .NET SDK + Playwright trên máy anh chưa được báo cáo. Hai mục này gộp vào mục gate Windows cho M1 ở `docs/verify-owner-guide.md` §4 khi nào anh chạy.
 
-### T-002 · Spike S2 — PLCSIM Advanced "hello" · Chặn: M5 (P5.4/P5.6) · Ước tính: 1 ngày · Cần: PLCSIM Advanced + giấy phép, nhóm `PlcSimUsers`
+### T-002 · Spike S2 — PLCSIM Advanced "hello" · Chặn: M5 (P5.4/P5.6) — ✅ ĐÃ XONG (rig/conformance chạy 2026-12-15/16, M5 đã ký; xem docs/OWNER-INBOX.md/X-006, docs/OWNER-INBOX.md/X-008)
 
 **✅ ĐÃ XONG 2026-12-11** — T-002 ĐÃ ĐÓNG (E8 chốt local, E9 N/A cách (a); quyết định owner 13:59 +07).
 **✅ ĐÃ XONG 2026-12-01 — đo đủ E1–E7 trên máy Windows thật (log `user-chat/t-002.md`):**
