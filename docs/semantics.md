@@ -1284,3 +1284,58 @@ OUT, không deadband, không chế độ/cấu hình hãng, không tuning trong
 TIA, layout DB không khớp hãng. Draft experiment đo máy thật ở
 `experiments/draft-pid-compact/README.md` — chưa vào ma trận
 conformance `docs/compat-matrix.md`.
+
+## 26. Signal contract v1 + role registry r1.0 (spec M7 §5 + Phụ lục A, P7.0)
+
+Nguồn duy nhất: `@vcs/schemas` (`packages/schemas/src/signal-contract.ts`,
+fixture synthetic `signal-fixtures.ts`); tóm tắt vận hành ở
+`docs/signal-contract.md`, quyết định ở ADR-0017. Mục này ghi ngữ nghĩa
+đã merge PR #236 vào `develop`; **chưa ký cổng G7.0**.
+
+**VERIFIED (registry + ánh xạ M2).** `ROLE_REGISTRY_R1`
+(`registryVersion: 1.0.0`, tách khỏi `schemaVersion`) là nguồn duy nhất
+cho slot/role; role ID namespaced (ví dụ `motor.runFeedback`), healthy
+role riêng, namespace đa loại dự án dành sẵn chưa có ID. Thêm role tăng
+minor chỉ ở registry core; đổi nghĩa ID đã phát hành bị cấm (ID mới +
+deprecated/replacedBy, `SIG-E015`). Plant giữ `RoleDef` M2, không đổi
+tên trong `equipment.yaml`; `MODEL_ROLE_MAP`/`semanticRoleFor(model,
+localRole)` ánh xạ sang role chuẩn, model tổng quát
+(`analog_sensor.raw`, `switch_di.di`) → `unclassified`, không đoán.
+`valve.fault` là fault-positive trên code hiện hành (`faultNC` mặc định
+false) → `valve.faultActive`.
+
+**VERIFIED (contract đóng băng + extension).** Contract v1 strict,
+`schemaVersion: 1`, đóng băng cứng: thêm trường phải tăng version +
+migration (`migrateSignalContract`). Extension `mustUnderstand: false`
+chưa biết được bỏ qua có ghi nhận; `mustUnderstand: true` chưa biết →
+`SIG-E013`, không bỏ qua im lặng. Không `invert` ở contract/binding —
+polarity giữ tham số model M2.
+
+**VERIFIED (scaling converter, không clamp).** Analog khai engineering
+{type, unit, range} + conversion identity|linear tường minh +
+provenance bắt buộc. Converter thuần `decodeSignal`/`encodeSignal`
+không clamp/extrapolate phía tiêu thụ; rounding `Math.round` trùng
+adapter M2 trong dải. Raw over-range → `SIG-E009`; identity lệch range
+(AF01-like) → `SIG-E008`, không gắn số sai thang. Golden khóa:
+raw 0/13824/27648 → 0/5/10 bar.
+
+**VERIFIED (quality/source/state).** Quality `good|bad|uncertain`,
+`forced` là cờ riêng trong `SignalObservation`. Một primary writer
+theo direction; scene chỉ seed; generator/injector cần capability
+tường minh (`validateSignalSources`). State
+`unknown|stopped|starting|running|stopping|fault` qua
+`resolveSignalState`: fault usable → `fault`; required
+thiếu/bad/uncertain/forced-không-cho-phép → `unknown`; không rule khớp
+→ `unknown`, không đoán trạng thái. `MODEL_STATE_MAP` ánh xạ state nội
+bộ M2.
+
+**VERIFIED (element assembly + diagnostics).** Element assembly P7.0
+chỉ identity/machineClass/behavior/mapping + part/sub-slot;
+nameplate/LOTO/checklist thuộc P7.5 và bị strict từ chối ở v1 này.
+Diagnostics `SIG-E001…E015`, `SIG-W002` đăng ký trong
+`docs/diagnostics.md` sinh từ catalog, không sửa tay.
+
+**UNVERIFIED (chưa tới phase).** Element v1 đầy đủ đóng băng cuối
+P7.1; arbiter runtime thuộc M8; bề mặt UI element/template và Help
+16 mã SIG thuộc docs P7.1/P7.2. Chưa có bằng chứng rig/dữ liệu thật
+cho contract này — fixture hiện tại là synthetic có nhãn (5 bộ).
