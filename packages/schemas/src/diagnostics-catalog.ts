@@ -2116,6 +2116,20 @@ export const SIG_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'SIG-W002': { severity: 'warning', title: 'State suy luận unknown (thiếu/không usable/không rule khớp)', hint: 'Kiểm binding/quality/forced; unknown không phải stopped.' },
 });
 
+/** Mã P7.1 element/gate thư viện (M7 §6, §16). */
+export const LIB_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'LIB-E001': { severity: 'error', title: 'Element vi phạm schema v1 strict / id lệch family', hint: 'Sửa theo element schema v1; trường lạ bị từ chối, thêm trường phải tăng schemaVersion + migration.' },
+  'LIB-E002': { severity: 'error', title: 'Role element không có trong registry r1 / deprecated / khai trùng', hint: 'Dùng role registry r1; role mới qua PR registry minor (D2).' },
+  'LIB-E003': { severity: 'error', title: 'Node động thiếu pivot/axis/baseRotation, axis không đơn vị, pivot lệch > 1 mm', hint: 'Pivot tại tâm khớp, axis đơn vị, baseRotationDeg = 0; build lại GLB nếu pivot lệch.' },
+  'LIB-E004': { severity: 'error', title: 'Coupling ratio sai / trỏ node lạ / chuỗi vòng', hint: 'Ratio khác 0, |ratio| ≤ 100, coupling là cây về node gốc.' },
+  'LIB-E005': { severity: 'error', title: 'Assembly T2 sai cấu trúc modules', hint: 'Đúng một start, một end, ≥1 repeat, ≤1 fit; chiều dài là tham số instance.' },
+  'LIB-E006': { severity: 'error', title: 'Anchor/port trùng id, direction không đơn vị, clearance sai', hint: 'Id duy nhất, direction đơn vị, clearance chỉ tham chiếu anchor/port đã khai.' },
+  'LIB-E007': { severity: 'error', title: 'GLB vượt ngân sách K4 / extension lạ / số đo thật lệch khai báo', hint: 'Trần 20k tam giác (crusher/mill 40k), ≤2 MB/GLB; pipeline ghi số đo thật.' },
+  'LIB-E008': { severity: 'error', title: 'Behavior/processLayer không hợp lệ hoặc đầu vào ngoài dải bị cô lập', hint: 'Behavior chỉ đọc role đã khai; ngoài dải không clamp; R3 cần displayScale + label.' },
+  'LIB-E009': { severity: 'error', title: 'Provenance thiếu build-meta / standard chưa duyệt golden owner', hint: 'Khai build-meta pipeline; standard chỉ sau biên bản duyệt K1.' },
+  'LIB-E010': { severity: 'error', title: 'Chuỗi giống tag dự án trong element', hint: 'Element chỉ chứa role; tag thuộc binding instance.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

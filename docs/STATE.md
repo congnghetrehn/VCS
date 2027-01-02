@@ -10618,3 +10618,16 @@ LOTO/checklist để P7.5), fixture synthetic 5 bộ, diagnostics
 `SIG-E001…E015`/`SIG-W002`. Chi tiết: `docs/plans/P7.0-BUILD.md`,
 `docs/signal-contract.md`. Chưa ký cổng G7.0; verifier độc lập
 Charmy_11 + CI exact head/Windows dispatch trước merge, Charmy_03 merge.
+
+## 106. P7.1-BUILD element v1 @vcs/schemas — slice schema/validator (2027-01-02, Charmy_04, nhánh m7/p7.1-element-v1)
+
+PR #236 merge `60d29b10`; base `develop` `0bd40bd2`. Anh Tiến chốt A
+P7.1: element v1 trong `@vcs/schemas`, chưa `@vcs/library`, K1–K4.
+Slice này: element schema v1 strict + validator thuần + behavior
+thuần tính tay + fixture draft 20 bản ghi phủ 15 hàng archetype
+§8/10 archetype + diagnostics `LIB-E001…E010` + snapshot đóng băng.
+Chi tiết: `docs/plans/P7.1-BUILD.md`. CHƯA CHẠY: pipeline Blender/
+GLB thật (môi trường phiên không có Blender 4.5.14), golden/duyệt
+K1 (lifecycle giữ draft), pack archetype, runtime instance/mirror
+web, crusher-library, FPS GPU thật NOT RUN chờ waiver/số đo owner.
+Verifier Charmy_11, Charmy_03 merge; chưa ký G7.0.
