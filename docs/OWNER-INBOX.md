@@ -53,6 +53,15 @@
 - [5. KÝ DUYỆT MILESTONE (K)](#5-ký-duyệt-milestone-k)
 - [6. DUYỆT SAU (R) — AI đã chọn mặc định, anh có quyền veto](#6-duyệt-sau-r--ai-đã-chọn-mặc-định-anh-có-quyền-veto)
 - [7. Lịch sử (đã xử lý)](#7-lịch-sử-đã-xử-lý)
+- [8. REQ M7/M8 — onboarding 2027-01-01 (chờ anh)](#8-req-m7m8--onboarding-2027-01-01-chờ-anh)
+  - [[REQ-ONBOARDING-01] PHẦN CỨNG — Rig TIA V21 + PLCSIM Advanced V8.0 Upd1](#req-onboarding-01-phần-cứng--rig-tia-v21--plcsim-advanced-v80-upd1)
+  - [[REQ-ONBOARDING-02] PHẦN CỨNG — Blender host 4.5.14 LTS](#req-onboarding-02-phần-cứng--blender-host-4514-lts)
+  - [[REQ-ONBOARDING-03] PHẦN CỨNG — Laptop GPU tích hợp đo FPS](#req-onboarding-03-phần-cứng--laptop-gpu-tích-hợp-đo-fps)
+  - [[REQ-ONBOARDING-04] DỮ LIỆU — Header-only list thật](#req-onboarding-04-dữ-liệu--header-only-list-thật)
+  - [[REQ-ONBOARDING-05] DUYỆT — Bảng giấy phép CAD](#req-onboarding-05-duyệt--bảng-giấy-phép-cad)
+  - [[REQ-ONBOARDING-06] QUYẾT ĐỊNH — Người duyệt theo họ thiết bị](#req-onboarding-06-quyết-định--người-duyệt-theo-họ-thiết-bị)
+  - [[REQ-ONBOARDING-07] QUYẾT ĐỊNH — Đổi tên 2 file lệch đường dẫn (docs/open-questions.md/OQ-715)](#req-onboarding-07-quyết-định--đổi-tên-2-file-lệch-đường-dẫn-docsopen-questionsmdoq-715)
+  - [[REQ-ONBOARDING-08] DỮ LIỆU — Catalog audit + delta G7 (docs/open-questions.md/OQ-716)](#req-onboarding-08-dữ-liệu--catalog-audit--delta-g7-docsopen-questionsmdoq-716)
 
 > **Chủ sản phẩm chỉ cần đọc file này.** AI ghi vào đây mọi thứ cần anh: quyết định, kiểm thử thật, dữ liệu, thay đổi lớn, ký duyệt. Mỗi mục tự đủ ngữ cảnh để xử lý trong < 2 phút.
 > **Cách trả lời:** đánh dấu `[x]` vào lựa chọn (hoặc dán kết quả theo hướng dẫn) rồi commit, hoặc trả lời trong chat với ID mục (ví dụ "docs/OWNER-INBOX.md/D-003: chọn B"). AI sẽ cập nhật trạng thái, ghi vào ADR/OQ nếu cần và gỡ chặn.
@@ -61,6 +70,7 @@
 Nhãn: **D** QUYẾT ĐỊNH · **T** KIỂM THẬT (PLCSIM/TIA/SCADA/phần cứng) · **X** DỮ LIỆU CẦN CÓ · **S** THAY ĐỔI SPEC/LỚN · **K** KÝ DUYỆT milestone · **R** DUYỆT SAU (tầng B)
 
 ## 0. Tóm tắt (AI cập nhật mỗi lần ghi)
+- Trạng thái 2027-01-01: **M7/M8 onboarding + audit** trên nhánh `chore/onboarding-m7-m8` (spec M7 v1.5 + M8 v1.3, chưa phase nào build, chưa cổng nào ký). Việc cần anh ở docs/OWNER-INBOX.md/§8 (REQ-ONBOARDING-01…08): rig, Blender host, laptop FPS, header list, giấy phép CAD, người duyệt, đổi tên 2 file lệch đường dẫn, catalog audit + delta G7. Báo cáo: docs/reports/onboarding-report.md.
 - Trạng thái 2026-12-19: **M6 khởi động** (Webapp hoàn thiện FAT-first, docs/specs/M6-webapp-spec.md; roadmap docs/ROADMAP.md). Anh Tiến đã duyệt 2026-12-19: (1) kiến trúc server M6 (workspace nhiều dự án, SQLite RunStore + ArtifactStore, WS v2, roles-lite 4 vai — docs/OWNER-INBOX.md/D-020), (2) FAT-first (3D ở M6.6), (3) đánh số lại roadmap (M7/M8 trống, M9 cooler MVP, M10+ hãng khác), (4) ngoại lệ bắt đầu M6.0. M0–M5 đã ký 6/6 từ trước (M5 ký 2026-12-16) — không ký lại. Mục M6 mới: docs/OWNER-INBOX.md/D-017…D-019 + docs/OWNER-INBOX.md/D-021 đang mở theo mặc định spec tầng B (duyệt sau docs/OWNER-INBOX.md/R-021…R-024); docs/OWNER-INBOX.md/D-016 đã quyết A 2026-12-19 11:49 +07 (Q3, docs/STATE.md/§43), docs/OWNER-INBOX.md/X-009…X-012 dữ liệu song song, docs/OWNER-INBOX.md/T-005 (spike docs/SPIKES.md/S7) + docs/OWNER-INBOX.md/T-006 (spike docs/SPIKES.md/S8). Chuẩn bị sớm: docs/SPIKES.md/S7 + docs/SPIKES.md/S9.
 - Trạng thái 2026-12-18: **6/6 milestone M0–M5 đã ký** (M5 ký 2026-12-16, conformance V21 12/14), `main` ở `a461a0c`; HMI designer hoàn tất Phase 0–4 (PR #138–#143); rà soát 2026-12-17 đưa OQ còn mở 112→18/473; buổi rig 2026-12-18 (K1–K3) đóng thêm docs/open-questions.md/OQ-430, docs/open-questions.md/OQ-452, docs/open-questions.md/OQ-454, docs/open-questions.md/OQ-457 và #21 OV → còn **12/473** (105, 419, 425, 432, 433, 445, 448, 461, 462, 469, 472, 473). Ba việc sửa code sau rig: TONR_TIME 16 byte, mapping String qua bridge, nối CT backend. K4 bench + K5 tablet **CHƯA CHẠY — hoãn sang tuần sau** (anh Tiến 2026-12-18 17:04).
 - Việc còn chờ anh: docs/OWNER-INBOX.md/X-004 (C&E/FAT thật), docs/OWNER-INBOX.md/X-005 (SCADA/S7 thật, gồm docs/OWNER-INBOX.md/T-004 đã gộp), P0.9 cài mkcert + kiểm tablet qua LAN (docs/verify-owner-guide.md/P0.9, K5 hoãn sang tuần sau), K4 bench project thật (hoãn sang tuần sau); retest String bridge + lag SingleStep_CT bằng kit delta (code VM xong 2026-12-21, docs/STATE.md/§58 — anh chốt ngày rig, gộp K4/K5 một buổi). #21 OV đã đóng 2026-12-18 (tràn wrap −32768, CPU RUN, ENO không phản ánh tràn). D-001…D-016 + D-020 đã quyết hết; D-017…D-019 + D-021 (M6) đang mở theo mặc định tầng B; R-001…R-020 đã tick duyệt-sau/chấp nhận hết, R-021…R-024 (M6) chờ duyệt sau (R-008/R-009/R-018/R-019 tick 2026-12-17, R-001…R-007 tick 2026-12-17).
@@ -630,3 +640,48 @@ Lịch sử xử lý từng mục nằm ở docs/STATE.md/§4 (nhật ký quyế
 | D-011 | docs/OWNER-INBOX.md/D-021 | Chấm điểm huấn luyện + `modelApproved` |
 | X-009…X-012 | giữ nguyên | Dữ liệu M6 (FAT mẫu, historian, 3D, SCADA tags) |
 | T-005/T-006 | giữ nguyên | Spike docs/SPIKES.md/S7 (3D), docs/SPIKES.md/S8 (PDF) |
+
+## 8. REQ M7/M8 — onboarding 2027-01-01 (chờ anh)
+
+Mỗi REQ ghi rõ chặn phase nào; phase chưa tới lượt thì chưa chặn việc hiện tại. Trả lời bằng mã REQ trong chat hoặc đánh dấu lựa chọn tại đây.
+
+### [REQ-ONBOARDING-01] PHẦN CỨNG — Rig TIA V21 + PLCSIM Advanced V8.0 Upd1
+Cần gì: xác nhận rig sẵn sàng cho spike D8 (máy, version/build, instance) hoặc chuẩn bị waiver.
+Vì sao: đo ma trận controller mode (freeze/rewind/load scene/replay) trên PLCSIM thật.
+Chặn: P8.0c, cổng G8.0a. Không chặn P7.0/P8.0a/P8.0b. Nếu không có: P8.0c NOT RUN + đề nghị waiver.
+
+### [REQ-ONBOARDING-02] PHẦN CỨNG — Blender host 4.5.14 LTS
+Cần gì: máy build có Blender 4.5.14 LTS (Linux) để rebuild element tái lập, hoặc xác nhận chưa có.
+Vì sao: pipeline element phía thư viện ghim đúng bản Blender; rebuild là bằng chứng gate.
+Chặn: P7.1 (dòng rebuild/G-05), cổng G7.0. Nếu không có: rebuild NOT RUN có lý do.
+
+### [REQ-ONBOARDING-03] PHẦN CỨNG — Laptop GPU tích hợp đo FPS
+Cần gì: laptop GPU tích hợp đích để đo FPS scene crusher-library và ×5, hoặc chuẩn bị waiver.
+Vì sao: ngân sách hiệu năng G7.0 bắt buộc phần cứng thật ở giai đoạn khung.
+Chặn: P7.1 (đo FPS), cổng G7.0; sau đó G7.2 (200 consumer). Nếu không có: FPS NOT RUN, không ước lượng.
+
+### [REQ-ONBOARDING-04] DỮ LIỆU — Header-only list thật
+Cần gì: header-only (chỉ tên cột, không giá trị) của consumer/equipment/IO/instrument list thật, ẩn danh.
+Vì sao: importer P7.3 cần profile cột thật; không có thì chỉ chứng minh trên synthetic.
+Chặn: P7.3 (profile thật). Không chặn P7.0–P7.2. Nếu không có: profile thật NOT RUN.
+
+### [REQ-ONBOARDING-05] DUYỆT — Bảng giấy phép CAD
+Cần gì: duyệt bảng giấy phép IfcOpenShell / OpenCascade / FreeCAD trước P7.7.
+Vì sao: cổng G7.3 yêu cầu bảng giấy phép đã duyệt cho pipeline nhập native.
+Chặn: P7.7, cổng G7.3. Không chặn phase trước bước 9.
+
+### [REQ-ONBOARDING-06] QUYẾT ĐỊNH — Người duyệt theo họ thiết bị
+Cần gì: chỉ định người duyệt element/template theo họ thiết bị (mặc định là anh).
+Vì sao: gate element gồm người duyệt; hàng đợi yêu cầu element cần người phụ trách thư viện.
+Chặn: P7.6 / P7.C0 (vận hành duyệt), một phần G7.0 nếu duyệt archetype. Mặc định đề xuất: anh duyệt cho tới khi chỉ định khác.
+
+### [REQ-ONBOARDING-07] QUYẾT ĐỊNH — Đổi tên 2 file lệch đường dẫn (docs/open-questions.md/OQ-715)
+Cần gì: quyết A đổi tên `docs/specs/M8-rehearsal-spec.md.md` → `docs/specs/M8-rehearsal-spec.md` và `docs/contents/` → `docs/content/` (git mv, không đổi nội dung, commit docs riêng trước P7.0), hoặc B giữ tên hiện tại và sửa mọi tham chiếu.
+Vì sao: HANDOFF/spec/plan trỏ dạng kỳ vọng; 6 nhắc spec M8 + 2 nhắc docs/content/ hiện hỏng.
+Chặn: không chặn cứng P7.0 (agent tìm được file thật) nhưng nên quyết trước P7.0 để tham chiếu không hỏng kéo dài. Đề xuất: A.
+
+### [REQ-ONBOARDING-08] DỮ LIỆU — Catalog audit + delta G7 (docs/open-questions.md/OQ-716)
+Cần gì: `references/catalog.json` (và `.kit-audit.json` nếu cần) cho `scripts/audit_project.py`, và file `M7-spec-v1.5-delta-G7-rules.md` nếu còn hiệu lực; hoặc xác nhận bỏ cả hai khỏi kit.
+Vì sao: audit script hiện chạy exit 1 thiếu catalog; delta G7 được HANDOFF nói là quy tắc có hiệu lực nhưng không có trong repo.
+Chặn: không chặn P7.0; chặn dùng audit tự động và hồ sơ cổng G7. Đề xuất: cấp file nếu còn dùng, không thì ghi bỏ khỏi kit.
+Cập nhật 2027-01-02: anh Tiến duyệt gói sửa PR #234 — ba script kit `check_cheats.mjs`/`audit_project.py`/`scaffold_kit.py` đã gỡ khỏi PR (check_cheats trùng canonical `check-cheats.mjs` làm đỏ review:cheats; hai script Python không chạy được thiếu catalog/templates). Khi anh cấp `references/catalog.json` + templates, đưa script lại bằng PR tooling riêng kèm test; delta G7 vẫn chờ file/quyết định như trên.

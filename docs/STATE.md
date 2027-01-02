@@ -257,6 +257,7 @@
 - [101. P6.7.4 UX legacy đợt 2 — PLC/Plant/Comms/Test/HMI + OQ-704/708/709 (2026-12-28, gate độc lập FULL PASS, chờ CI/PR/merge/kit)](#101-p674-ux-legacy-đợt-2--plcplantcommstesthmi--oq-704708709-2026-12-28-gate-độc-lập-full-pass-chờ-ciprmergekit)
 - [102. P6.7.6 dirty guard OQ-712 — không mất nội dung chưa lưu im lặng (2026-12-30, implementer xong local, chờ gate độc lập FULL + PR/merge, chưa đóng kit)](#102-p676-dirty-guard-oq-712--không-mất-nội-dung-chưa-lưu-im-lặng-2026-12-30-implementer-xong-local-chờ-gate-độc-lập-full--prmerge-chưa-đóng-kit)
 - [103. P6.7.7 popstate dirty guard OQ-713 — Back/Forward khi chưa lưu cũng hỏi (2026-12-31, implementer xong local, chờ gate delta thí điểm + PR/merge, chưa đóng kit)](#103-p677-popstate-dirty-guard-oq-713--backforward-khi-chưa-lưu-cũng-hỏi-2026-12-31-implementer-xong-local-chờ-gate-delta-thí-điểm--prmerge-chưa-đóng-kit)
+- [104. M7/M8 — onboarding + audit (2027-01-01, nhánh chore/onboarding-m7-m8, chưa build phase nào)](#104-m7m8--onboarding--audit-2027-01-01-nhánh-choreonboarding-m7-m8-chưa-build-phase-nào)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -268,11 +269,11 @@
 
 ## 1. Vị trí hiện tại
 
-- Milestone: **M6 — Webapp hoàn thiện FAT-first, khởi động 2026-12-19** (docs/specs/M6-webapp-spec.md, docs/ROADMAP.md). **M0–M5 đã ký 6/6** (M5 ký 2026-12-16 với gap ghi rõ, docs/STATE.md/§8; `main` ở `a461a0c` + commit upload `_incoming` `36dbb05` chờ chủ sản phẩm quyết dọn). Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 đã duyệt 2026-12-19 (docs/OWNER-INBOX.md/D-020).
-- Prompt đang làm / vừa xong: pha A hợp nhất docs M6 merge PR #152; pha B hiện trạng M0–M5 + baseline hash merge PR #153; **P6.0.1 audit UI + ma trận parity** merge PR #154 (docs/STATE.md/§42); **P6.0.2 store/jobs/auth/protocol v2** merge PR #155 (develop `29af21d`, docs/STATE.md/§43); **P6.0.3 WorkspaceService + ProjectSession + project API + `vcs serve <workspace>` xong trên nhánh, chờ gate độc lập + PR** (docs/STATE.md/§44). Tiếp theo: **P6.0.4** shell/registry/design system.
-- Skill mới M6 chưa viết, hạn: `docs/skills/SKILL-fat-and-reporting.md` trước P6.3.7, `docs/skills/SKILL-process-modeling.md` trước P6.5.2, `docs/skills/SKILL-3d-twin.md` trước P6.6.1 (docs/specs/M6-webapp-spec.md/§22; ghi ở đây 2026-12-19 vì docs/PROMPTS.md + docs/OWNER-INBOX.md chưa ghi hạn này).
-- Nhánh: `m6/p6.0.3-workspace-session` (từ develop `29af21d`)
-- Cập nhật lần cuối: 2026-12-19 bởi AI (P6.0.3; lịch sử chi tiết ở các mục §10 trở đi và docs/OWNER-INBOX.md/§0)
+- Milestone: **M0–M6 đã ký 7/7** (docs/STATE.md/§8; M6 ký đóng 2026-12-26 01:23 +07 với waiver Electron docs/open-questions.md/OQ-690 + gap ghi rõ, docs/acceptance/M6.md). **M7/M8 onboarding + audit xong 2027-01-01, chưa build phase nào, không cổng G7/G8 nào đã ký** (docs/STATE.md/§104).
+- Vừa xong: P6.7.7 popstate dirty guard đóng OQ-713, mở OQ-714 (docs/STATE.md/§103), merge PR #233 vào `develop` `5caa35d3`; onboarding/audit M7/M8 trên nhánh `chore/onboarding-m7-m8` (PR #234, plans/checklist/gates 19/19/6, baseline hash 3/3, docs/STATE.md/§104) chờ merge sau khi CI exact head xanh + verifier độc lập PASS.
+- Tiếp theo: merge PR #234, xử lý REQ chặn (đặc biệt REQ-ONBOARDING-07 đổi tên file docs/open-questions.md/OQ-715 trước P7.0), rồi mới khởi động **P7.0** nhánh `m7/p7.0-contract-registry` khi chủ sản phẩm gật đầu riêng (docs/STATE.md/§104, docs/PROMPTS.md/§9); spec hiện hành M7 v1.5 / M8 v1.3 (docs/STATE.md/§104).
+- Nhánh: `chore/onboarding-m7-m8` (từ develop `5caa35d3`, PR #234)
+- Cập nhật lần cuối: 2027-01-02 bởi AI (gói sửa PR #234; lịch sử chi tiết ở các mục §10 trở đi, §103–§104 và docs/OWNER-INBOX.md/§8)
 
 ## 2. Tiến độ prompt
 
@@ -10589,3 +10590,16 @@ toàn, không nhảy qua màn cũ). Regression test đúng trình tự probe
 thêm vào router-core.test.ts: đỏ 2/27 trên code cũ (stash phần sửa),
 xanh 27/27 sau sửa. OQ-714 giữ nguyên hai giới hạn đã ghi, không
 giới hạn thứ ba. Chờ gate delta vòng 2 + CI/PR/merge.
+
+## 104. M7/M8 — onboarding + audit (2027-01-01, nhánh chore/onboarding-m7-m8, chưa build phase nào)
+
+Phiên onboarding theo docs/HANDOFF-VCS-M7-M8.md/§3: chỉ đọc/audit/đồng bộ kit, không code sản phẩm, không nhánh phase, không sửa spec/plan/checklist. Báo cáo đầy đủ: docs/reports/onboarding-report.md; audit: docs/reports/onboarding-audit.md.
+
+- **Spec hiện hành:** M7 docs/specs/M7-3d-library-templates-spec.md **v1.5** (2026-12-31); M8 **v1.3** (2026-12-31) nhưng file thật là `docs/specs/M8-rehearsal-spec.md.md` (đuôi kép, lệch đường dẫn kỳ vọng — docs/open-questions.md/OQ-715). Bảng Content thật ở `docs/contents/Content-reference-project-selection.xlsx` thay vì `docs/content/...`. Ưu tiên: spec hiện hành thắng plan, plan thắng checklist; code + test là bằng chứng.
+- **Trạng thái phase:** mọi phase M7/M8 **chưa build** — P7.0–P7.9, P8.0–P8.8, P7.C0/P7.C1 và các phase sau bước 12 đều chưa build (bảng 12 bước docs/ROADMAP.md theo spec M7/§15.1). **Không cổng nào đã ký** (G7.0–G7.4, G8.0a–G8.3, G-C0/G-C1, G7, G8 đều chưa ký); danh sách NOT RUN/waiver của cổng: **rỗng** (chưa cổng nào chạy).
+- **Tồn kho:** plans 19/19, checklist xlsx 19/19, gates 6/6, không trùng basename; `scripts/audit_project.py` chạy exit 1 thiếu `references/catalog.json` (docs/open-questions.md/OQ-716) — cập nhật 2027-01-02: ba script kit `check_cheats.mjs`/`audit_project.py`/`scaffold_kit.py` đã gỡ khỏi PR #234 theo gói sửa được duyệt, chờ catalog/templates để đưa lại bằng PR tooling riêng có test; delta G7 không có trong repo.
+- **Gate baseline develop `5caa35d3` bản sao sạch (ĐÃ CHẠY 2027-01-01):** install frozen exit 0 (49s); build exit 0 (28s); lint exit 0, 0 error/103 warning (326s); typecheck exit 0 (67s); depcheck exit 0, 814 modules/0 vi phạm (25s); unit exit 1, 7584 passed/1 failed/2 skipped — file đỏ duy nhất `apps/server/src/baselines-api.test.ts` timeout 30s dưới tải, rerun riêng 1/1 xanh; integration exit 0, 55 passed/2 skipped (70s); e2e exit 1, 117 passed/3 failed/1 skipped — 3 đỏ `e7.spec.ts` service worker/offline timeout dưới tải, rerun riêng 5 passed/1 skipped xanh. Hai exit 1 đều flake tải, không sửa kỳ vọng/ngưỡng.
+- **Baseline hash (ĐÃ CHẠY, khớp docs/acceptance/m6-baseline-hashes.md 3/3):** hello-tags `21096ab25e36d6e3a31850ceccea482a3f58fffedcd67da625eb2cff7e8b1d53`; motor-interlock `1159733578d5d9e0ce12397b7a8a6354fea36a9999a77ef4b86f08124b825537`; crusher-sequence `99d5b5d53241eb4162450366f4b58ffcb706708e8d97c6b980b9bb1b0414e375` (lệnh `vcs run examples/<dự-án> --until 5s --hash`, exit 0 cả ba).
+- **Môi trường:** VM Ubuntu 24.04.5 LTS x86_64, Node v24.22.1, pnpm 10.15.0 qua npx; Blender 4.5.14 LTS headless có trên VM (`~/.cache/blender-4.5`, không trên PATH); VM không GPU, GPU laptop NOT RUN (REQ-ONBOARDING-03); VM không rig TIA/PLCSIM, rig thật chờ REQ-ONBOARDING-01.
+- **Đồng bộ kit:** AGENTS.md/§14 bất biến M7/M8; docs/ROADMAP.md bảng 12 bước; docs/PROMPTS.md/§9 prompt từng phase; docs/OWNER-INBOX.md/§8 REQ-ONBOARDING-01…08 (rig, Blender host, laptop FPS, header list, giấy phép CAD, người duyệt, đổi tên file, catalog/delta); docs/open-questions.md/OQ-715, OQ-716.
+- **Tiếp theo:** anh Tiến đọc báo cáo, xử lý REQ chặn (đặc biệt REQ-ONBOARDING-07 đổi tên file trước P7.0), rồi mới khởi động P7.0 nhánh `m7/p7.0-contract-registry` theo docs/PROMPTS.md/§9. Phiên onboarding dừng ở PR, không merge.

@@ -17,6 +17,7 @@
   - [M6 — Webapp hoàn thiện (xem docs/specs/M6-webapp-spec.md/§18 cho danh sách prompt đầy đủ)](#m6--webapp-hoàn-thiện-xem-docsspecsm6-webapp-specmd18-cho-danh-sách-prompt-đầy-đủ)
 - [7. Prompt gói nghiệm thu milestone (G0…G7)](#7-prompt-gói-nghiệm-thu-milestone-g0g7)
 - [8. Quy trình review sau mỗi prompt (anh làm)](#8-quy-trình-review-sau-mỗi-prompt-anh-làm)
+- [9. M7/M8 — prompt khởi động từng phase (theo docs/HANDOFF-VCS-M7-M8.md/§6)](#9-m7m8--prompt-khởi-động-từng-phase-theo-docshandoff-vcs-m7-m8md6)
 
 > **Chế độ vận hành mặc định là TỰ CHỦ (`docs/AUTONOMY.md`):** AI tự đi hết danh sách này theo thứ tự, tự rà soát, ghi `STATE.md`/`OWNER-INBOX.md`, chỉ dừng ở các mục Tầng C. Vì vậy: (a) "⚠ plan-first" nghĩa là *ghi kế hoạch + tính tay rồi đi tiếp*, không chờ xác nhận; (b) nguyên tắc 2 ở mục 1 ("gate do chính anh chạy lại") áp dụng ở **cổng milestone** (G0…G5), không áp dụng từng prompt. Các prompt dưới đây cũng dùng được thủ công khi anh muốn điều khiển từng bước.
 
@@ -538,3 +539,39 @@ Gate: file docs/acceptance/M{n}.md đầy đủ; chờ chủ sản phẩm duyệ
 3. Chạy demo của prompt (mục demo trong `REVIEW-CHECKLISTS.md` theo milestone).
 4. (Khuyến nghị) chạy **H4** với một AI khác để review độc lập trước khi merge.
 5. Merge → cập nhật `STATE.md` (AI đã làm; anh kiểm tra) → mở prompt kế.
+
+## 9. M7/M8 — prompt khởi động từng phase (theo docs/HANDOFF-VCS-M7-M8.md/§6)
+
+Một prompt = một phase (hoặc sub-phase a/b/c) = một nhánh = một PR vào `develop`. Thứ tự theo docs/specs/M7-3d-library-templates-spec.md/§15.1 (bảng docs/ROADMAP.md); song song chỉ khi không chạm cùng file/schema đóng băng, ưu tiên M7. Agent build không bắt đầu phase sau khi cổng trước chưa ký, trừ chỗ lộ trình ghi rõ được phép (vd P7.1 ∥ P8.0). Cổng do verifier độc lập kiểm theo `docs/gates/GATES-*.md`; agent build không ký, không WAIVER, không điền kết quả thay verifier.
+
+**Mẫu prompt (điền biến theo bảng dưới):**
+```text
+PHASE: {PHASE} — {TÊN}. NHÁNH: {NHÁNH} (từ develop; một phase = một nhánh = một PR).
+ĐỌC TRỌN: docs/plans/{PLAN}.md. SPEC: {SPEC_MỤC} (spec hiện hành M7 v1.5 / M8 v1.3 thắng plan; số phiên bản trong header plan/checklist là lịch sử).
+CHECKLIST: docs/acceptance/{CHECKLIST} — mỗi dòng Bắt buộc phải có bằng chứng hoặc NOT RUN + lý do + ai gỡ.
+ĐIỀU KIỆN VÀO: {ĐIỀU_KIỆN}. Thiếu → dừng, ghi docs/OWNER-INBOX.md.
+RÀNG BUỘC RIÊNG: {RÀNG_BUỘC}.
+HOÀN THÀNH KHI: mọi dòng Bắt buộc có bằng chứng; gate xanh trên bản sao sạch (lệnh + exit status + số test); docs/reports/{PHASE}-result.md; cập nhật docs/STATE.md + docs/ROADMAP.md; không ký, không WAIVER, không claim cổng {CỔNG}.
+Quy tắc chung: AGENTS.md/§9 + AGENTS.md/§14 (M7/M8 — bất biến); golden/bảng tính tay commit trước code; mâu thuẫn spec/plan/code → dừng phần đó, ghi docs/open-questions.md + docs/OWNER-INBOX.md kèm phương án.
+Cần dữ liệu/phần cứng/quyết định của anh: tạo [REQ-<phase>-<nn>] (DUYỆT | WAIVER | DỮ LIỆU | PHẦN CỨNG | QUYẾT ĐỊNH) trong docs/OWNER-INBOX.md rồi làm tiếp phần không bị chặn.
+```
+
+| Bước | Phase / nhánh | Plan | Checklist | Điều kiện vào (ngoài phase trước) | Ràng buộc riêng | Cổng sau |
+|---|---|---|---|---|---|---|
+| 1 | P7.0 `m7/p7.0-contract-registry` | docs/plans/P7.0.md rev3 | P7.0 (36 dòng) | develop xanh, baseline hash trong docs/STATE.md | Không đóng băng element/template; không enum quality thứ hai; `forced` không là quality; không invert ở binding; AF01-like bị từ chối | — |
+| 2 | P7.1 `m7/p7.1-element-pipeline` | docs/plans/P7.1.md | P7.1 (29 dòng) | P7.0 merge | Blender 4.5.14 LTS ghim phía thư viện; element v1 đóng băng cuối; FPS GPU thật hoặc NOT RUN | G7.0 |
+| 2 | P8.0a `m8/p8.0a-primitives`, P8.0b `m8/p8.0b-sensors`, P8.0c spike D8 | docs/plans/P8.0.md | P8.0 | P7.0 merge | Kiểm kê M2 trước; hash baseline không đổi; P8.0c cần rig TIA V21 + PLCSIM Advanced V8.0 Upd1, thiếu → NOT RUN | G8.0a |
+| 3 | P7.2a/b/c (nhánh `m7/p7.2a-*`, `m7/p7.2b-*`, `m7/p7.2c-*`) | docs/plans/P7.2.md | P7.2 | P7.0, P7.1 | Đóng băng template v1 cuối P7.2c; FX-1 trọn vòng, FX-2…FX-4 mức schema | — |
+| 4 | P7.3a/b/c | docs/plans/P7.3.md | P7.3 | P7.2 | Chắc-sai = 0; P7.3c không chặn G7.1; header list thật thiếu → profile thật NOT RUN | G7.1 |
+| 4 | P8.1a/b/c | docs/plans/P8.1.md | P8.1 | G8.0a ký; P7.2 merge | Không model M2 mới; injector qua lớp khai báo, không ghi lệnh PLC | G8.0 |
+| 5 | P8.2a/b/c → P8.3a/b/c | docs/plans/P8.2.md, docs/plans/P8.3.md | P8.2, P8.3 | G8.0 ký; overlay ổn định | Bảng đối chiếu khối P8.3 chờ owner ký trước P8.3c | G8.1 |
+| 6 | P8.4a | docs/plans/P8.4.md | P8.4 (sheet a) | G8.1 ký | Phiên `rehearsal` không ký FAT được, `official:false` | G8.2 |
+| 7 | P7.4a/b/c → P7.5a/b/c | docs/plans/P7.4.md, docs/plans/P7.5.md | P7.4, P7.5 | G7.1 ký | Element v1.1 additive; alarm không bị che | G7.2 |
+| 7+ | P8.4b | docs/plans/P8.4.md | P8.4 (sheet b) | G7.2 ký | Thuộc G8 đóng M8, không thuộc G8.2/G8.3 | (G8) |
+| 8 | P7.6a/b/c, P8.7a/b | docs/plans/P7.6.md, docs/plans/P8.7.md | P7.6, P8.7 | P7.1, P7.4; P8.7: P8.3, P8.4a | Một hệ governance chung; không sửa lõi packs để chứa M8 | — |
+| 9 | P7.7a/b/c | docs/plans/P7.7.md | P7.7 | Owner đã duyệt bảng giấy phép CAD | Chuyển đổi native ngoài runtime, offline; runtime không sinh GLB | — |
+| 9 | P8.5a (b/c cần X-015); P8.6a/b (c cần X-010) | docs/plans/P8.5.md, docs/plans/P8.6.md | P8.5, P8.6 | P8.4a (P8.5a); P8.3 (P8.6) | Không dữ liệu khách chưa ẩn danh | — |
+| 10 | P7.8a/b/c | docs/plans/P7.8.md | P7.8 | P7.2–P7.6 | R1/R2 từ tag `p7.8-baseline`; không viết model quá trình mới; kit chung M7+M8 | G7.3 |
+| 10 | P8.8a/b/c | docs/plans/P8.8.md | P8.8 | P8.4, P8.7 | Tình huống chính laptop + LAN offline | G8.3 |
+| 11 | P7.C0 ∥ P7.C1 | chưa có plan — agent KHÔNG tự viết plan Content, dừng hỏi anh | — | G7.1 + G8.2 | Dữ liệu company/customer không vào repo core | G-C0, G-C1 |
+| 12 | P7.9a/b/c | docs/plans/P7.9.md rev2 | P7.9 | G7.3; P8.3; P8.7 | Fixture FX-1I/FX-1P/FX-4P có canary commit trước code nguồn A; 0 canary lọt | G7.4 |
