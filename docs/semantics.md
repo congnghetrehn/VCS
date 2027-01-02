@@ -1284,3 +1284,21 @@ OUT, không deadband, không chế độ/cấu hình hãng, không tuning trong
 TIA, layout DB không khớp hãng. Draft experiment đo máy thật ở
 `experiments/draft-pid-compact/README.md` — chưa vào ma trận
 conformance `docs/compat-matrix.md`.
+
+## Signal primitives `@vcs/signals` (P8.0a-a1, tier-C A)
+
+**VERIFIED (golden tính tay + test).** k=0 tại t=0, biên inclusive
+(phía sau thắng), buffer/y0 khai tường minh — thiếu là SGN-E002, không
+mặc định lặng. `firstOrderLag` mẫu đầu xuất y0 trước update, sau đó
+`y += (target-y)(1-exp(-dt/tau))`. Quantize half-away-from-zero,
+rateLimit theo eng/s, sine phase radian, quality bad>uncertain>good.
+Input runtime NaN/±∞ bị cô lập quality bad (PD8-9), state/rng không
+nhiễm, mẫu sạch sau khôi phục đúng dãy.
+
+**Hai đường noise/lag — cấm gộp im lặng.** Signals mới:
+`gaussianCosOnly` sigma=0 gọi 0 rand, sigma>0 đúng 2 rand/mẫu,
+`u1=1-rand()`, bỏ spare; lag k0=y0. Legacy M2 trong plant giữ nguyên
+để không đổi hash: `rngGaussian` giữ spare sin (2 rand mẫu đầu, 0 mẫu
+sau), fault noise std=0 vẫn tiêu thụ rand, delay fault fill mặc định
+0, lag plant emit sau update. Đổi đường là đổi dãy/hash/baseline —
+a2 chuyển math phải giữ nguyên hành vi M2 và regression hash exact.

@@ -28,6 +28,8 @@ const CHUNKS = [
     'packages/process',
     // P6.6.1: twin mới — lint chunk phủ từ đầu.
     'packages/twin',
+    // P8.0a: signals mới — lint chunk phủ từ đầu.
+    'packages/signals',
   ],
   ['apps/server', 'apps/cli'],
   ['apps/web'],

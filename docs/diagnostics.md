@@ -394,6 +394,11 @@
 | `SEQ-E008` | error | Test GS sinh ra không qua loader DSL M3 | Xem diagnostic TS-* kèm theo; sửa sequence/bindings nhóm rồi preview lại — test không hợp lệ không được trả như thể dùng được. |
 | `SEQ-W001` | warning | Ca GS chưa sinh được test (UNBOUND) | Bổ sung đúng mục còn thiếu trong lý do UNBOUND (lệnh nhóm thật trong tests/bindings.yaml groups, waitFor, faultExpr, topology/materialPath…); generator không suy lệnh nhóm từ lệnh từng máy. |
 | `SEQ-W002` | warning | Sequence lệch topology vật liệu hiện tại | materialPath của sequence khác cạnh material trong plant/topology.yaml; cập nhật một trong hai cho khớp dòng vật liệu thật. |
+| `SGN-E001` | error | Primitive signal có trường lạ (schema strict) | Xóa trường lạ; schema vcs.signalPrimitive/1 strict, không bỏ qua lặng. |
+| `SGN-E002` | error | Primitive signal thiếu trường/buffer/y0 hoặc snapshot hỏng | Khai tường minh buffer/y0/trường bắt buộc; snapshot hash lệch bị từ chối restore, không mặc định. |
+| `SGN-E003` | error | Tham số primitive signal ngoài miền | period/tau/step/limit > 0, sigma >= 0, endMs >= startMs, buffer khớp delayMs/dtMs, số hữu hạn. |
+| `SGN-E007` | error | Compose signal không hợp lệ (trùng id/thiếu child/id snapshot lạ) | Child id duy nhất, sum/product >= 2 child, chain >= 1 stage theo thứ tự. |
+| `SGN-E009` | error | Loại/schema primitive signal không hỗ trợ | Dùng 12 primitive + compose đã đăng ký, schema vcs.signalState/1 cho snapshot. |
 | `SIG-E001` | error | Role chưa đăng ký / namespace chưa đăng ký / deprecated | Đăng ký role trong registry core @vcs/schemas (tăng registryVersion minor) hoặc dùng role thay thế. |
 | `SIG-E002` | error | Role/binding/modelRoleMap khai trùng | Mỗi role ID, (equipment, role) và (model, localRole) chỉ khai một lần. |
 | `SIG-E003` | error | Signal contract/registry vi phạm schema strict v1 | Sửa theo schema v1 strict; thêm trường phải tăng schemaVersion + migration, không invert ở contract/binding. |
