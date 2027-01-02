@@ -384,6 +384,22 @@
 | `SEQ-E008` | error | Test GS sinh ra không qua loader DSL M3 | Xem diagnostic TS-* kèm theo; sửa sequence/bindings nhóm rồi preview lại — test không hợp lệ không được trả như thể dùng được. |
 | `SEQ-W001` | warning | Ca GS chưa sinh được test (UNBOUND) | Bổ sung đúng mục còn thiếu trong lý do UNBOUND (lệnh nhóm thật trong tests/bindings.yaml groups, waitFor, faultExpr, topology/materialPath…); generator không suy lệnh nhóm từ lệnh từng máy. |
 | `SEQ-W002` | warning | Sequence lệch topology vật liệu hiện tại | materialPath của sequence khác cạnh material trong plant/topology.yaml; cập nhật một trong hai cho khớp dòng vật liệu thật. |
+| `SIG-E001` | error | Role chưa đăng ký / namespace chưa đăng ký / deprecated | Đăng ký role trong registry core @vcs/schemas (tăng registryVersion minor) hoặc dùng role thay thế. |
+| `SIG-E002` | error | Role/binding/modelRoleMap khai trùng | Mỗi role ID, (equipment, role) và (model, localRole) chỉ khai một lần. |
+| `SIG-E003` | error | Signal contract/registry vi phạm schema strict v1 | Sửa theo schema v1 strict; thêm trường phải tăng schemaVersion + migration, không invert ở contract/binding. |
+| `SIG-E004` | error | Pack không phải core khai role mới | Role mới chỉ vào registry core bằng PR, tăng minor (D2). |
+| `SIG-E005` | error | valueKind/direction/primaryOwner lệch registry | Khai đúng valueKind/direction của role; chủ ghi chuẩn suy từ direction. |
+| `SIG-E006` | error | Analog thiếu engineering/unit/provenance hoặc unit lệch role | Khai engineering {type,unit,range}, conversion tường minh và provenance; v1 không tự convert unit. |
+| `SIG-E007` | error | Range/limits không finite, min ≥ max hoặc ngoài range | Range finite min < max; limits cùng engineering unit, low < high, trong range. |
+| `SIG-E008` | error | Conversion không hỗ trợ / identity lệch range (AF01-like) | Khai linear với raw/engineering range đúng; không đọc raw như engineering. |
+| `SIG-E009` | error | Giá trị sai kiểu/không finite/ngoài dải khi decode/encode | Không clamp/extrapolate im lặng; kiểm scaling, sensor và giá trị đặt. |
+| `SIG-E010` | error | Binding thiếu/ambiguous/cặp fault-healthy chưa khai quan hệ | Binding trỏ equipment/tag/role tồn tại; cặp fault/healthy phải khai relatedRoleIds. |
+| `SIG-E011` | error | Nguồn ghi xung đột: nhiều primary/scene liên tục/capability lệch | Một primary writer theo chiều; scene chỉ seed; generator/injector cần capability tường minh. |
+| `SIG-E012` | error | State profile không hợp lệ/mâu thuẫn | Required/fault role tồn tại, priority duy nhất, không fallback stopped. |
+| `SIG-E013` | error | schemaVersion/extension mustUnderstand không hỗ trợ, thiếu migration | Chỉ v1; thêm trường/extension mustUnderstand:true phải tăng version + migration. |
+| `SIG-E014` | error | Element assembly không hợp lệ (part/sub-slot/mapping) | Chỉ identity/machineClass/behavior/mapping/assembly; nameplate/LOTO/checklist thuộc P7.5. |
+| `SIG-E015` | error | Đổi nghĩa role ID đã phát hành | Tạo ID mới, ID cũ deprecated + replacedBy (D2). |
+| `SIG-W002` | warning | State suy luận unknown (thiếu/không usable/không rule khớp) | Kiểm binding/quality/forced; unknown không phải stopped. |
 | `SIM-E001` | error | Component lỗi khi chạy | Xem diagnostics của component và sửa logic của nó. |
 | `SIM-E002` | error | Component bất đồng bộ trong đường đồng bộ | Chuyển component sang đường async (asyncStep), hoặc viết lại thành đồng bộ. |
 | `SIM-E003` | error | Snapshot không tương thích | Snapshot được tạo bởi phiên bản khác; chạy lại từ đầu hoặc migrate snapshot. |

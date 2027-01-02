@@ -19,7 +19,7 @@
 | M4 | ✔ đã ký 2026-12-02 | Comms (OPC UA/Modbus/S7) + HMI | docs/specs/M4-comms-and-hmi-spec.md | M3 | docs/acceptance/M4.md; gap #2/#9 chấp nhận khi ký |
 | M5 | ✔ đã ký 2026-12-16 | PLCSIM Advanced + S7 + SimaticML (TIA V21 ưu tiên, V19 hỗ trợ) | docs/specs/M5-plcsim-s7-simaticml-spec.md, docs/specs/version-framework-spec.md | M4 | docs/acceptance/M5.md; G5 7/11 + 2 một phần + 2 chưa, conformance 12/14 |
 | **M6** | **✔ đã ký 2026-12-26 (waiver Electron + gap ghi rõ, docs/STATE.md/§96)** | **Webapp hoàn thiện FAT-first**: M6.0 nền (workspace, SQLite RunStore/ArtifactStore, WS v2, roles-lite, shell) → M6.1 data hub → M6.2 run console → **M6.3 Verify & FAT (ưu tiên số 1)** → M6.4 HMI/alarm/trend/faceplate/huấn luyện → M6.5 packs/process kit/calibration/tuning → **M6.6 3D & digital twin (sau FAT)** → M6.7 tích hợp GP1–GP10 → **M6.8 rung intake** (mã sau M6.7, thực thi trước M6.4) | docs/specs/M6-webapp-spec.md | M5 đã ký; kiến trúc docs/OWNER-INBOX.md/D-020 | Prompt P6.0.1…P6.7.3 + G6 (docs/PROMPTS.md/§5); dữ liệu/quyết định song song docs/OWNER-INBOX.md/X-009…X-012, docs/OWNER-INBOX.md/D-016…D-019, docs/OWNER-INBOX.md/D-021 |
-| M7 | đang build P7.0 PR #236 (head `60f83ca9`), chưa cổng nào ký | Thư viện 3D element + template theo loại dự án (framework synthetic trước, Content sau) | docs/specs/M7-3d-library-templates-spec.md v1.5 | M6 đã ký | Lộ trình 12 bước mục dưới; plan docs/plans/P7.0.md…P7.9.md |
+| M7 | đang build; P7.0 đã merge PR #236 (`60d29b10`), chưa ký cổng G7.0 | Thư viện 3D element + template theo loại dự án (framework synthetic trước, Content sau) | docs/specs/M7-3d-library-templates-spec.md v1.5 | M6 đã ký | Lộ trình 12 bước mục dưới; plan docs/plans/P7.0.md…P7.9.md |
 | M8 | đang build a0 P8.0a PR #237 (head `8794ab67`), chưa cổng nào ký | Thư viện tín hiệu/tiêm lỗi + diễn tập commissioning ba cửa sổ | docs/specs/M8-rehearsal-spec.md.md v1.3 (tên file hiện tại có đuôi .md.md — xem docs/reports/onboarding-audit.md) | M7 (contract/overlay/governance) | Plan docs/plans/P8.0.md…P8.8.md |
 | M9 | chưa bắt đầu | Clinker cooler MVP — nội dung pack + mô hình riêng trên nền M6 | — chưa có spec | M6 (packs, process kit, 3D) | M6 làm nền tảng tổng quát để M9 chỉ còn nội dung (docs/specs/M6-webapp-spec.md/§1.1) |
 | M10+ | chưa bắt đầu | PLC hãng khác (Rockwell/ABB/…) qua **vendor registry**; UI trung lập hãng, không hard-code Siemens | — chưa có spec | M6 (vendor registry) | Mỗi hãng: importer + adapter + ngôn ngữ soạn thảo đăng ký qua registry (docs/specs/M6-webapp-spec.md/§3.5) |
@@ -38,7 +38,7 @@
 
 ## Lộ trình M7/M8 — 12 bước (docs/specs/M7-3d-library-templates-spec.md/§15.1)
 
-Trạng thái 2027-01-02: bước 1 đang build (PR #236 P7.0 + PR #237 a0 P8.0a, đều OPEN chờ CI + verifier); các bước sau chưa build. Cổng do verifier độc lập kiểm, owner ký; không cổng nào đã ký.
+Trạng thái 2027-01-02: bước 1 đang build (P7.0 đã merge PR #236 `60d29b10` chưa ký G7.0; PR #237 a0 P8.0a OPEN chờ CI + verifier); các bước sau chưa build. Cổng do verifier độc lập kiểm, owner ký; không cổng nào đã ký.
 
 | Bước | Phase | Phụ thuộc | Cổng sau bước | Trạng thái |
 |---|---|---|---|---|
