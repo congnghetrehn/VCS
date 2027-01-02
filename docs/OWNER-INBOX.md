@@ -684,3 +684,4 @@ Chặn: không chặn cứng P7.0 (agent tìm được file thật) nhưng nên 
 Cần gì: `references/catalog.json` (và `.kit-audit.json` nếu cần) cho `scripts/audit_project.py`, và file `M7-spec-v1.5-delta-G7-rules.md` nếu còn hiệu lực; hoặc xác nhận bỏ cả hai khỏi kit.
 Vì sao: audit script hiện chạy exit 1 thiếu catalog; delta G7 được HANDOFF nói là quy tắc có hiệu lực nhưng không có trong repo.
 Chặn: không chặn P7.0; chặn dùng audit tự động và hồ sơ cổng G7. Đề xuất: cấp file nếu còn dùng, không thì ghi bỏ khỏi kit.
+Cập nhật 2027-01-02: anh Tiến duyệt gói sửa PR #234 — ba script kit `check_cheats.mjs`/`audit_project.py`/`scaffold_kit.py` đã gỡ khỏi PR (check_cheats trùng canonical `check-cheats.mjs` làm đỏ review:cheats; hai script Python không chạy được thiếu catalog/templates). Khi anh cấp `references/catalog.json` + templates, đưa script lại bằng PR tooling riêng kèm test; delta G7 vẫn chờ file/quyết định như trên.
