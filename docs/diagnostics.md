@@ -197,6 +197,16 @@
 | `LAD-T006` | error | Gán không hợp lệ | VAR_INPUT chỉ đọc; không ghi vào VAR_INPUT. |
 | `LAD-T009` | error | Trùng tên | Đổi tên một trong các khai báo trùng (biến, network, temp __lad_*). |
 | `LAD-U001` | error | Box/kiểu chưa hỗ trợ | Dùng box/kiểu trong phạm vi M1 §5; String và mảng lồng nhau chưa hỗ trợ. |
+| `LIB-E001` | error | Element vi phạm schema v1 strict / id lệch family | Sửa theo element schema v1; trường lạ bị từ chối, thêm trường phải tăng schemaVersion + migration. |
+| `LIB-E002` | error | Role element không có trong registry r1 / deprecated / khai trùng | Dùng role registry r1; role mới qua PR registry minor (D2). |
+| `LIB-E003` | error | Node động thiếu pivot/axis/baseRotation, axis không đơn vị, pivot lệch > 1 mm | Pivot tại tâm khớp, axis đơn vị, baseRotationDeg = 0; build lại GLB nếu pivot lệch. |
+| `LIB-E004` | error | Coupling ratio sai / trỏ node lạ / chuỗi vòng | Ratio khác 0, |ratio| ≤ 100, coupling là cây về node gốc. |
+| `LIB-E005` | error | Assembly T2 sai cấu trúc modules | Đúng một start, một end, ≥1 repeat, ≤1 fit; chiều dài là tham số instance. |
+| `LIB-E006` | error | Anchor/port trùng id, direction không đơn vị, clearance sai | Id duy nhất, direction đơn vị, clearance chỉ tham chiếu anchor/port đã khai. |
+| `LIB-E007` | error | GLB vượt ngân sách K4 / extension lạ / số đo thật lệch khai báo | Trần 20k tam giác (crusher/mill 40k), ≤2 MB/GLB; pipeline ghi số đo thật. |
+| `LIB-E008` | error | Behavior/processLayer không hợp lệ hoặc đầu vào ngoài dải bị cô lập | Behavior chỉ đọc role đã khai; ngoài dải không clamp; R3 cần displayScale + label. |
+| `LIB-E009` | error | Provenance thiếu build-meta / standard chưa duyệt golden owner | Khai build-meta pipeline; standard chỉ sau biên bản duyệt K1. |
+| `LIB-E010` | error | Chuỗi giống tag dự án trong element | Element chỉ chứa role; tag thuộc binding instance. |
 | `LOOP-E001` | error | Bước loop không hợp lệ (schema/điểm kiểm không khớp scaling/polarity) | Bước kind:loop chỉ trong procedure loopcheck|sat; điểm kiểm AI/AO 0/50/100% kỳ vọng raw+eng phải khớp scaling, DI/DO OFF/ON phải khớp polarity (NC đảo) — sinh lại checklist thay vì sửa tay kỳ vọng. |
 | `LOOP-E002` | error | Sinh checklist loopcheck không được (đầu vào tag/equipment) | Cần ít nhất một tag có signal.kind DI/DO/AI/AO và tên tag không trùng; bổ sung signal.kind trong tags hoặc kiểm tra equipment.yaml rồi sinh lại. |
 | `LOOP-E003` | error | Kết quả điểm kiểm loop không hợp lệ (giá trị/đơn vị/provenance) | Mỗi điểm kiểm cần giá trị đo hữu hạn đúng đơn vị kỳ vọng và provenance manual-entry|live-tag|imported (live-tag cần tham chiếu tag khớp dòng + thời điểm chụp, imported cần tham chiếu nguồn); NaN/inf/sai unit/thiếu điểm bị chặn, hệ thống không kết luận thay. |
