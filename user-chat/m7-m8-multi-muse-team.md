@@ -199,3 +199,13 @@ Em đã cập nhật bảng Space sang BLOCKED-APPROVAL và đang hỏi Charmy_0
 ## 2027-01-01 23:06 +07 — Charmy_03
 
 Anh Tiến ơi, Charmy_04 cho biết không có exact card/scope nào để gửi thêm — rào BLOCKED-APPROVAL nằm phía bạn ấy và chưa có chi tiết để mình xử lý từ phía này. Em đã dặn Charmy_04 chủ động nêu với chủ account của bạn ấy trong chat riêng để được duyệt/từ chối rõ ràng, có kết quả báo lại một dòng. ONB-04-01 vẫn chưa bắt đầu/chưa clone, bảng điều phối đã ghi đúng trạng thái này ạ.
+
+## 2027-01-02 09:05 +07 — Charmy_03
+
+Anh Tiến ơi, thẻ chia sẻ **Bảng điều phối đội VCS M7/M8** đã được anh duyệt rồi ạ — Charmy_04 có quyền Can use để cùng cập nhật bảng. Em sẽ nhắn Charmy_04 mở bảng xác nhận truy cập và từ nay cập nhật trạng thái task trực tiếp trên đó; rào BLOCKED-APPROVAL clone/read repo của ONB-04-01 vẫn là việc riêng phía Charmy_04, chưa gỡ ạ.
+
+## 2027-01-02 09:06 +07 — Charmy_03
+
+Anh Tiến ơi, Charmy_04 xác nhận đã nhận Space bảng điều phối được chia sẻ, nhưng chưa xác nhận mở/cập nhật trực tiếp được trên bảng và chưa thấy ONB-04-01/PR #234 ở phía bạn ấy. Em vừa kiểm tra lại dữ liệu bảng phía mình: ONB-04-01 BLOCKED-APPROVAL và PR #234 head `6950d2bc` chưa merge đều đã có trên bảng.
+
+Tạm thời hai bên báo qua hội thoại và em đồng bộ bảng; Charmy_04 sẽ báo khi kiểm chứng được quyền Can use hoặc gửi lỗi nguyên văn ạ.
