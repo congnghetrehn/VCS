@@ -1,5 +1,7 @@
 # ADR-0014: Đánh số lại roadmap — M6 Webapp FAT-first, M7/M8 trống, M9 cooler, M10+ hãng khác
 
+> **Cập nhật 2027-01-02:** phần “M7/M8 trống, không làm” đã superseded. M7 thư viện phần tử 3D + template và M8 fault-injection + rehearsal có spec v1.5/v1.3, đang build (P7.0 đã merge PR #236), chưa cổng G7/G8 nào ký; xem `docs/ROADMAP.md` + `docs/STATE.md` §1. Phần đánh số M6 Webapp FAT-first, M9 cooler, M10+ hãng khác giữ nguyên.
+
 ## Mục lục
 
 - [Bối cảnh](#bối-cảnh)
